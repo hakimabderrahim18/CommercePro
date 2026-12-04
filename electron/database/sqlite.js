@@ -6,6 +6,32 @@ let SQL = null;
 let db = null;
 let dbPath = null;
 let inTransaction = false;
+let isDirty = false;
+let saveTimer = null;
+let isWriting = false;
+let pendingSaveAfterWrite = false;
+let suppressAutoSave = false;
+
+const SQLITE_HEADER = Buffer.from('SQLite format 3\0', 'utf8');
+
+function isValidSqliteBuffer(buf) {
+  if (!buf || buf.length < 4096) return false;
+  return buf.subarray(0, 16).equals(SQLITE_HEADER);
+}
+
+function getUserDataDbPath() {
+  try {
+    const { app } = require('electron');
+    if (app && app.getPath) {
+      const userDataDir = path.join(app.getPath('userData'), 'data');
+      if (!fs.existsSync(userDataDir)) {
+        fs.mkdirSync(userDataDir, { recursive: true });
+      }
+      return path.join(userDataDir, 'commercepost.db');
+    }
+  } catch (e) {}
+  return null;
+}
 
 function getDbPath() {
   if (dbPath) return dbPath;
@@ -15,34 +41,28 @@ function getDbPath() {
     try { fs.mkdirSync(projectDataDir, { recursive: true }); } catch (e) {}
   }
   const projectDbFile = path.join(projectDataDir, 'commercepost.db');
-
-  let isPackaged = false;
-  let userDataDbFile = null;
-
-  try {
-    const { app } = require('electron');
-    if (app && app.getPath) {
-      isPackaged = app.isPackaged;
-      const userDataDir = path.join(app.getPath('userData'), 'data');
-      if (!fs.existsSync(userDataDir)) {
-        fs.mkdirSync(userDataDir, { recursive: true });
-      }
-      userDataDbFile = path.join(userDataDir, 'commercepost.db');
-    }
-  } catch (e) {
-    // Non-electron context (CLI, tests, seeds)
-  }
+  const userDataDbFile = getUserDataDbPath();
 
   // Si on est dans Electron, toujours utiliser la base de données principale persistante
   if (userDataDbFile) {
-    if (!fs.existsSync(userDataDbFile) && fs.existsSync(projectDbFile)) {
-      try {
-        fs.copyFileSync(projectDbFile, userDataDbFile);
-      } catch (err) {}
-    } else if (fs.existsSync(userDataDbFile) && !fs.existsSync(projectDbFile)) {
-      try {
-        fs.copyFileSync(userDataDbFile, projectDbFile);
-      } catch (err) {}
+    // Migration sécurisée : si la base principale n'existe pas ou est vide/corrompue, chercher une copie valide
+    const userExists = fs.existsSync(userDataDbFile) && fs.statSync(userDataDbFile).size >= 4096;
+    if (!userExists) {
+      const fallbackCandidates = [
+        projectDbFile,
+        process.env.APPDATA ? path.join(process.env.APPDATA, 'commercepost', 'data', 'commercepost.db') : null,
+        process.env.APPDATA ? path.join(process.env.APPDATA, 'commercepro', 'data', 'commercepost.db') : null
+      ].filter(Boolean);
+
+      for (const candidate of fallbackCandidates) {
+        try {
+          if (candidate !== userDataDbFile && fs.existsSync(candidate) && fs.statSync(candidate).size >= 4096) {
+            fs.copyFileSync(candidate, userDataDbFile);
+            console.log('[SQLite] Base migrée automatiquement depuis :', candidate);
+            break;
+          }
+        } catch (err) {}
+      }
     }
     dbPath = userDataDbFile;
     return dbPath;
@@ -52,41 +72,221 @@ function getDbPath() {
   return dbPath;
 }
 
+/**
+ * Vérifie si la base en mémoire contient des données métier (produits, factures, clients ou réparations)
+ */
+function hasBusinessData(rawDbInstance) {
+  if (!rawDbInstance) return false;
+  try {
+    const tables = ['products', 'invoices', 'customers', 'reparations', 'purchase_invoices'];
+    for (const t of tables) {
+      try {
+        const res = rawDbInstance.exec(`SELECT COUNT(*) FROM ${t}`);
+        if (res && res[0] && res[0].values && res[0].values[0] && Number(res[0].values[0][0]) > 0) {
+          return true;
+        }
+      } catch (e) {}
+    }
+  } catch (e) {}
+  return false;
+}
+
+/**
+ * Écriture atomique sécurisée : écrit d'abord dans un fichier .tmp, vérifie l'intégrité,
+ * puis remplace la cible sans jamais tronquer le fichier original à 0 octet.
+ */
+function atomicWriteFileSync(targetPath, buffer) {
+  if (!isValidSqliteBuffer(buffer)) {
+    throw new Error('Buffer SQLite invalide ou vide, écriture annulée pour protéger les données.');
+  }
+  const dir = path.dirname(targetPath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const tmpPath = `${targetPath}.tmp`;
+  fs.writeFileSync(tmpPath, buffer);
+
+  const writtenStat = fs.statSync(tmpPath);
+  if (writtenStat.size !== buffer.length) {
+    try { fs.unlinkSync(tmpPath); } catch (e) {}
+    throw new Error(`Écriture incomplète sur ${tmpPath} (${writtenStat.size} != ${buffer.length})`);
+  }
+
+  // Sauvegarder la version précédente en .bak avant remplacement si la cible est valide
+  try {
+    if (fs.existsSync(targetPath) && fs.statSync(targetPath).size >= 4096) {
+      fs.copyFileSync(targetPath, `${targetPath}.bak`);
+    }
+  } catch (e) {}
+
+  fs.renameSync(tmpPath, targetPath);
+}
+
+async function atomicWriteFileAsync(targetPath, buffer) {
+  if (!isValidSqliteBuffer(buffer)) {
+    throw new Error('Buffer SQLite invalide ou vide, écriture annulée pour protéger les données.');
+  }
+  const dir = path.dirname(targetPath);
+  if (!fs.existsSync(dir)) {
+    await fs.promises.mkdir(dir, { recursive: true });
+  }
+  const tmpPath = `${targetPath}.tmp`;
+  await fs.promises.writeFile(tmpPath, buffer);
+
+  const writtenStat = await fs.promises.stat(tmpPath);
+  if (writtenStat.size !== buffer.length) {
+    try { await fs.promises.unlink(tmpPath); } catch (e) {}
+    throw new Error(`Écriture incomplète sur ${tmpPath}`);
+  }
+
+  try {
+    if (fs.existsSync(targetPath)) {
+      const existingStat = await fs.promises.stat(targetPath);
+      if (existingStat.size >= 4096) {
+        await fs.promises.copyFile(targetPath, `${targetPath}.bak`);
+      }
+    }
+  } catch (e) {}
+
+  await fs.promises.rename(tmpPath, targetPath);
+}
+
+/**
+ * Crée une sauvegarde datée dans data/backups/ (conserve les 10 derniers jours)
+ */
+function ensureDailyBackup(primaryPath, buffer) {
+  try {
+    if (!isValidSqliteBuffer(buffer)) return;
+    const backupDir = path.join(path.dirname(primaryPath), 'backups');
+    if (!fs.existsSync(backupDir)) {
+      fs.mkdirSync(backupDir, { recursive: true });
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const dailyFile = path.join(backupDir, `commercepost_${today}.db.bak`);
+    if (!fs.existsSync(dailyFile)) {
+      fs.writeFileSync(dailyFile, buffer);
+    }
+
+    // Nettoyage : garder les 10 sauvegardes les plus récentes
+    const files = fs.readdirSync(backupDir)
+      .filter(f => f.startsWith('commercepost_') && f.endsWith('.db.bak'))
+      .sort()
+      .reverse();
+    for (let i = 10; i < files.length; i++) {
+      try { fs.unlinkSync(path.join(backupDir, files[i])); } catch (e) {}
+    }
+  } catch (e) {
+    console.warn('[SQLite Backup] Erreur sauvegarde journalière:', e.message);
+  }
+}
+
+/**
+ * Vérifie qu'on ne va pas écraser une base existante contenant des données par une base vide
+ */
+function canSafelyOverwrite(primaryPath, rawDbInstance) {
+  try {
+    if (fs.existsSync(primaryPath)) {
+      const existingSize = fs.statSync(primaryPath).size;
+      if (existingSize > 65536 && !hasBusinessData(rawDbInstance)) {
+        console.error('[SQLite GUARD] ALERTE : Tentative d’écrasement d’une base existante (' + existingSize + ' octets) par une base vide bloquée !');
+        return false;
+      }
+    }
+  } catch (e) {}
+  return true;
+}
+
+function syncSecondaryMirrorsSync(primaryPath, buffer) {
+  try {
+    const projPath = path.resolve(__dirname, '../../data/commercepost.db');
+    if (projPath !== primaryPath && fs.existsSync(path.dirname(projPath))) {
+      atomicWriteFileSync(projPath, buffer);
+    }
+  } catch (e) {}
+
+  try {
+    if (process.env.APPDATA) {
+      const uPathPro = path.join(process.env.APPDATA, 'commercepro', 'data', 'commercepost.db');
+      if (uPathPro !== primaryPath && fs.existsSync(path.dirname(uPathPro))) {
+        atomicWriteFileSync(uPathPro, buffer);
+      }
+      const uPathOld = path.join(process.env.APPDATA, 'commercepost', 'data', 'commercepost.db');
+      if (uPathOld !== primaryPath && fs.existsSync(path.dirname(uPathOld))) {
+        atomicWriteFileSync(uPathOld, buffer);
+      }
+    }
+  } catch (e) {}
+}
+
 function persistToDisk() {
   if (!db) return;
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
   try {
+    const primaryPath = getDbPath();
+    if (!canSafelyOverwrite(primaryPath, db)) {
+      isDirty = false;
+      return;
+    }
     const data = db.export();
     const buffer = Buffer.from(data);
-    const primaryPath = getDbPath();
-    fs.writeFileSync(primaryPath, buffer);
-
-    // Also sync to project data and userData to keep all tools in sync
-    try {
-      const projPath = path.resolve(__dirname, '../../data/commercepost.db');
-      if (projPath !== primaryPath && fs.existsSync(path.dirname(projPath))) {
-        fs.writeFileSync(projPath, buffer);
-      }
-    } catch (e) {}
-
-    try {
-      if (process.env.APPDATA) {
-        const uPathPro = path.join(process.env.APPDATA, 'commercepro', 'data', 'commercepost.db');
-        if (uPathPro !== primaryPath && fs.existsSync(path.dirname(uPathPro))) {
-          fs.writeFileSync(uPathPro, buffer);
-        }
-        const uPathOld = path.join(process.env.APPDATA, 'commercepost', 'data', 'commercepost.db');
-        if (uPathOld !== primaryPath && fs.existsSync(path.dirname(uPathOld))) {
-          fs.writeFileSync(uPathOld, buffer);
-        }
-      }
-    } catch (e) {}
+    atomicWriteFileSync(primaryPath, buffer);
+    ensureDailyBackup(primaryPath, buffer);
+    syncSecondaryMirrorsSync(primaryPath, buffer);
+    isDirty = false;
   } catch (err) {
     console.error('[SQLite] Erreur de sauvegarde sur disque:', err);
   }
 }
 
-function scheduleSave() {
-  if (!inTransaction) {
+async function persistToDiskAsync() {
+  if (!db) return;
+  if (isWriting) {
+    pendingSaveAfterWrite = true;
+    return;
+  }
+  isWriting = true;
+  try {
+    const primaryPath = getDbPath();
+    if (!canSafelyOverwrite(primaryPath, db)) {
+      isDirty = false;
+      return;
+    }
+    const data = db.export();
+    const buffer = Buffer.from(data);
+    isDirty = false;
+    await atomicWriteFileAsync(primaryPath, buffer);
+    ensureDailyBackup(primaryPath, buffer);
+  } catch (err) {
+    console.error('[SQLite] Erreur de sauvegarde asynchrone sur disque:', err);
+    isDirty = true;
+  } finally {
+    isWriting = false;
+    if (pendingSaveAfterWrite || isDirty) {
+      pendingSaveAfterWrite = false;
+      scheduleSave(150);
+    }
+  }
+}
+
+function scheduleSave(delayMs = 300) {
+  if (suppressAutoSave || inTransaction) return;
+  isDirty = true;
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    persistToDiskAsync();
+  }, delayMs);
+}
+
+function flushSync() {
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (db && isDirty) {
     persistToDisk();
   }
 }
@@ -155,29 +355,32 @@ class SQLiteAdapter {
   transaction(fn) {
     const self = this;
     return (...args) => {
+      const wasInTx = inTransaction;
       inTransaction = true;
-      try {
-        self.rawDb.exec('BEGIN TRANSACTION');
-      } catch (e) {
-        // Already in transaction
+      if (!wasInTx) {
+        try {
+          self.rawDb.exec('BEGIN TRANSACTION');
+        } catch (e) {}
       }
 
       try {
         const res = fn(...args);
-        try {
-          self.rawDb.exec('COMMIT');
-        } catch (commitErr) {
-          console.warn('[SQLite Commit Warning]', commitErr.message);
+        if (!wasInTx) {
+          try {
+            self.rawDb.exec('COMMIT');
+          } catch (commitErr) {
+            console.warn('[SQLite Commit Warning]', commitErr.message);
+          }
+          inTransaction = false;
+          scheduleSave(100);
         }
-        inTransaction = false;
-        persistToDisk();
         return res;
       } catch (err) {
-        inTransaction = false;
-        try {
-          self.rawDb.exec('ROLLBACK');
-        } catch (rollbackErr) {
-          // Ignore rollback error if transaction already closed
+        if (!wasInTx) {
+          inTransaction = false;
+          try {
+            self.rawDb.exec('ROLLBACK');
+          } catch (rollbackErr) {}
         }
         console.error('[SQLite Transaction Error]', err);
         throw err;
@@ -187,6 +390,23 @@ class SQLiteAdapter {
 }
 
 let wrappedDb = null;
+
+function tryLoadDbFile(SQLCtor, candidatePath) {
+  try {
+    if (!candidatePath || !fs.existsSync(candidatePath)) return null;
+    const stat = fs.statSync(candidatePath);
+    if (stat.size < 4096) return null;
+    const fileBuffer = fs.readFileSync(candidatePath);
+    if (!isValidSqliteBuffer(fileBuffer)) return null;
+    const testDb = new SQLCtor.Database(fileBuffer);
+    // Vérifier que la base est lisible
+    testDb.exec("SELECT name FROM sqlite_master WHERE type='table' LIMIT 1");
+    return testDb;
+  } catch (err) {
+    console.warn('[SQLite] Fichier ignoré (corrompu ou illisible) :', candidatePath, err.message);
+    return null;
+  }
+}
 
 async function initDatabase() {
   if (wrappedDb) return wrappedDb;
@@ -198,19 +418,71 @@ async function initDatabase() {
   const filePath = getDbPath();
   console.log('[SQLite] Chargement de la base de données locale :', filePath);
 
-  let rawDb;
-  if (fs.existsSync(filePath)) {
-    const fileBuffer = fs.readFileSync(filePath);
-    rawDb = new SQL.Database(fileBuffer);
-  } else {
-    rawDb = new SQL.Database();
+  let rawDb = tryLoadDbFile(SQL, filePath);
+
+  // Si le fichier principal est absent, vide (0 octet) ou corrompu, restaurer depuis la meilleure sauvegarde disponible !
+  if (!rawDb) {
+    const backupDir = path.join(path.dirname(filePath), 'backups');
+    let dailyBackups = [];
+    try {
+      if (fs.existsSync(backupDir)) {
+        dailyBackups = fs.readdirSync(backupDir)
+          .filter(f => f.startsWith('commercepost_') && f.endsWith('.db.bak'))
+          .sort()
+          .reverse()
+          .map(f => path.join(backupDir, f));
+      }
+    } catch (e) {}
+
+    const recoveryCandidates = [
+      `${filePath}.bak`,
+      ...dailyBackups,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'commercepost', 'data', 'commercepost.db') : null,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'commercepost', 'data', 'commercepost.db.bak') : null,
+      path.resolve(__dirname, '../../data/commercepost.db')
+    ].filter(Boolean);
+
+    for (const candidate of recoveryCandidates) {
+      if (candidate === filePath) continue;
+      const recovered = tryLoadDbFile(SQL, candidate);
+      if (recovered) {
+        rawDb = recovered;
+        console.log('[SQLite RECOVERY] Base de données restaurée automatiquement depuis :', candidate);
+        try {
+          const buf = Buffer.from(rawDb.export());
+          atomicWriteFileSync(filePath, buf);
+        } catch (e) {}
+        break;
+      }
+    }
+
+    if (!rawDb) {
+      rawDb = new SQL.Database();
+      console.log('[SQLite] Nouvelle base de données initialisée.');
+    }
+  } else if (hasBusinessData(rawDb)) {
+    // Sauvegarde de sécurité au démarrage si la base chargée contient des données
+    try {
+      const buf = Buffer.from(rawDb.export());
+      ensureDailyBackup(filePath, buf);
+    } catch (e) {}
   }
 
   wrappedDb = new SQLiteAdapter(rawDb);
   db = rawDb;
 
-  initTables(wrappedDb);
-  persistToDisk();
+  // Exécuter les migrations/tables sans déclencher 30 sauvegardes synchrones au démarrage
+  suppressAutoSave = true;
+  try {
+    initTables(wrappedDb);
+  } finally {
+    suppressAutoSave = false;
+  }
+
+  // Sauvegarder proprement une seule fois si nécessaire (ou si nouveau fichier)
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).size < 4096) {
+    persistToDisk();
+  }
   return wrappedDb;
 }
 
@@ -910,5 +1182,6 @@ module.exports = {
   initDatabase,
   getDB,
   getDbPath,
-  persistToDisk
+  persistToDisk,
+  flushSync
 };

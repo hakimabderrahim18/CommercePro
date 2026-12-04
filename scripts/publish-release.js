@@ -17,20 +17,19 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.3';
-const NAME = 'Commerce Pro v1.0.3';
-const BODY = `## Commerce Pro v1.0.3 - Mise à jour officielle
+const TAG = 'v1.0.4';
+const NAME = 'Commerce Pro v1.0.4';
+const BODY = `## Commerce Pro v1.0.4 - Correctif Critique Performance & Protection Base de Données
 
-### Nouveautés & Améliorations :
-- **Attributs d'impression SAV & Réparation 100% configurables et personnalisables :**
-  - Nouvel onglet dédié « Impression SAV & Réparation » dans les paramètres.
-  - Personnalisation de tous les titres de documents : Bon de Réception, Devis Estimatif, Bon de Restitution & Livraison SAV, Fiche d'Atelier Interne.
-  - Toggles (cases à cocher) pour afficher ou masquer chaque élément : Logo, Coordonnées Magasin, Code-Barres, Technicien SAV, Appareil & IMEI, Panne & Diagnostic, Code/Schéma PIN, Tableau des Pièces & Main d'œuvre, Devis estimatif, Acompte, Reste à Payer (Dette), Cadres de signatures, Bloc de garantie, Mentions & avertissements.
-  - Textes libres et modifiables pour les clauses de garantie, validité du devis et conditions de prise en charge.
-- **Impression thermique optimisée (SPRT 80 / POS-80) :**
-  - Zéro coupure de texte à droite, format 68mm sécurisé avec marge de découpe.
-- **Fluidité & Vitesse Maximale :**
-  - Navigation et changement d'écrans instantané (0 ms).
+### Corrections majeures :
+- **Fluidité et zéro blocage :**
+  - Sauvegarde SQLite asynchrone et regroupée en arrière-plan pour éviter tout gel de l'interface lors des opérations.
+  - Suppression du flag GPU \`enable-zero-copy\` pouvant causer des blocages sur certains pilotes Windows.
+- **Protection anti-effacement de la base de données :**
+  - Écriture atomique sécurisée (fichier temporaire \`.tmp\` + vérification d'intégrité avant remplacement) empêchant la troncature à 0 octet.
+  - Garde anti-écrasement bloquant toute écriture d'une base vide par-dessus une base contenant des données.
+  - Sauvegardes automatiques (\`.bak\` + historique journalier dans \`data/backups/\`) et restauration automatique en cas de fichier corrompu ou vide.
+  - Sauvegarde garantie à la fermeture de l'application (\`flushSync\`).
 `;
 
 function request(options, data) {

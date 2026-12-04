@@ -15,7 +15,7 @@ try {
   app.setAppUserModelId('com.hasoftwares.commercepro');
 } catch (e) {}
 
-// Définir le dossier persistant userData de Commerce Pro (avec migration automatique depuis commercepost si existant)
+// Définir le dossier persistant userData de Commerce Pro (avec migration automatique sécurisée depuis commercepost si existant)
 try {
   const appDataDir = app.getPath('appData');
   const customUserData = path.join(appDataDir, 'commercepro');
@@ -25,6 +25,18 @@ try {
     try {
       fs.cpSync(oldUserData, customUserData, { recursive: true });
     } catch (e) {}
+  } else if (fs.existsSync(oldUserData)) {
+    // Même si customUserData existe déjà, vérifier si sa base est absente ou vide alors que l'ancienne existe
+    const newDb = path.join(customUserData, 'data', 'commercepost.db');
+    const oldDb = path.join(oldUserData, 'data', 'commercepost.db');
+    try {
+      const newMissingOrEmpty = !fs.existsSync(newDb) || fs.statSync(newDb).size < 4096;
+      const oldValid = fs.existsSync(oldDb) && fs.statSync(oldDb).size >= 4096;
+      if (newMissingOrEmpty && oldValid) {
+        fs.mkdirSync(path.dirname(newDb), { recursive: true });
+        fs.copyFileSync(oldDb, newDb);
+      }
+    } catch (e) {}
   }
 
   if (!fs.existsSync(customUserData)) {
@@ -33,9 +45,8 @@ try {
   app.setPath('userData', customUserData);
 } catch (e) {}
 
-// Activer les accélérations matérielles et le démarrage instantané
+// Activer l'accélération matérielle sûre
 app.commandLine.appendSwitch('enable-gpu-rasterization');
-app.commandLine.appendSwitch('enable-zero-copy');
 
 // Empêcher les doublons d'instances
 const gotTheLock = app.requestSingleInstanceLock();
@@ -45,6 +56,7 @@ if (!gotTheLock) {
 }
 
 const { connectDB, getStatus } = require('./database/connection');
+const { flushSync } = require('./database/sqlite');
 const { registerStockHandlers } = require('./ipc/stockHandler');
 const { registerPurchaseHandlers } = require('./ipc/purchaseHandler');
 const { registerInvoiceHandlers } = require('./ipc/invoiceHandler');
@@ -226,7 +238,24 @@ app.whenReady().then(async () => {
   });
 });
 
+app.on('before-quit', () => {
+  try {
+    flushSync();
+  } catch (e) {
+    console.error('[before-quit flushSync error]:', e);
+  }
+});
+
+app.on('will-quit', () => {
+  try {
+    flushSync();
+  } catch (e) {}
+});
+
 app.on('window-all-closed', () => {
+  try {
+    flushSync();
+  } catch (e) {}
   if (process.platform !== 'darwin') {
     app.quit();
   }
