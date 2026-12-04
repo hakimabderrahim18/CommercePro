@@ -17,19 +17,16 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.4';
-const NAME = 'Commerce Pro v1.0.4';
-const BODY = `## Commerce Pro v1.0.4 - Correctif Critique Performance & Protection Base de Données
+const TAG = 'v1.0.5';
+const NAME = 'Commerce Pro v1.0.5';
+const BODY = `## Commerce Pro v1.0.5 - Réparation Automatique Base de Données Corrompue
 
-### Corrections majeures :
-- **Fluidité et zéro blocage :**
-  - Sauvegarde SQLite asynchrone et regroupée en arrière-plan pour éviter tout gel de l'interface lors des opérations.
-  - Suppression du flag GPU \`enable-zero-copy\` pouvant causer des blocages sur certains pilotes Windows.
-- **Protection anti-effacement de la base de données :**
-  - Écriture atomique sécurisée (fichier temporaire \`.tmp\` + vérification d'intégrité avant remplacement) empêchant la troncature à 0 octet.
-  - Garde anti-écrasement bloquant toute écriture d'une base vide par-dessus une base contenant des données.
-  - Sauvegardes automatiques (\`.bak\` + historique journalier dans \`data/backups/\`) et restauration automatique en cas de fichier corrompu ou vide.
-  - Sauvegarde garantie à la fermeture de l'application (\`flushSync\`).
+### Corrections :
+- **Réparation automatique de l'erreur \`database disk image is malformed\` :**
+  - Vérification complète de l'intégrité SQLite (\`PRAGMA integrity_check\`) dès le démarrage.
+  - Réparation automatique des index corrompus (\`REINDEX\`).
+  - Reconstruction et récupération automatique des données lisibles vers une base saine si le fichier avait été endommagé par une ancienne version.
+- Inclut toutes les améliorations de performance et de protection anti-effacement de la v1.0.4.
 `;
 
 function request(options, data) {

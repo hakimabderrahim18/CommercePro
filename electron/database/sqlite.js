@@ -391,7 +391,19 @@ class SQLiteAdapter {
 
 let wrappedDb = null;
 
-function tryLoadDbFile(SQLCtor, candidatePath) {
+function checkDbIntegrity(rawDbInstance) {
+  try {
+    const res = rawDbInstance.exec('PRAGMA integrity_check(1)');
+    if (res && res[0] && res[0].values && res[0].values[0]) {
+      return String(res[0].values[0][0]).toLowerCase() === 'ok';
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
+function tryLoadDbFile(SQLCtor, candidatePath, allowMalformed = false) {
   try {
     if (!candidatePath || !fs.existsSync(candidatePath)) return null;
     const stat = fs.statSync(candidatePath);
@@ -399,12 +411,154 @@ function tryLoadDbFile(SQLCtor, candidatePath) {
     const fileBuffer = fs.readFileSync(candidatePath);
     if (!isValidSqliteBuffer(fileBuffer)) return null;
     const testDb = new SQLCtor.Database(fileBuffer);
-    // Vérifier que la base est lisible
     testDb.exec("SELECT name FROM sqlite_master WHERE type='table' LIMIT 1");
-    return testDb;
+
+    if (checkDbIntegrity(testDb)) {
+      return testDb;
+    }
+
+    // Si la base a un index corrompu, tenter REINDEX immédiatement
+    try {
+      testDb.exec('REINDEX');
+      if (checkDbIntegrity(testDb)) {
+        console.log('[SQLite REPAIR] Index réparé avec succès via REINDEX sur :', candidatePath);
+        return testDb;
+      }
+    } catch (reindexErr) {}
+
+    if (allowMalformed) {
+      return testDb;
+    }
+    console.warn('[SQLite] Base corrompue détectée (integrity_check échoué) :', candidatePath);
+    try { testDb.close(); } catch (e) {}
+    return null;
   } catch (err) {
     console.warn('[SQLite] Fichier ignoré (corrompu ou illisible) :', candidatePath, err.message);
     return null;
+  }
+}
+
+/**
+ * Récupère toutes les lignes lisibles d'une base SQLite partiellement corrompue ("database disk image is malformed")
+ * vers une nouvelle base SQLite 100% saine.
+ */
+function salvageCorruptedDatabase(SQLCtor, sourcePath) {
+  let corruptedDb = null;
+  try {
+    corruptedDb = tryLoadDbFile(SQLCtor, sourcePath, true);
+    if (!corruptedDb) return null;
+
+    const cleanDb = new SQLCtor.Database();
+    const cleanAdapter = new SQLiteAdapter(cleanDb);
+
+    suppressAutoSave = true;
+    try {
+      initTables(cleanAdapter);
+    } finally {
+      suppressAutoSave = false;
+    }
+
+    const tablesToSalvage = [
+      'users',
+      'cash_registers',
+      'custom_categories',
+      'customers',
+      'suppliers',
+      'products',
+      'invoices',
+      'invoice_items',
+      'purchase_invoices',
+      'purchase_items',
+      'sale_returns',
+      'sale_return_items',
+      'purchase_returns',
+      'purchase_return_items',
+      'stock_movements',
+      'account_movements',
+      'supplier_movements',
+      'cash_transactions',
+      'product_losses',
+      'reparations',
+      'reparation_pieces',
+      'technician_movements',
+      'audit_logs'
+    ];
+
+    let totalRecoveredRows = 0;
+
+    for (const table of tablesToSalvage) {
+      try {
+        // Obtenir les colonnes de la table cible propre
+        const cleanColsRes = cleanDb.exec(`PRAGMA table_info(${table})`);
+        if (!cleanColsRes || !cleanColsRes[0]) continue;
+        const cleanCols = new Set(cleanColsRes[0].values.map(r => r[1]));
+
+        // Obtenir les colonnes de la table source
+        let srcRows = [];
+        try {
+          const stmt = corruptedDb.prepare(`SELECT * FROM ${table}`);
+          while (stmt.step()) {
+            srcRows.push(stmt.getAsObject());
+          }
+          stmt.free();
+        } catch (scanErr) {
+          // Si le scan complet échoue sur une page corrompue, récupérer ligne par ligne via id
+          try {
+            const idStmt = corruptedDb.prepare(`SELECT id FROM ${table} ORDER BY id ASC`);
+            const ids = [];
+            while (idStmt.step()) {
+              const row = idStmt.getAsObject();
+              if (row && row.id !== undefined) ids.push(row.id);
+            }
+            idStmt.free();
+            for (const rowId of ids) {
+              try {
+                const rStmt = corruptedDb.prepare(`SELECT * FROM ${table} WHERE id = ?`);
+                rStmt.bind([rowId]);
+                if (rStmt.step()) srcRows.push(rStmt.getAsObject());
+                rStmt.free();
+              } catch (e) {}
+            }
+          } catch (e2) {}
+        }
+
+        if (srcRows.length === 0) continue;
+
+        cleanDb.exec('BEGIN TRANSACTION');
+        for (const row of srcRows) {
+          const cols = Object.keys(row).filter(c => cleanCols.has(c));
+          if (cols.length === 0) continue;
+          const placeholders = cols.map(() => '?').join(', ');
+          const values = cols.map(c => row[c]);
+          try {
+            cleanDb.run(
+              `INSERT OR REPLACE INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`,
+              values
+            );
+            totalRecoveredRows++;
+          } catch (insertErr) {}
+        }
+        cleanDb.exec('COMMIT');
+      } catch (tableErr) {
+        try { cleanDb.exec('ROLLBACK'); } catch (e) {}
+      }
+    }
+
+    // Archiver le fichier corrompu original par sécurité
+    try {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      fs.copyFileSync(sourcePath, `${sourcePath}.corrupted_${stamp}.bak`);
+    } catch (e) {}
+
+    console.log(`[SQLite SALVAGE] Base reconstruite proprement ! ${totalRecoveredRows} enregistrements récupérés depuis ${sourcePath}`);
+    return cleanDb;
+  } catch (err) {
+    console.error('[SQLite SALVAGE] Échec de la récupération :', err);
+    return null;
+  } finally {
+    if (corruptedDb) {
+      try { corruptedDb.close(); } catch (e) {}
+    }
   }
 }
 
@@ -420,7 +574,7 @@ async function initDatabase() {
 
   let rawDb = tryLoadDbFile(SQL, filePath);
 
-  // Si le fichier principal est absent, vide (0 octet) ou corrompu, restaurer depuis la meilleure sauvegarde disponible !
+  // Si le fichier principal est absent, vide (0 octet) ou corrompu, restaurer depuis la meilleure sauvegarde saine !
   if (!rawDb) {
     const backupDir = path.join(path.dirname(filePath), 'backups');
     let dailyBackups = [];
@@ -447,12 +601,24 @@ async function initDatabase() {
       const recovered = tryLoadDbFile(SQL, candidate);
       if (recovered) {
         rawDb = recovered;
-        console.log('[SQLite RECOVERY] Base de données restaurée automatiquement depuis :', candidate);
+        console.log('[SQLite RECOVERY] Base de données saine restaurée automatiquement depuis :', candidate);
         try {
           const buf = Buffer.from(rawDb.export());
           atomicWriteFileSync(filePath, buf);
         } catch (e) {}
         break;
+      }
+    }
+
+    // Si aucune sauvegarde saine n'existe mais que le fichier principal est partiellement lisible, le réparer automatiquement !
+    if (!rawDb && fs.existsSync(filePath) && fs.statSync(filePath).size >= 4096) {
+      const salvaged = salvageCorruptedDatabase(SQL, filePath);
+      if (salvaged && checkDbIntegrity(salvaged)) {
+        rawDb = salvaged;
+        try {
+          const buf = Buffer.from(rawDb.export());
+          atomicWriteFileSync(filePath, buf);
+        } catch (e) {}
       }
     }
 
