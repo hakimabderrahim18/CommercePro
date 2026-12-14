@@ -52,7 +52,19 @@ function registerDashboardHandlers(mainWindow) {
         lossDateFilter = "(date(dateDeclaration, 'localtime') = date('now', 'localtime') OR substr(dateDeclaration, 1, 10) = date('now', 'localtime') OR date(dateDeclaration) = date('now'))";
       }
 
-      // 1. Factures sur la période
+      // 1. Coûts d'achat pré-agrégés (évite N+1 requêtes pour une rapidité maximale)
+      const invCostRows = db.prepare(`
+        SELECT it.invoice_id, COALESCE(SUM(it.quantite * COALESCE(NULLIF(it.prixAchatUnitaire, 0), p.prixAchat, 0)), 0) as cost
+        FROM invoice_items it
+        JOIN invoices i ON it.invoice_id = i.id
+        LEFT JOIN products p ON it.product_id = p.id
+        WHERE ${dateFilter}
+        GROUP BY it.invoice_id
+      `).all(...queryParams);
+      const invCostMap = new Map();
+      invCostRows.forEach(r => invCostMap.set(r.invoice_id, Number(r.cost || 0)));
+
+      // Factures sur la période
       const invoices = db.prepare(`
         SELECT i.*, c.nom as client_nom, c.telephone as client_telephone
         FROM invoices i
@@ -60,45 +72,68 @@ function registerDashboardHandlers(mainWindow) {
         WHERE ${dateFilter}
         ORDER BY i.id DESC
       `).all(...queryParams).map(inv => {
-        const costRowInv = db.prepare(`
-          SELECT COALESCE(SUM(it.quantite * COALESCE(NULLIF(it.prixAchatUnitaire, 0), p.prixAchat, 0)), 0) as cost
-          FROM invoice_items it
-          LEFT JOIN products p ON it.product_id = p.id
-          WHERE it.invoice_id = ?
-        `).get(inv.id);
-        const cost = Number(costRowInv?.cost || 0);
+        const cost = invCostMap.get(inv.id) || 0;
         const total = Number(inv.totalTTC || 0);
+        const paye = Number(inv.montantPaye || 0);
+        const reste = Number(inv.montantReste ?? Math.max(0, total - paye));
         const benefice = Math.round((total - cost) * 100) / 100;
 
         return {
           ...inv,
           _id: inv.id,
           totalTTC: total,
-          montantPaye: Number(inv.montantPaye || 0),
-          montantReste: Number(inv.montantReste || 0),
+          montantPaye: paye,
+          montantReste: reste,
           coutAchat: cost,
           benefice,
           client: inv.client_id ? { _id: inv.client_id, nom: inv.client_nom, telephone: inv.client_telephone } : null
         };
       });
 
-      // Totaux période
+      // Totaux période : CA = uniquement le montant versé (payé), Reste = montantReste
       let periodCA = 0;
+      let periodTotalFacture = 0;
       let periodEncaisse = 0;
       let periodResteDu = 0;
       const salesByPaymentMode = {};
+      const dailyResteMap = new Map();
+
+      const addDailyReste = (rawDateStr, factured, paid, reste) => {
+        const dayKey = rawDateStr ? String(rawDateStr).slice(0, 10) : new Date().toISOString().slice(0, 10);
+        const cur = dailyResteMap.get(dayKey) || { date: dayKey, totalFacture: 0, totalVerse: 0, resteJour: 0, count: 0 };
+        cur.totalFacture += Number(factured || 0);
+        cur.totalVerse += Number(paid || 0);
+        cur.resteJour += Number(reste || 0);
+        cur.count += 1;
+        dailyResteMap.set(dayKey, cur);
+      };
 
       for (const inv of invoices) {
-        periodCA += Number(inv.totalTTC || 0);
-        periodEncaisse += Number(inv.montantPaye || 0);
-        periodResteDu += Number(inv.montantReste || 0);
+        const total = Number(inv.totalTTC || 0);
+        const verse = Number(inv.montantPaye || 0);
+        const reste = Number(inv.montantReste || 0);
+        periodTotalFacture += total;
+        periodCA += verse;
+        periodEncaisse += verse;
+        periodResteDu += reste;
+        addDailyReste(inv.dateFacture || inv.created_at, total, verse, reste);
 
         const mode = inv.modePaiement || 'ESPECES';
-        salesByPaymentMode[mode] = (salesByPaymentMode[mode] || 0) + Number(inv.totalTTC || 0);
+        salesByPaymentMode[mode] = (salesByPaymentMode[mode] || 0) + verse;
       }
 
       // 1b. Réparations livrées (Sorties d'atelier) sur la période
       const repDateFilter = dateFilter.replace(/dateFacture/g, "COALESCE(r.dateLivraison, r.updated_at)");
+      const repCostRows = db.prepare(`
+        SELECT rp.reparation_id, COALESCE(SUM(rp.quantite * COALESCE(rp.prixAchatUnitaire, 0)), 0) as cost
+        FROM reparation_pieces rp
+        JOIN reparations r ON rp.reparation_id = r.id
+        WHERE r.statut = 'LIVRE' AND ${repDateFilter}
+        GROUP BY rp.reparation_id
+      `).all(...queryParams);
+      const repCostMap = new Map();
+      repCostRows.forEach(r => repCostMap.set(r.reparation_id, Number(r.cost || 0)));
+
       const deliveredReparations = db.prepare(`
         SELECT r.*, c.nom as client_nom_db, c.telephone as client_tel_db
         FROM reparations r
@@ -106,21 +141,18 @@ function registerDashboardHandlers(mainWindow) {
         WHERE r.statut = 'LIVRE' AND ${repDateFilter}
         ORDER BY r.id DESC
       `).all(...queryParams).map(rep => {
-        const costRowRep = db.prepare(`
-          SELECT COALESCE(SUM(quantite * COALESCE(prixAchatUnitaire, 0)), 0) as cost
-          FROM reparation_pieces
-          WHERE reparation_id = ?
-        `).get(rep.id);
-        const cost = Number(costRowRep?.cost || 0);
+        const cost = repCostMap.get(rep.id) || 0;
         const total = Number(rep.totalTTC || rep.montantPaye || 0);
+        const paye = Number(rep.montantPaye || 0);
+        const reste = Number(rep.montantReste ?? Math.max(0, total - paye));
         const benefice = Math.round((total - cost) * 100) / 100;
 
         return {
           ...rep,
           _id: rep.id,
           totalTTC: total,
-          montantPaye: Number(rep.montantPaye || 0),
-          montantReste: Number(rep.montantReste || 0),
+          montantPaye: paye,
+          montantReste: reste,
           coutAchat: cost,
           benefice,
           isReparation: true,
@@ -129,33 +161,86 @@ function registerDashboardHandlers(mainWindow) {
       });
 
       for (const rep of deliveredReparations) {
-        periodCA += Number(rep.totalTTC || 0);
-        periodEncaisse += Number(rep.montantPaye || 0);
-        periodResteDu += Number(rep.montantReste || 0);
+        const total = Number(rep.totalTTC || 0);
+        const verse = Number(rep.montantPaye || 0);
+        const reste = Number(rep.montantReste || 0);
+        periodTotalFacture += total;
+        periodCA += verse;
+        periodEncaisse += verse;
+        periodResteDu += reste;
+        addDailyReste(rep.dateLivraison || rep.updated_at, total, verse, reste);
 
         const mode = rep.modePaiement || 'ESPECES';
-        salesByPaymentMode[mode] = (salesByPaymentMode[mode] || 0) + Number(rep.totalTTC || 0);
+        salesByPaymentMode[mode] = (salesByPaymentMode[mode] || 0) + verse;
       }
 
-      periodCA = Math.round(periodCA * 100) / 100;
-      periodEncaisse = Math.round(periodEncaisse * 100) / 100;
+      // 1c. Versements des comptes clients (Règlements de dettes) -> ajoutés au Chiffre d'Affaires !
+      const movDateFilter = dateFilter.replace(/dateFacture/g, "dateMouvement");
+      const accountVersementsRow = db.prepare(`
+        SELECT COALESCE(SUM(montant), 0) as total
+        FROM account_movements
+        WHERE type IN ('ENCAISSEMENT_REGLEMENT', 'PAIEMENT_DETTE') AND ${movDateFilter}
+      `).get(...queryParams);
+      const periodVersementsComptes = Number(accountVersementsRow?.total || 0);
+      periodCA += periodVersementsComptes;
+      periodEncaisse += periodVersementsComptes;
+
+      // 1d. Retours clients (Avoirs / Remboursements) -> déduits du Chiffre d'Affaires (pas dans les Charges !)
+      const retDateFilter = dateFilter.replace(/dateFacture/g, "dateRetour");
+      const saleReturnsRow = db.prepare(`
+        SELECT COALESCE(SUM(totalRembourse), 0) as total
+        FROM sale_returns
+        WHERE ${retDateFilter}
+      `).get(...queryParams);
+      const periodRetoursVente = Number(saleReturnsRow?.total || 0);
+      periodCA = Math.round((periodCA - periodRetoursVente) * 100) / 100;
+      periodEncaisse = Math.round((periodEncaisse - periodRetoursVente) * 100) / 100;
       periodResteDu = Math.round(periodResteDu * 100) / 100;
 
-      // 2. CA et ventes d'aujourd'hui (Factures + Réparations sorties d'atelier)
+      // 2. CA, Versements et Reste d'aujourd'hui
       const todayStats = db.prepare(`
-        SELECT COUNT(*) as count, COALESCE(SUM(totalTTC), 0) as ca 
+        SELECT COUNT(*) as count, COALESCE(SUM(montantPaye), 0) as ca, COALESCE(SUM(montantReste), 0) as reste
         FROM invoices 
         WHERE (date(dateFacture, 'localtime') = date('now', 'localtime') OR substr(dateFacture, 1, 10) = date('now', 'localtime') OR date(dateFacture) = date('now'))
       `).get();
 
       const todayRepStats = db.prepare(`
-        SELECT COUNT(*) as count, COALESCE(SUM(totalTTC), 0) as ca 
+        SELECT COUNT(*) as count, COALESCE(SUM(montantPaye), 0) as ca, COALESCE(SUM(montantReste), 0) as reste
         FROM reparations 
         WHERE statut = 'LIVRE' AND (date(COALESCE(dateLivraison, updated_at), 'localtime') = date('now', 'localtime') OR substr(COALESCE(dateLivraison, updated_at), 1, 10) = date('now', 'localtime') OR date(COALESCE(dateLivraison, updated_at)) = date('now'))
       `).get();
 
-      const todayCA = Math.round((Number(todayStats?.ca || 0) + Number(todayRepStats?.ca || 0)) * 100) / 100;
+      const todayVersementsRow = db.prepare(`
+        SELECT COALESCE(SUM(montant), 0) as total
+        FROM account_movements
+        WHERE type IN ('ENCAISSEMENT_REGLEMENT', 'PAIEMENT_DETTE')
+          AND (date(dateMouvement, 'localtime') = date('now', 'localtime') OR substr(dateMouvement, 1, 10) = date('now', 'localtime') OR date(dateMouvement) = date('now'))
+      `).get();
+
+      const todayReturnsRow = db.prepare(`
+        SELECT COALESCE(SUM(totalRembourse), 0) as total
+        FROM sale_returns
+        WHERE (date(dateRetour, 'localtime') = date('now', 'localtime') OR substr(dateRetour, 1, 10) = date('now', 'localtime') OR date(dateRetour) = date('now'))
+      `).get();
+
+      const todayCA = Math.round((
+        Number(todayStats?.ca || 0) +
+        Number(todayRepStats?.ca || 0) +
+        Number(todayVersementsRow?.total || 0) -
+        Number(todayReturnsRow?.total || 0)
+      ) * 100) / 100;
+      const todayResteDu = Math.round((Number(todayStats?.reste || 0) + Number(todayRepStats?.reste || 0)) * 100) / 100;
       const todaySalesCount = Number(todayStats?.count || 0) + Number(todayRepStats?.count || 0);
+
+      // Détail du reste du versement par jour (tous les jours récents + période)
+      const dailyResteBreakdown = Array.from(dailyResteMap.values())
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(d => ({
+          ...d,
+          totalFacture: Math.round(d.totalFacture * 100) / 100,
+          totalVerse: Math.round(d.totalVerse * 100) / 100,
+          resteJour: Math.round(d.resteJour * 100) / 100
+        }));
 
       // 3. Marge brute sur la période (Bénéfice commercial sur les ventes & réparations)
       const costRow = db.prepare(`
@@ -176,12 +261,21 @@ function registerDashboardHandlers(mainWindow) {
       const totalCost = Math.round((Number(costRow.totalCost || 0) + Number(repPiecesCostRow?.totalCost || 0)) * 100) / 100;
       const margeBrute = Math.round((periodCA - totalCost) * 100) / 100;
 
-      // 4. Charges d'exploitation de la période (Loyer, salaires, etc. - hors règlement fournisseurs pour achats)
+      // 4. Charges d'exploitation de la période (Loyer, salaires, etc. - hors règlements fournisseurs, retours clients et mouvements de comptes)
       const chargesRows = db.prepare(`
         SELECT categorie, COALESCE(SUM(montant), 0) as total
         FROM cash_transactions
         WHERE type = 'DECAISSEMENT' 
-          AND categorie NOT IN ('REGLEMENT_FOURNISSEUR', 'ACOMPTE_COMMANDE_FOURNISSEUR')
+          AND categorie NOT IN (
+            'REGLEMENT_FOURNISSEUR',
+            'ACOMPTE_COMMANDE_FOURNISSEUR',
+            'ACHAT_DIRECT',
+            'RETOUR_VENTE',
+            'REMBOURSEMENT_CLIENT',
+            'AVOIR_CLIENT',
+            'DECAISSEMENT_AVOIR',
+            'REGLEMENT_CLIENT'
+          )
           AND ${txDateFilter}
         GROUP BY categorie
       `).all(...txQueryParams);
@@ -252,8 +346,12 @@ function registerDashboardHandlers(mainWindow) {
         period,
         kpis: {
           todayCA: todayCA,
+          todayResteDu: todayResteDu,
           todaySalesCount: todaySalesCount,
           periodCA,
+          periodTotalFacture: Math.round(periodTotalFacture * 100) / 100,
+          periodVersementsComptes: Math.round(periodVersementsComptes * 100) / 100,
+          periodRetoursVente: Math.round(periodRetoursVente * 100) / 100,
           periodSalesCount: invoices.length + deliveredReparations.length,
           periodInvoicesCount: invoices.length,
           periodReparationsCount: deliveredReparations.length,
@@ -272,6 +370,7 @@ function registerDashboardHandlers(mainWindow) {
           totalDettesClients,
           totalDettesFournisseurs
         },
+        dailyResteBreakdown,
         chargesParCategorie,
         recentInvoices: invoices.slice(0, 15),
         recentReparations: deliveredReparations.slice(0, 15),

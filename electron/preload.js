@@ -120,6 +120,11 @@ contextBridge.exposeInMainWorld('api', {
     getStats: (params) => ipcRenderer.invoke('dashboard:getStats', params)
   },
 
+  // Module Historique Global des Opérations
+  history: {
+    getAll: (filters) => ipcRenderer.invoke('history:getAll', filters)
+  },
+
   // Impression
   print: {
     direct: (options) => ipcRenderer.invoke('print:direct', options),

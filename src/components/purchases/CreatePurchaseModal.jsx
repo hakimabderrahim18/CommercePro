@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Modal from '../common/Modal';
+import ProductModal from '../stock/ProductModal';
 import { api } from '../../services/api';
 import { 
   Search, 
@@ -9,13 +9,21 @@ import {
   CheckCircle, 
   AlertCircle,
   Sparkles,
-  FileText
+  FileText,
+  Edit3,
+  X,
+  Package
 } from 'lucide-react';
 
-export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated }) {
+export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated, isFullPage = false }) {
   const [products, setProducts] = useState([]);
   const [searchProd, setSearchProd] = useState('');
   const [filteredProducts, setFilteredProducts] = useState([]);
+
+  // Product CRUD inside Reception / Purchase Window
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [productToEdit, setProductToEdit] = useState(null);
+  const [productToDelete, setProductToDelete] = useState(null);
 
   // Form State
   const [typeDocument, setTypeDocument] = useState('FACTURE_ACHAT');
@@ -40,11 +48,13 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen || isFullPage) {
       loadInitialData();
-      resetForm();
+      if (!isFullPage) {
+        resetForm();
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, isFullPage]);
 
   const loadInitialData = async () => {
     const [prodRes, suppRes, caisseRes] = await Promise.all([
@@ -78,7 +88,7 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
     setError('');
   };
 
-  // Search product filter
+  // Search product filter (retourne TOUS les produits correspondants sans limite)
   useEffect(() => {
     if (!searchProd.trim()) {
       setFilteredProducts([]);
@@ -87,12 +97,66 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
     const q = searchProd.toLowerCase();
     const matches = products.filter(
       (p) =>
-        p.nom.toLowerCase().includes(q) ||
-        p.reference.toLowerCase().includes(q) ||
+        (p.nom && p.nom.toLowerCase().includes(q)) ||
+        (p.reference && p.reference.toLowerCase().includes(q)) ||
+        (p.codeBarre && p.codeBarre.toLowerCase().includes(q)) ||
         (p.categorie && p.categorie.toLowerCase().includes(q))
     );
-    setFilteredProducts(matches.slice(0, 8));
+    setFilteredProducts(matches);
   }, [searchProd, products]);
+
+  const handleProductSavedFromReception = async (savedProduct) => {
+    const prodRes = await api.stock.getAll();
+    if (prodRes.success) {
+      setProducts(prodRes.data);
+    }
+    window.dispatchEvent(new CustomEvent('stock-updated'));
+    window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'product' } }));
+
+    if (savedProduct) {
+      const pId = savedProduct._id || savedProduct.id;
+      if (productToEdit) {
+        // Mettre à jour les infos de l'article s'il est déjà dans le bon de réception
+        setItems((prev) =>
+          prev.map((it) =>
+            it.productId === pId
+              ? {
+                  ...it,
+                  nom: savedProduct.nom,
+                  reference: savedProduct.reference,
+                  unite: savedProduct.unite || it.unite,
+                  prixAchatUnitaire: savedProduct.prixAchat !== undefined ? Number(savedProduct.prixAchat) : it.prixAchatUnitaire
+                }
+              : it
+          )
+        );
+      } else {
+        // Nouveau produit créé : l'ajouter directement au bon de réception
+        addItem(savedProduct);
+      }
+    }
+    setProductToEdit(null);
+  };
+
+  const handleConfirmDeleteProduct = async () => {
+    if (!productToDelete) return;
+    const pId = productToDelete._id || productToDelete.id;
+    try {
+      const res = await api.stock.delete(pId);
+      if (res && res.success) {
+        setProducts((prev) => prev.filter((p) => (p._id || p.id) !== pId));
+        setItems((prev) => prev.filter((it) => it.productId !== pId));
+        window.dispatchEvent(new CustomEvent('stock-updated'));
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'product' } }));
+      } else {
+        setError(res?.error || 'Impossible de supprimer ce produit.');
+      }
+    } catch (err) {
+      setError(err.message || 'Erreur lors de la suppression.');
+    } finally {
+      setProductToDelete(null);
+    }
+  };
 
   // Add to purchase list
   const addItem = (product) => {
@@ -208,8 +272,9 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
 
       if (res.success) {
         window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'purchase', data: res.data } }));
+        resetForm();
         if (onPurchaseCreated) onPurchaseCreated(res.data);
-        onClose();
+        if (onClose) onClose();
       } else {
         setError(res.error || 'Erreur enregistrement facture d’achat.');
       }
@@ -220,14 +285,38 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
     }
   };
 
+  if (!isOpen && !isFullPage) return null;
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Nouvelle Facture d'Achat Fournisseur"
-      maxWidth="max-w-4xl"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <div className={isFullPage ? 'flex-1 flex flex-col min-h-0 bg-slate-100' : 'fixed inset-0 z-40 bg-slate-100 flex flex-col overflow-hidden'}>
+      {/* En-tête de fenêtre pleine page */}
+      <div className="bg-slate-900 text-white px-6 py-3.5 flex items-center justify-between border-b border-slate-800 shrink-0 shadow-md">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-blue-600 rounded-xl">
+            <Truck className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h2 className="text-base font-black tracking-tight">
+              Nouvelle Facture d'Achat / Bon de Réception Fournisseur
+            </h2>
+            <p className="text-[11px] text-slate-400">
+              Fenêtre complète • Création, modification et suppression directe de produits
+            </p>
+          </div>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+            <span>Fermer la fenêtre</span>
+          </button>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 max-w-7xl w-full mx-auto space-y-4">
         {error && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -336,7 +425,6 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
                 <div className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto divide-y divide-slate-100">
                   {suppliers
                     .filter(s => (s.nom && s.nom.toLowerCase().includes(fournisseur.toLowerCase())) || (s.telephone && s.telephone.includes(fournisseur)))
-                    .slice(0, 8)
                     .map(s => (
                       <div
                         key={s._id || s.id}
@@ -375,50 +463,93 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
           </div>
         )}
 
-        {/* Product Search */}
-        <div className="relative">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              list="purchase-products-suggestions"
-              value={searchProd}
-              onChange={(e) => setSearchProd(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  if (filteredProducts.length > 0) {
-                    addItem(filteredProducts[0]);
+        {/* Product Search + Création / Modification / Suppression Produit */}
+        <div className="relative bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[260px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchProd}
+                onChange={(e) => setSearchProd(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (filteredProducts.length > 0) {
+                      addItem(filteredProducts[0]);
+                    }
                   }
-                }
+                }}
+                placeholder="Rechercher un article du stock (nom, référence, code-barres)..."
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setProductToEdit(null);
+                setIsProductModalOpen(true);
               }}
-              placeholder="Rechercher un article du stock à approvisionner..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500"
-            />
-            <datalist id="purchase-products-suggestions">
-              {products.map((p) => (
-                <option key={p._id} value={p.nom} />
-              ))}
-            </datalist>
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl transition shadow-xs cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Nouveau Produit</span>
+            </button>
           </div>
 
           {filteredProducts.length > 0 && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-20">
-              <div className="p-2 divide-y divide-slate-100 max-h-56 overflow-y-auto">
+            <div className="mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-20">
+              <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-500 flex justify-between">
+                <span>{filteredProducts.length} produit(s) trouvé(s)</span>
+                <span>Cliquez sur Ajouter, Modifier ou Supprimer</span>
+              </div>
+              <div className="p-2 divide-y divide-slate-100 max-h-72 overflow-y-auto">
                 {filteredProducts.map((p) => (
                   <div
-                    key={p._id}
-                    onClick={() => addItem(p)}
-                    className="p-2 flex items-center justify-between hover:bg-blue-50/60 rounded-xl transition cursor-pointer"
+                    key={p._id || p.id}
+                    className="p-2 flex items-center justify-between gap-2 hover:bg-blue-50/60 rounded-xl transition"
                   >
-                    <div>
-                      <span className="font-bold text-slate-800 text-xs block">{p.nom}</span>
-                      <span className="text-[10px] text-slate-400">Réf: {p.reference} • Stock actuel: {p.quantite} {p.unite}</span>
+                    <div
+                      onClick={() => addItem(p)}
+                      className="flex-1 min-w-0 cursor-pointer"
+                    >
+                      <span className="font-bold text-slate-800 text-xs block truncate">{p.nom}</span>
+                      <span className="text-[10px] text-slate-400">
+                        Réf: {p.reference} {p.codeBarre ? `• CB: ${p.codeBarre}` : ''} • Stock: {p.quantite} {p.unite || 'pcs'}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-slate-600">P. Achat: {p.prixAchat} DA</span>
-                      <button type="button" className="px-2.5 py-1 text-xs font-bold text-white bg-blue-600 rounded-lg">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-bold text-xs text-slate-600 mr-1">PA: {p.prixAchat} DA</span>
+                      <button
+                        type="button"
+                        onClick={() => addItem(p)}
+                        className="px-2.5 py-1 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                      >
                         Ajouter
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setProductToEdit(p);
+                          setIsProductModalOpen(true);
+                        }}
+                        className="p-1.5 text-amber-600 hover:bg-amber-50 border border-amber-200 rounded-lg cursor-pointer"
+                        title="Modifier ce produit"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setProductToDelete(p);
+                        }}
+                        className="p-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer"
+                        title="Supprimer ce produit"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -478,13 +609,30 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
                       {(item.prixAchatUnitaire * item.quantite).toLocaleString('fr-DZ', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} DA
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.productId)}
-                        className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fullProd = products.find((p) => (p._id || p.id) === item.productId);
+                            if (fullProd) {
+                              setProductToEdit(fullProd);
+                              setIsProductModalOpen(true);
+                            }
+                          }}
+                          className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                          title="Modifier cet article"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.productId)}
+                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                          title="Retirer du bon"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -681,14 +829,16 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
         </div>
 
         {/* Actions */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
-          >
-            Annuler
-          </button>
+        <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-3 pb-4">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+            >
+              Annuler
+            </button>
+          )}
           <button
             type="submit"
             disabled={loading || items.length === 0}
@@ -699,6 +849,48 @@ export default function CreatePurchaseModal({ isOpen, onClose, onPurchaseCreated
           </button>
         </div>
       </form>
-    </Modal>
+
+      {/* Modale Création / Modification Produit depuis le Bon de Réception */}
+      <ProductModal
+        isOpen={isProductModalOpen}
+        onClose={() => {
+          setIsProductModalOpen(false);
+          setProductToEdit(null);
+        }}
+        product={productToEdit}
+        onSaved={handleProductSavedFromReception}
+      />
+
+      {/* Confirmation Suppression Produit */}
+      {productToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 max-w-sm w-full p-5 space-y-4">
+            <div className="flex items-center gap-2.5 text-rose-600">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              <h3 className="font-black text-sm text-slate-900">Supprimer ce produit ?</h3>
+            </div>
+            <p className="text-xs text-slate-600">
+              Voulez-vous vraiment supprimer <strong>{productToDelete.nom}</strong> ({productToDelete.reference}) du stock ?
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setProductToDelete(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteProduct}
+                className="px-3.5 py-2 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 cursor-pointer"
+              >
+                Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

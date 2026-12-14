@@ -35,7 +35,7 @@ export default function PieceSearchAutocomplete({
     const refMatch = (p.reference || '').toLowerCase().includes(term);
     const barcodeMatch = (p.codeBarre || '').toLowerCase().includes(term);
     return nameMatch || refMatch || barcodeMatch;
-  }).slice(0, 40); // Limiter à 40 éléments pour la réactivité
+  });
 
   // Fermer la liste au clic extérieur
   useEffect(() => {

@@ -35,6 +35,15 @@ export default function DateFilter({ period, setPeriod, startDate, setStartDate,
         </button>
         <button
           type="button"
+          onClick={() => handlePeriodChange('yesterday')}
+          className={`px-3 py-1.5 text-xs font-bold rounded-md transition cursor-pointer ${
+            period === 'yesterday' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          {isRTL ? 'أمس' : 'Hier'}
+        </button>
+        <button
+          type="button"
           onClick={() => handlePeriodChange('week')}
           className={`px-3 py-1.5 text-xs font-bold rounded-md transition cursor-pointer ${
             period === 'week' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'

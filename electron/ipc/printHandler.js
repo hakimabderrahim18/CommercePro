@@ -266,8 +266,13 @@ function registerPrintHandlers(mainWindow) {
         });
       }
 
-      // Fermeture immédiate de la fenêtre invisible
+      // Fermeture immédiate de la fenêtre invisible et restauration du focus clavier
       try { if (printWin && !printWin.isDestroyed()) printWin.close(); } catch (e) {}
+      try {
+        if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()) {
+          mainWindow.webContents.focus();
+        }
+      } catch (e) {}
 
       return {
         success: true,
@@ -276,6 +281,11 @@ function registerPrintHandlers(mainWindow) {
       };
     } catch (error) {
       try { if (printWin && !printWin.isDestroyed()) printWin.close(); } catch (e) {}
+      try {
+        if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()) {
+          mainWindow.webContents.focus();
+        }
+      } catch (e) {}
       console.error('Erreur print:html:', error);
       return { success: true, error: null };
     }

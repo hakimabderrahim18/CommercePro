@@ -17,16 +17,28 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.5';
-const NAME = 'Commerce Pro v1.0.5';
-const BODY = `## Commerce Pro v1.0.5 - Réparation Automatique Base de Données Corrompue
+const TAG = 'v1.0.6';
+const NAME = 'Commerce Pro v1.0.6';
+const BODY = `## Commerce Pro v1.0.6 - Mise à jour Majeure (Packs, Historique Global, PIN, CA/Reste & Réception)
 
-### Corrections :
-- **Réparation automatique de l'erreur \`database disk image is malformed\` :**
-  - Vérification complète de l'intégrité SQLite (\`PRAGMA integrity_check\`) dès le démarrage.
-  - Réparation automatique des index corrompus (\`REINDEX\`).
-  - Reconstruction et récupération automatique des données lisibles vers une base saine si le fichier avait été endommagé par une ancienne version.
-- Inclut toutes les améliorations de performance et de protection anti-effacement de la v1.0.4.
+### Nouveautés & Améliorations :
+- **Nouvelle Facture d'Achat / Bon de Réception en onglet dédié :**
+  - S'ouvre comme un véritable onglet de travail (possibilité de basculer vers POS/Stock et revenir sans perdre la saisie).
+  - Création, modification et suppression de produits directement depuis le bon de réception.
+- **Gestion complète des Packs multi-produits :**
+  - Créez un Pack comme un produit avec son propre code-barres et plusieurs produits inclus.
+  - Modifiez la composition et les quantités du Pack en direct pendant la vente au POS (décompte automatique sur chaque composant).
+- **Chiffre d'Affaires, Versements, Retours & Indicateur « Reste du Versement par Jour » :**
+  - Le CA comptabilise uniquement le montant versé (ventes, réparations et versements comptes clients), retours déduits.
+  - Les retours ne sont plus comptés dans les charges.
+  - Nouvel indicateur quotidien du Reste du Versement par jour.
+- **Nouvelle section « Historique Opérations » & Filtre « Hier » :**
+  - Historique unifié de toutes les opérations (Ventes, Achats, Versements, Retours, SAV, Caisse, Pertes, Stock) avec filtre de date incluant **Hier**.
+- **Sécurité & Ergonomie :**
+  - Code PIN activable/désactivable dans les paramètres pour protéger l'accès au Tableau de Bord et à la Gestion de Stock.
+  - Correction du blocage clavier (suppression des boîtes de dialogue natives) et accélération du changement d'onglet.
+  - Recherche produits sans limite d'affichage et Catalogue Photos filtré aux produits avec images.
+  - Affichage explicite du **Reste** sur les bons de commande et reçus de versement, et actualisation automatique du solde client.
 `;
 
 function request(options, data) {

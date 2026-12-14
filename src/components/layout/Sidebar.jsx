@@ -23,7 +23,8 @@ import {
   UserCheck,
   PanelLeftClose,
   PanelLeftOpen,
-  CloudDownload
+  CloudDownload,
+  History
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
@@ -69,6 +70,7 @@ export default function Sidebar({
     { id: 'treasury', label: t('nav_treasury'), icon: Wallet, roles: ['ADMIN'] },
     { id: 'losses', label: t('nav_losses'), icon: AlertOctagon, roles: ['ADMIN'] },
     { id: 'movements', label: t('nav_movements'), icon: ArrowLeftRight, roles: ['ADMIN'] },
+    { id: 'history', label: 'Historique Opérations', icon: History, roles: ['ADMIN'] },
     { id: 'users', label: t('nav_users'), icon: ShieldCheck, roles: ['ADMIN'] }
   ];
 

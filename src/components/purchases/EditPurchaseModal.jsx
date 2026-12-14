@@ -99,7 +99,7 @@ export default function EditPurchaseModal({ isOpen, onClose, purchase, onPurchas
         (p.categorie && p.categorie.toLowerCase().includes(q)) ||
         (p.codeBarre && p.codeBarre.includes(q))
     );
-    setFilteredProducts(matches.slice(0, 8));
+    setFilteredProducts(matches);
   }, [searchProd, products]);
 
   const addItem = (product) => {

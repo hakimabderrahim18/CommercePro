@@ -97,7 +97,7 @@ export default function EditInvoiceModal({ isOpen, onClose, invoice, onInvoiceUp
         p.nom.toLowerCase().includes(q) ||
         p.reference.toLowerCase().includes(q) ||
         (p.codeBarre && p.codeBarre.includes(q))
-    ).slice(0, 8);
+    );
     setFilteredProducts(matches);
   }, [searchProd, products]);
 

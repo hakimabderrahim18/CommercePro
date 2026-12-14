@@ -29,10 +29,24 @@ function normalizeProduct(p) {
   }
   parsedCodes = Array.from(new Set(parsedCodes));
 
+  let parsedPackItems = [];
+  if (p.packItems) {
+    if (Array.isArray(p.packItems)) {
+      parsedPackItems = p.packItems;
+    } else if (typeof p.packItems === 'string') {
+      try {
+        const parsed = JSON.parse(p.packItems);
+        if (Array.isArray(parsed)) parsedPackItems = parsed;
+      } catch (e) {}
+    }
+  }
+
   return {
     ...p,
     _id: p.id,
     codesBarres: parsedCodes,
+    isPack: Boolean(p.isPack),
+    packItems: parsedPackItems,
     taille: p.taille || '',
     pointure: p.pointure || '',
     couleur: p.couleur || '',
@@ -162,9 +176,11 @@ function registerStockHandlers(mainWindow) {
         codesBarresStr = String(productData.codesBarres).trim();
       }
 
+      const packItemsJson = JSON.stringify(Array.isArray(productData.packItems) ? productData.packItems : []);
+
       const stmt = db.prepare(`
-        INSERT INTO products (reference, codeBarre, codesBarres, nom, categorie, taille, pointure, couleur, genre, prixAchat, prixVente, prixDemiGros, prixGros, prixSuperGros, prixSerie, piecesParSerie, quantite, unite, seuilAlerte, fournisseur, barcodeData, barcodeImage, qrCodeData, qrCodeImage, image)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO products (reference, codeBarre, codesBarres, nom, categorie, taille, pointure, couleur, genre, prixAchat, prixVente, prixDemiGros, prixGros, prixSuperGros, prixSerie, piecesParSerie, quantite, unite, seuilAlerte, fournisseur, barcodeData, barcodeImage, qrCodeData, qrCodeImage, image, isPack, packItems)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       const info = stmt.run(
@@ -192,7 +208,9 @@ function registerStockHandlers(mainWindow) {
         barcodeImage || '',
         barcodeData || '',
         barcodeImage || '',
-        productData.image || ''
+        productData.image || '',
+        productData.isPack ? 1 : 0,
+        packItemsJson
       );
 
       const productId = info.lastInsertRowid;
@@ -240,9 +258,14 @@ function registerStockHandlers(mainWindow) {
         }
       }
 
+      const nextIsPack = data.isPack !== undefined ? (data.isPack ? 1 : 0) : (current.isPack ? 1 : 0);
+      const nextPackItems = data.packItems !== undefined
+        ? JSON.stringify(Array.isArray(data.packItems) ? data.packItems : [])
+        : (current.packItems || '[]');
+
       db.prepare(`
         UPDATE products 
-        SET reference = ?, codeBarre = ?, codesBarres = ?, nom = ?, categorie = ?, taille = ?, pointure = ?, couleur = ?, genre = ?, prixAchat = ?, prixVente = ?, prixDemiGros = ?, prixGros = ?, prixSuperGros = ?, prixSerie = ?, piecesParSerie = ?, quantite = ?, unite = ?, seuilAlerte = ?, fournisseur = ?, barcodeData = ?, barcodeImage = ?, qrCodeData = ?, qrCodeImage = ?, image = ?, updated_at = CURRENT_TIMESTAMP
+        SET reference = ?, codeBarre = ?, codesBarres = ?, nom = ?, categorie = ?, taille = ?, pointure = ?, couleur = ?, genre = ?, prixAchat = ?, prixVente = ?, prixDemiGros = ?, prixGros = ?, prixSuperGros = ?, prixSerie = ?, piecesParSerie = ?, quantite = ?, unite = ?, seuilAlerte = ?, fournisseur = ?, barcodeData = ?, barcodeImage = ?, qrCodeData = ?, qrCodeImage = ?, image = ?, isPack = ?, packItems = ?, updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(
         ref,
@@ -270,6 +293,8 @@ function registerStockHandlers(mainWindow) {
         barcodeData || current.barcodeData,
         barcodeImage || current.barcodeImage,
         data.image !== undefined ? data.image : (current.image || ''),
+        nextIsPack,
+        nextPackItems,
         productId
       );
 
@@ -446,6 +471,8 @@ function registerStockHandlers(mainWindow) {
       } else if (filters.period && filters.period !== 'all') {
         if (filters.period === 'today') {
           query += " AND date(m.dateMouvement) = date('now', 'localtime')";
+        } else if (filters.period === 'yesterday') {
+          query += " AND date(m.dateMouvement) = date('now', '-1 day', 'localtime')";
         } else if (filters.period === 'week') {
           query += " AND date(m.dateMouvement) >= date('now', '-7 days', 'localtime')";
         } else if (filters.period === 'month') {

@@ -703,7 +703,14 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
                             </div>
                           )}
                           <div className="min-w-0">
-                            <span className="font-bold text-slate-800 text-sm block">{p.nom}</span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-slate-800 text-sm block">{p.nom}</span>
+                              {p.isPack && (
+                                <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200 font-black text-[9px]">
+                                  📦 PACK ({Array.isArray(p.packItems) ? p.packItems.length : 0} prod.)
+                                </span>
+                              )}
+                            </div>
                             {(p.taille || p.pointure || p.couleur || (p.genre && p.genre !== 'UNISEXE')) && (
                               <div className="flex flex-wrap items-center gap-1 mt-1">
                                 {p.taille && (

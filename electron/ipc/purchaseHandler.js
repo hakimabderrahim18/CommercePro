@@ -339,6 +339,8 @@ function registerPurchaseHandlers(mainWindow) {
       if (filters.period && filters.period !== 'all') {
         if (filters.period === 'today') {
           query += " AND date(dateFactureAchat, 'localtime') = date('now', 'localtime')";
+        } else if (filters.period === 'yesterday') {
+          query += " AND date(dateFactureAchat, 'localtime') = date('now', '-1 day', 'localtime')";
         } else if (filters.period === 'week') {
           query += " AND date(dateFactureAchat, 'localtime') >= date('now', '-7 days', 'localtime')";
         } else if (filters.period === 'month') {

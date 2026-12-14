@@ -116,6 +116,9 @@ const mockFallback = {
       }
     })
   },
+  history: {
+    getAll: async (filters) => (isElectron ? window.api.history.getAll(filters) : { success: true, data: [] })
+  },
   print: {
     direct: async () => ({ success: false }),
     html: async () => ({ success: false }),

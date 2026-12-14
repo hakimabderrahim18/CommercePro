@@ -720,7 +720,10 @@ export function generateReceiptHtml({
   const totalTTC = Number(invoice.totalTTC ?? totalBrut);
   const remise = Number(invoice.remise ?? Math.max(0, totalBrut - totalTTC));
   const montantPaye = Number(invoice.montantPaye ?? totalTTC);
-  const ancienSolde = Number(invoice.client?.soldeDette ?? invoice.ancienSolde ?? 0);
+  const montantReste = Number(invoice.montantReste ?? Math.max(0, Math.round((totalTTC - montantPaye) * 100) / 100));
+  const ancienSolde = invoice.ancienSolde !== undefined && invoice.ancienSolde !== null
+    ? Number(invoice.ancienSolde)
+    : Math.max(0, Math.round((Number(invoice.client?.soldeDette ?? 0) - montantReste) * 100) / 100);
   const nouveauSolde = Math.max(0, Math.round((ancienSolde + totalTTC - montantPaye) * 100) / 100);
 
   const effectiveCWidth = Math.min(Number(cWidth) || 70, 72);
@@ -1020,6 +1023,11 @@ export function generateReceiptHtml({
             <div class="tot-row">
               <span>Versement :</span>
               <span>${formatCurrencyDz(montantPaye)}</span>
+            </div>` : ''}
+            ${montantReste > 0 ? `
+            <div class="tot-row" style="font-weight: 900 !important;">
+              <span>Reste (Bon) :</span>
+              <span>${formatCurrencyDz(montantReste)}</span>
             </div>` : ''}
             ${cfg.receiptShowNouveauSolde !== false ? `
             <div class="tot-row">
@@ -2120,7 +2128,9 @@ export function generatePaymentReceiptHtml({
 
   const montantVersé = Number(montant || 0);
   const oldSolde = Number(ancienSolde || 0);
-  const newSolde = Number(nouveauSolde || 0);
+  const newSolde = (nouveauSolde !== undefined && nouveauSolde !== null)
+    ? Number(nouveauSolde)
+    : Math.max(0, Math.round((oldSolde - montantVersé) * 100) / 100);
 
   const modeLabels = {
     'ESPECES': 'Espèces',
@@ -2238,7 +2248,7 @@ export function generatePaymentReceiptHtml({
                 <td class="text-right font-bold" style="border-bottom: 1.5px solid #000; color: #000;">- ${formatCurrencyDz(montantVersé, cfg.receiptDecimals)} DA</td>
               </tr>
               <tr style="font-size: 13px;">
-                <td class="font-bold" style="padding-top: 4px;">NOUVEAU SOLDE :</td>
+                <td class="font-bold" style="padding-top: 4px;">RESTE À PAYER :</td>
                 <td class="text-right font-bold" style="padding-top: 4px; ${newSolde > 0 ? '' : 'color: #15803d;'}">${formatCurrencyDz(newSolde, cfg.receiptDecimals)} DA</td>
               </tr>
             </tbody>

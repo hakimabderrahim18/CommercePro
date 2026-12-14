@@ -71,6 +71,7 @@ const { registerSupplierHandlers } = require('./ipc/supplierHandler');
 const { registerAuthHandlers } = require('./ipc/authHandler');
 const { registerReparationHandlers } = require('./ipc/reparationHandler');
 const { registerUpdateHandlers } = require('./ipc/updateHandler');
+const { registerHistoryHandlers } = require('./ipc/historyHandler');
 
 const isDev = process.env.NODE_ENV === 'development';
 let mainWindow = null;
@@ -94,6 +95,7 @@ function setupIPC(win) {
   registerPrintHandlers(win);
   registerLicenseHandlers(win);
   registerUpdateHandlers(win);
+  registerHistoryHandlers(win);
 
   ipcMain.handle('db:getStatus', async () => {
     return getStatus();
@@ -208,6 +210,14 @@ async function createWindow() {
     if (details.reason !== 'clean-exit' && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.reload();
     }
+  });
+
+  mainWindow.on('focus', () => {
+    try {
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+        mainWindow.webContents.focus();
+      }
+    } catch (e) {}
   });
 
   mainWindow.on('closed', () => {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../common/Modal';
 import { api } from '../../services/api';
-import { Sparkles, Save, Barcode, CheckCircle, CheckCircle2, Plus, X, Camera, Image as ImageIcon, Trash2, Upload, Truck } from 'lucide-react';
+import { Sparkles, Save, Barcode, CheckCircle, CheckCircle2, Plus, X, Camera, Image as ImageIcon, Trash2, Upload, Truck, Package, Search } from 'lucide-react';
 import JsBarcode from 'jsbarcode';
 import { useLanguage } from '../../context/LanguageContext';
 import { generateStandardEan13, getPrinterSettings, getStoreName } from '../../utils/printerHelper';
@@ -34,8 +34,13 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
     quantite: 10,
     seuilAlerte: 5,
     unite: 'pcs',
-    fournisseur: ''
+    fournisseur: '',
+    isPack: false,
+    packItems: []
   });
+
+  const [allProductsForPack, setAllProductsForPack] = useState([]);
+  const [packSearch, setPackSearch] = useState('');
 
   const [appSettings, setAppSettings] = useState(getPrinterSettings());
   const [saveSuccess, setSaveSuccess] = useState(null);
@@ -43,6 +48,11 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
   useEffect(() => {
     if (isOpen) {
       setAppSettings(getPrinterSettings());
+      api.stock.getAll().then((res) => {
+        if (res && res.success && Array.isArray(res.data)) {
+          setAllProductsForPack(res.data);
+        }
+      }).catch(() => {});
     }
   }, [isOpen]);
 
@@ -185,7 +195,9 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
         quantite: product.quantite !== undefined && product.quantite !== null ? product.quantite : 10,
         seuilAlerte: product.seuilAlerte ?? 5,
         unite: product.unite || 'pcs',
-        fournisseur: product.fournisseur || ''
+        fournisseur: product.fournisseur || '',
+        isPack: Boolean(product.isPack),
+        packItems: Array.isArray(product.packItems) ? product.packItems : []
       });
     } else {
       const defaultCode = Math.floor(1000 + Math.random() * 9000).toString();
@@ -214,9 +226,12 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
         quantite: 10,
         seuilAlerte: 5,
         unite: 'pcs',
-        fournisseur: ''
+        fournisseur: '',
+        isPack: false,
+        packItems: []
       });
     }
+    setPackSearch('');
     setNewBarcode('');
     setError('');
     setSaveSuccess(null);
@@ -351,6 +366,8 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
         piecesParSerie: Math.max(1, parseFloat(formData.piecesParSerie) || 1),
         quantite: parseFloat(formData.quantite) || 0,
         seuilAlerte: parseFloat(formData.seuilAlerte) || 0,
+        isPack: Boolean(formData.isPack),
+        packItems: Array.isArray(formData.packItems) ? formData.packItems : []
       };
 
       let res;
@@ -735,6 +752,154 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
                   <span>⚠️ {t('alert_belowCostTitle')}</span>
                 </div>
               )}
+
+              {/* Section Produit Pack (Lot multi-produits avec son propre code-barres) */}
+              <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-2xl space-y-3">
+                <label className="flex items-center justify-between cursor-pointer select-none">
+                  <div className="flex items-center gap-2">
+                    <Package className="w-4 h-4 text-indigo-600" />
+                    <div>
+                      <span className="text-xs font-black text-indigo-900 block">
+                        📦 Produit PACK (Contient plusieurs produits)
+                      </span>
+                      <span className="text-[10px] text-indigo-700">
+                        Code-barres unique pour vendre un lot de plusieurs articles modifiables
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(formData.isPack)}
+                    onChange={(e) => setFormData(prev => ({ ...prev, isPack: e.target.checked }))}
+                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                </label>
+
+                {formData.isPack && (
+                  <div className="space-y-2.5 pt-2 border-t border-indigo-200">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={packSearch}
+                        onChange={(e) => setPackSearch(e.target.value)}
+                        placeholder="Rechercher un produit à inclure dans ce Pack..."
+                        className="w-full pl-8 pr-3 py-1.5 bg-white border border-indigo-200 rounded-xl text-xs font-semibold focus:outline-indigo-500"
+                      />
+                    </div>
+
+                    {packSearch.trim() && (
+                      <div className="bg-white border border-indigo-200 rounded-xl max-h-40 overflow-y-auto divide-y divide-slate-100 shadow-sm">
+                        {allProductsForPack
+                          .filter(p => {
+                            const pId = p._id || p.id;
+                            const selfId = product ? (product._id || product.id) : null;
+                            if (selfId && pId === selfId) return false;
+                            if (p.isPack) return false;
+                            const q = packSearch.trim().toLowerCase();
+                            return (p.nom && p.nom.toLowerCase().includes(q)) ||
+                              (p.reference && p.reference.toLowerCase().includes(q)) ||
+                              (p.codeBarre && p.codeBarre.toLowerCase().includes(q));
+                          })
+                          .map(p => {
+                            const pId = p._id || p.id;
+                            return (
+                              <div
+                                key={pId}
+                                onClick={() => {
+                                  setFormData(prev => {
+                                    const cur = Array.isArray(prev.packItems) ? prev.packItems : [];
+                                    const idx = cur.findIndex(x => x.productId === pId);
+                                    if (idx > -1) {
+                                      const next = [...cur];
+                                      next[idx] = { ...next[idx], quantite: Number(next[idx].quantite || 1) + 1 };
+                                      return { ...prev, packItems: next };
+                                    }
+                                    return {
+                                      ...prev,
+                                      packItems: [
+                                        ...cur,
+                                        {
+                                          productId: pId,
+                                          reference: p.reference,
+                                          nom: p.nom,
+                                          quantite: 1,
+                                          unite: p.unite || 'pcs',
+                                          prixAchat: Number(p.prixAchat || 0),
+                                          prixVente: Number(p.prixVente || 0)
+                                        }
+                                      ]
+                                    };
+                                  });
+                                  setPackSearch('');
+                                }}
+                                className="p-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between text-xs"
+                              >
+                                <span className="font-bold text-slate-800 truncate pr-2">{p.nom}</span>
+                                <span className="text-[10px] font-mono text-indigo-700 shrink-0">
+                                  {p.prixVente} DA • + Ajouter
+                                </span>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
+
+                    {/* Liste des produits dans le Pack */}
+                    {Array.isArray(formData.packItems) && formData.packItems.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {formData.packItems.map((comp, idx) => (
+                          <div key={comp.productId || idx} className="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-indigo-200 text-xs">
+                            <div className="min-w-0 flex-1">
+                              <span className="font-bold text-slate-800 block truncate">{comp.nom}</span>
+                              <span className="text-[10px] text-slate-400 font-mono">{comp.reference} • {comp.prixVente} DA/u</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <input
+                                type="number"
+                                min="0.01"
+                                step="any"
+                                value={comp.quantite ?? 1}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? '' : Math.max(0.01, parseFloat(e.target.value) || 1);
+                                  setFormData(prev => ({
+                                    ...prev,
+                                    packItems: prev.packItems.map((it, i) => i === idx ? { ...it, quantite: val } : it)
+                                  }));
+                                }}
+                                className="w-14 px-1.5 py-1 text-center font-black bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                              />
+                              <span className="text-[10px] text-slate-500">{comp.unite || 'pcs'}</span>
+                              <button
+                                type="button"
+                                onClick={() => setFormData(prev => ({
+                                  ...prev,
+                                  packItems: prev.packItems.filter((_, i) => i !== idx)
+                                }))}
+                                className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <div className="flex items-center justify-between text-[10px] font-bold text-indigo-800 pt-1">
+                          <span>
+                            Coût total composants : {formData.packItems.reduce((s, c) => s + Number(c.prixAchat || 0) * Number(c.quantite || 1), 0).toLocaleString('fr-DZ')} DA
+                          </span>
+                          <span>
+                            Somme détails : {formData.packItems.reduce((s, c) => s + Number(c.prixVente || 0) * Number(c.quantite || 1), 0).toLocaleString('fr-DZ')} DA
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-indigo-600 italic text-center py-2">
+                        Recherchez ci-dessus les produits à regrouper dans ce Pack.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Quantité, Unité & Seuil alerte */}

@@ -30,7 +30,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Phone,
-  MapPin
+  MapPin,
+  X,
+  AlertTriangle
 } from 'lucide-react';
 import { api } from '../../services/api';
 import SaleReturnModal from '../invoices/SaleReturnModal';
@@ -214,6 +216,9 @@ export default function PosView({
   const [invoiceToEdit, setInvoiceToEdit] = useState(null);
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [isCustomerLedgerOpen, setIsCustomerLedgerOpen] = useState(false);
+  const [lossSaleConfirm, setLossSaleConfirm] = useState(null);
+  const [editingPackProductId, setEditingPackProductId] = useState(null);
+  const [packModalSearch, setPackModalSearch] = useState('');
   const [posReceiptRotation, setPosReceiptRotation] = useState(() => getPrinterSettings().receiptRotation || 0);
 
   // References pour éliminer tout effet de fermeture périmée (stale closure) dans les raccourcis F1..F6
@@ -476,31 +481,36 @@ export default function PosView({
     const q = scanInput.trim();
     if (!q || q.startsWith('FAC:') || q.startsWith('TCK:') || q.startsWith('BC-')) return [];
     if (/^\d{1,5}\s*[\*xX]$/.test(q)) return []; // Multiplicateur de quantité ("5*")
-    return products.filter((p) => isProductMatch(p, q)).slice(0, 8);
+    return products.filter((p) => isProductMatch(p, q));
   }, [scanInput, products]);
 
   searchResultsRef.current = searchResults;
 
-  // Catégories disponibles pour le catalogue visuel
+  // Produits disposant d'une image pour la section Catalogue Photos
+  const productsWithImages = useMemo(() => {
+    return products.filter((p) => Boolean(p.image && String(p.image).trim()));
+  }, [products]);
+
+  // Catégories disponibles pour le catalogue visuel (uniquement produits avec images)
   const catalogCategories = useMemo(() => {
     const set = new Set();
-    products.forEach((p) => {
+    productsWithImages.forEach((p) => {
       if (p.categorie && String(p.categorie).trim()) {
         set.add(String(p.categorie).trim());
       }
     });
     return ['TOUS', ...Array.from(set)];
-  }, [products]);
+  }, [productsWithImages]);
 
-  // Produits filtrés pour la grille catalogue photos
+  // Produits filtrés pour la grille catalogue photos (uniquement ceux qui ont une image)
   const filteredCatalogProducts = useMemo(() => {
-    return products.filter((p) => {
+    return productsWithImages.filter((p) => {
       const matchCat = selectedCatalogCategory === 'TOUS' || p.categorie === selectedCatalogCategory;
       if (!matchCat) return false;
       if (!catalogFilterText.trim()) return true;
       return isProductMatch(p, catalogFilterText.trim());
     });
-  }, [products, selectedCatalogCategory, catalogFilterText]);
+  }, [productsWithImages, selectedCatalogCategory, catalogFilterText]);
 
   // Quantités par produit dans le panier en temps réel
   const cartItemQuantities = useMemo(() => {
@@ -561,20 +571,46 @@ export default function PosView({
     showNotification(`Tarif actif : ${tarifLabels[newTarif] || newTarif}`);
   };
 
-  // Basculer un article du panier entre vente Pièce et Série
+  // Basculer un article du panier entre vente Pièce et Pack / Série
   const toggleCartItemSerie = (pId, isSerieCurrent) => {
     setCart((prevCart) => {
       return prevCart.map((item) => {
-        if (item.productId === pId && item.isSerie === isSerieCurrent) {
+        if (item.productId === pId && Boolean(item.isSerie) === Boolean(isSerieCurrent)) {
           const nextIsSerie = !item.isSerie;
+          const packSize = Math.max(1, Number(item.piecesParSerie) || 1);
           const nextUnitPrice = nextIsSerie
-            ? (Number(item.prixSerie) > 0 ? Number(item.prixSerie) : item.prixUnitaire)
+            ? (Number(item.prixSerie) > 0 ? Number(item.prixSerie) : (Number(item.prixPiece || item.prixUnitaire) * packSize))
             : (Number(item.prixPiece) > 0 ? Number(item.prixPiece) : item.prixUnitaire);
           return {
             ...item,
             isSerie: nextIsSerie,
-            prixUnitaire: nextUnitPrice,
-            unite: nextIsSerie ? 'série' : (item.defaultUnite || 'pcs')
+            piecesParSerie: packSize,
+            prixUnitaire: Math.round(nextUnitPrice * 100) / 100,
+            unite: nextIsSerie ? 'pack' : (item.defaultUnite || 'pcs')
+          };
+        }
+        return item;
+      });
+    });
+  };
+
+  // Modifier la quantité de pièces par pack pendant la vente
+  const updateCartPackSize = (pId, isSerieCurrent, newPackSize) => {
+    setCart((prevCart) => {
+      return prevCart.map((item) => {
+        if (item.productId === pId && Boolean(item.isSerie) === Boolean(isSerieCurrent)) {
+          if (newPackSize === '') {
+            return { ...item, piecesParSerie: '' };
+          }
+          const packSize = Math.max(1, Number(newPackSize) || 1);
+          const unitPiecePrice = Number(item.prixPiece) > 0 ? Number(item.prixPiece) : (Number(item.prixUnitaire) / Math.max(1, Number(item.piecesParSerie) || 1));
+          const updatedPrice = Number(item.prixSerie) > 0 && packSize === Number(item.product?.piecesParSerie || 1)
+            ? Number(item.prixSerie)
+            : Math.round(unitPiecePrice * packSize * 100) / 100;
+          return {
+            ...item,
+            piecesParSerie: packSize,
+            prixUnitaire: updatedPrice
           };
         }
         return item;
@@ -624,8 +660,10 @@ export default function PosView({
             product,
             piecesParSerie,
             isSerie,
+            isPack: Boolean(product.isPack),
+            packItems: Array.isArray(product.packItems) ? product.packItems.map(c => ({ ...c })) : [],
             maxStock: Number(product.quantite) || 0,
-            unite: isSerie ? 'série' : (product.unite || 'pcs'),
+            unite: product.isPack ? 'pack' : (isSerie ? 'série' : (product.unite || 'pcs')),
             defaultUnite: product.unite || 'pcs',
             quantite: qtyToAdd
           }
@@ -1232,7 +1270,7 @@ export default function PosView({
   };
 
   // Validate Sale (F1: Sans impression, F2: Avec impression automatique)
-  const handleValidateSale = async (shouldPrint = false) => {
+  const executeValidateSale = async (shouldPrint = false) => {
     const currentCart = (cartRef.current && cartRef.current.length > 0) ? cartRef.current : cart;
     if (currentCart.length === 0) {
       showNotification('Le panier est vide. Scannez un article pour commencer.', 'error');
@@ -1244,21 +1282,8 @@ export default function PosView({
       return;
     }
 
-    // Check if any product is sold below cost (applicable uniquement aux ventes positives, pas aux retours négatifs)
-    const belowCostItems = currentCart.filter(item => {
-      const pa = Number(item.prixAchat || item.prixAchatUnitaire || 0);
-      return Number(item.quantite) > 0 && pa > 0 && Number(item.prixUnitaire) < pa;
-    });
-    if (belowCostItems.length > 0) {
-      const names = belowCostItems.map(i => {
-        const pa = Number(i.prixAchat || i.prixAchatUnitaire || 0);
-        return `${i.nom} (${i.prixUnitaire} < ${pa})`;
-      }).join(', ');
-      const confirmSale = window.confirm(
-        `ALERTE PRIX D'ACHAT :\nLes articles suivants sont vendus à un prix inférieur à leur prix d'achat :\n${names}\n\nConfirmez-vous cette vente à perte ?`
-      );
-      if (!confirmSale) return;
-    }
+    const activeCustBefore = customers.find((c) => String(c._id || c.id) === String(selectedCustomerId));
+    const ancienSoldeClient = Number(activeCustBefore?.soldeDette || 0);
 
     const cartToSave = [...currentCart];
     try {
@@ -1282,6 +1307,8 @@ export default function PosView({
         showNotification(`★ Vente ${res.data.numeroFacture} validée avec succès ! Le bon de commande est prêt.`);
         const invoiceData = {
           ...res.data,
+          ancienSolde: ancienSoldeClient,
+          montantReste: res.data.montantReste !== undefined ? Number(res.data.montantReste) : montantReste,
           nomClientLibre: res.data.nomClientLibre || res.data.clientLibre || nomClientLibre,
           clientLibre: res.data.clientLibre || res.data.nomClientLibre || nomClientLibre,
           items: (res.data.items && Array.isArray(res.data.items) && res.data.items.length > 0) ? res.data.items : cartToSave
@@ -1295,8 +1322,9 @@ export default function PosView({
         setNotes('');
         await loadData();
 
-        // Notifier immédiatement toutes les autres vues (Tableau de bord, Stock, Mouvements) en temps réel
+        // Notifier immédiatement toutes les autres vues (Tableau de bord, Stock, Mouvements, Clients) en temps réel
         window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'sale', invoice: invoiceData } }));
+        window.dispatchEvent(new CustomEvent('customer-updated', { detail: { clientId: selectedCustomerId } }));
 
         if (shouldPrint) {
           try {
@@ -1334,6 +1362,38 @@ export default function PosView({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleValidateSale = async (shouldPrint = false) => {
+    const currentCart = (cartRef.current && cartRef.current.length > 0) ? cartRef.current : cart;
+    if (currentCart.length === 0) {
+      showNotification('Le panier est vide. Scannez un article pour commencer.', 'error');
+      return;
+    }
+
+    if (montantReste > 0 && !selectedCustomerId) {
+      showNotification('Pour une vente à crédit, veuillez sélectionner un client enregistré.', 'error');
+      return;
+    }
+
+    // Check if any product is sold below cost (via modale React sans window.confirm pour éviter tout blocage clavier)
+    const belowCostItems = currentCart.filter(item => {
+      const pa = Number(item.prixAchat || item.prixAchatUnitaire || 0);
+      return Number(item.quantite) > 0 && pa > 0 && Number(item.prixUnitaire) < pa;
+    });
+    if (belowCostItems.length > 0) {
+      setLossSaleConfirm({
+        shouldPrint,
+        items: belowCostItems.map(i => ({
+          nom: i.nom,
+          prixUnitaire: i.prixUnitaire,
+          prixAchat: Number(i.prixAchat || i.prixAchatUnitaire || 0)
+        }))
+      });
+      return;
+    }
+
+    await executeValidateSale(shouldPrint);
   };
 
   const handlePrintActiveInvoice = async (invoiceParam) => {
@@ -2064,7 +2124,7 @@ export default function PosView({
               <ImageIcon className="w-3.5 h-3.5" />
               <span>Catalogue Photos</span>
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${posViewMode === 'catalog' ? 'bg-blue-800 text-white' : 'bg-slate-200 text-slate-700'}`}>
-                {products.length}
+                {productsWithImages.length}
               </span>
             </button>
           </div>
@@ -2140,19 +2200,48 @@ export default function PosView({
                                     {t('pos_weightTag')} ({item.unite})
                                   </span>
                                 )}
-                                {Boolean(item.prixSerie > 0 || (item.piecesParSerie && item.piecesParSerie > 1)) && (
+                                {item.isPack ? (
                                   <button
                                     type="button"
-                                    onClick={() => toggleCartItemSerie(item.productId, item.isSerie)}
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-black border transition cursor-pointer flex items-center gap-0.5 ${
-                                      item.isSerie
-                                        ? 'bg-amber-500 text-white border-amber-600 shadow-2xs'
-                                        : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
-                                    }`}
-                                    title="Cliquer pour basculer Vente Pièce / Vente Série"
+                                    onClick={() => {
+                                      setEditingPackProductId(item.productId);
+                                      setPackModalSearch('');
+                                    }}
+                                    className="px-2 py-0.5 rounded text-[9px] font-black border bg-indigo-600 text-white border-indigo-700 hover:bg-indigo-700 transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                                    title="Modifier les produits et quantités contenus dans ce Pack"
                                   >
-                                    <span>{item.isSerie ? `📦 SÉRIE (${item.piecesParSerie || 1} pcs)` : `📄 PIÈCE`}</span>
+                                    <span>📦 PACK ({Array.isArray(item.packItems) ? item.packItems.length : 0} prod.) • Modifier</span>
                                   </button>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleCartItemSerie(item.productId, item.isSerie)}
+                                      className={`px-1.5 py-0.2 rounded text-[9px] font-black border transition cursor-pointer flex items-center gap-0.5 ${
+                                        item.isSerie
+                                          ? 'bg-amber-500 text-white border-amber-600 shadow-2xs'
+                                          : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+                                      }`}
+                                      title="Cliquer pour basculer Vente Pièce / Vente Pack"
+                                    >
+                                      <span>{item.isSerie ? `📦 PACK (${item.piecesParSerie || 1} pcs)` : `📄 PIÈCE / PACK`}</span>
+                                    </button>
+                                    {item.isSerie && (
+                                      <div className="inline-flex items-center gap-1 bg-amber-50 border border-amber-300 rounded px-1.5 py-0.2">
+                                        <span className="text-[9px] font-bold text-amber-800">Qté/Pack:</span>
+                                        <input
+                                          type="number"
+                                          min="1"
+                                          step="1"
+                                          value={item.piecesParSerie ?? 1}
+                                          onChange={(e) => updateCartPackSize(item.productId, item.isSerie, e.target.value === '' ? '' : (parseFloat(e.target.value) || 1))}
+                                          onFocus={(e) => e.target.select()}
+                                          className="w-10 text-center text-[10px] font-black text-amber-900 bg-white border border-amber-200 rounded focus:outline-amber-500"
+                                          title="Modifier la quantité de pièces par pack"
+                                        />
+                                      </div>
+                                    )}
+                                  </>
                                 )}
                                 {item.prixAchat > 0 && item.prixUnitaire < item.prixAchat && (
                                   <span className="px-1 py-0.2 rounded text-[9px] font-black bg-rose-600 text-white animate-pulse" title={`${t('loss_sale_warning')}: Achat = ${item.prixAchat} ${t('currency')}`}>
@@ -3077,6 +3166,172 @@ export default function PosView({
             loadData();
           }}
         />
+      )}
+
+      {/* Modale Modification Contenu du Pack en Vente */}
+      {editingPackProductId && (() => {
+        const packItem = cart.find(i => i.productId === editingPackProductId);
+        if (!packItem) return null;
+        const comps = Array.isArray(packItem.packItems) ? packItem.packItems : [];
+
+        const updatePackComps = (newComps) => {
+          setCart(prev => prev.map(i => i.productId === editingPackProductId ? { ...i, packItems: newComps } : i));
+        };
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-indigo-200 max-w-lg w-full p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-indigo-100 text-indigo-700 rounded-xl">
+                    <Package className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-black text-sm text-slate-900">Modifier le Pack : {packItem.nom}</h3>
+                    <p className="text-[11px] text-slate-500">Ajoutez, supprimez ou modifiez les quantités des produits du pack pour cette vente</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingPackProductId(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Ajouter un produit dans le pack */}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={packModalSearch}
+                  onChange={(e) => setPackModalSearch(e.target.value)}
+                  placeholder="Ajouter un autre produit au Pack..."
+                  className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-indigo-500"
+                />
+                {packModalSearch.trim() && (
+                  <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-indigo-200 rounded-xl shadow-xl max-h-40 overflow-y-auto z-30 divide-y divide-slate-100">
+                    {products
+                      .filter(p => !p.isPack && isProductMatch(p, packModalSearch.trim()))
+                      .map(p => {
+                        const pId = p._id || p.id;
+                        return (
+                          <div
+                            key={pId}
+                            onClick={() => {
+                              const idx = comps.findIndex(c => c.productId === pId);
+                              if (idx > -1) {
+                                updatePackComps(comps.map((c, i) => i === idx ? { ...c, quantite: Number(c.quantite || 1) + 1 } : c));
+                              } else {
+                                updatePackComps([
+                                  ...comps,
+                                  { productId: pId, reference: p.reference, nom: p.nom, quantite: 1, unite: p.unite || 'pcs', prixAchat: Number(p.prixAchat || 0), prixVente: Number(p.prixVente || 0) }
+                                ]);
+                              }
+                              setPackModalSearch('');
+                            }}
+                            className="p-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between text-xs"
+                          >
+                            <span className="font-bold text-slate-800">{p.nom}</span>
+                            <span className="text-[10px] font-bold text-indigo-600">+ Ajouter</span>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+
+              {/* Liste des composants du Pack */}
+              <div className="space-y-1.5 max-h-60 overflow-y-auto">
+                {comps.length > 0 ? comps.map((comp, idx) => (
+                  <div key={comp.productId || idx} className="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-slate-800 block truncate">{comp.nom}</span>
+                      <span className="text-[10px] text-slate-400 font-mono">{comp.reference}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={comp.quantite ?? 1}
+                        onChange={(e) => {
+                          const val = e.target.value === '' ? '' : Math.max(0.01, parseFloat(e.target.value) || 1);
+                          updatePackComps(comps.map((c, i) => i === idx ? { ...c, quantite: val } : c));
+                        }}
+                        className="w-16 px-2 py-1 text-center font-black bg-white border border-slate-200 rounded-lg text-xs"
+                      />
+                      <span className="text-[10px] text-slate-500">{comp.unite || 'pcs'}</span>
+                      <button
+                        type="button"
+                        onClick={() => updatePackComps(comps.filter((_, i) => i !== idx))}
+                        className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )) : (
+                  <div className="text-xs text-center text-slate-400 py-4">Aucun produit dans ce Pack.</div>
+                )}
+              </div>
+
+              <div className="flex justify-end pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingPackProductId(null)}
+                  className="px-5 py-2 rounded-xl text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
+                >
+                  Valider la composition du Pack
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Confirmation Vente à Perte (Remplace window.confirm pour éviter tout blocage clavier) */}
+      {lossSaleConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3 text-rose-600">
+              <AlertTriangle className="w-6 h-6 shrink-0" />
+              <h3 className="font-black text-base text-slate-900">Alerte Prix d'Achat</h3>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Les articles suivants sont vendus à un prix inférieur à leur prix d'achat :
+            </p>
+            <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-1 max-h-40 overflow-y-auto text-xs">
+              {lossSaleConfirm.items.map((it, idx) => (
+                <div key={idx} className="flex justify-between font-bold text-rose-800">
+                  <span className="truncate pr-2">{it.nom}</span>
+                  <span className="shrink-0">{it.prixUnitaire} &lt; {it.prixAchat} DA</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setLossSaleConfirm(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const shouldPrint = lossSaleConfirm.shouldPrint;
+                  setLossSaleConfirm(null);
+                  await executeValidateSale(shouldPrint);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 cursor-pointer"
+              >
+                Confirmer la vente
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

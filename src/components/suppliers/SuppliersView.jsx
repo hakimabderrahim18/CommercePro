@@ -46,7 +46,7 @@ export default function SuppliersView({ isActive = true }) {
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
-            onClick={() => setIsPurchaseModalOpen(true)}
+            onClick={() => window.dispatchEvent(new CustomEvent('app:open-purchase-tab'))}
             className="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black rounded-xl shadow-xs transition cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4" />
@@ -76,7 +76,7 @@ export default function SuppliersView({ isActive = true }) {
       {/* Main Suppliers Tab */}
       <SuppliersTab 
         key={refreshKey}
-        onNewPurchase={() => setIsPurchaseModalOpen(true)} 
+        onNewPurchase={() => window.dispatchEvent(new CustomEvent('app:open-purchase-tab'))} 
       />
 
       {/* New Supplier Modal */}

@@ -155,7 +155,7 @@ export default function MovementsView({ isActive = true }) {
         {activeSubTab !== 'product-movements' && (
           <div className="flex flex-wrap items-center gap-2.5">
             <button
-              onClick={() => setIsPurchaseModalOpen(true)}
+              onClick={() => window.dispatchEvent(new CustomEvent('app:open-purchase-tab'))}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-md shadow-blue-500/20 cursor-pointer"
             >
               <Plus className="w-4 h-4" />

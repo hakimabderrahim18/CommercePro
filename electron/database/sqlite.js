@@ -1213,6 +1213,11 @@ function initTables(database) {
     } catch (e) {}
   }
 
+  // Migration colonnes Pack multi-produits
+  try { database.exec(`ALTER TABLE products ADD COLUMN isPack INTEGER DEFAULT 0;`); } catch (e) {}
+  try { database.exec(`ALTER TABLE products ADD COLUMN packItems TEXT DEFAULT '[]';`); } catch (e) {}
+  try { database.exec(`ALTER TABLE invoice_items ADD COLUMN packItems TEXT DEFAULT '[]';`); } catch (e) {}
+
   // Initialisation des Caisses par défaut si table vide ou caisses manquantes
   try {
     const regCount = database.prepare("SELECT COUNT(*) as count FROM cash_registers").get();

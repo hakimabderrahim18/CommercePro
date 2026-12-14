@@ -185,6 +185,17 @@ function registerInvoiceHandlers(mainWindow) {
           ? Number(item.piecesParSerie) 
           : (Number(product.piecesParSerie) > 0 ? Number(product.piecesParSerie) : 1);
 
+        let packItems = [];
+        if (Array.isArray(item.packItems) && item.packItems.length > 0) {
+          packItems = item.packItems;
+        } else if (product.isPack && product.packItems) {
+          try {
+            const parsed = typeof product.packItems === 'string' ? JSON.parse(product.packItems) : product.packItems;
+            if (Array.isArray(parsed)) packItems = parsed;
+          } catch (e) {}
+        }
+        const isPack = Boolean(item.isPack || product.isPack || packItems.length > 0);
+
         preparedItems.push({
           productId: product.id,
           reference: product.reference,
@@ -195,6 +206,8 @@ function registerInvoiceHandlers(mainWindow) {
           quantite: qty,
           isSerie: isSerie ? 1 : 0,
           piecesParSerie,
+          isPack,
+          packItems,
           totalLigne,
           currentStock: product.quantite
         });
@@ -260,8 +273,8 @@ function registerInvoiceHandlers(mainWindow) {
 
         // Insérer les lignes et décrémenter le stock
         const itemStmt = db.prepare(`
-          INSERT INTO invoice_items (invoice_id, product_id, reference, nom, quantite, prixUnitaire, prixAchatUnitaire, unite, isSerie, piecesParSerie, totalLigne)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO invoice_items (invoice_id, product_id, reference, nom, quantite, prixUnitaire, prixAchatUnitaire, unite, isSerie, piecesParSerie, packItems, totalLigne)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
 
         const updateStockStmt = db.prepare('UPDATE products SET quantite = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
@@ -282,32 +295,56 @@ function registerInvoiceHandlers(mainWindow) {
             item.unite,
             item.isSerie ? 1 : 0,
             item.piecesParSerie || 1,
+            JSON.stringify(item.packItems || []),
             item.totalLigne
           );
 
-          const stockDecrement = (item.isSerie && Number(item.piecesParSerie) > 0)
-            ? (Number(item.quantite) * Number(item.piecesParSerie))
-            : Number(item.quantite);
+          if (item.isPack && Array.isArray(item.packItems) && item.packItems.length > 0) {
+            // Déduire le stock de chaque produit composant le Pack
+            for (const comp of item.packItems) {
+              const compId = parseInt(comp.productId || comp.id, 10);
+              if (!compId) continue;
+              const compProd = db.prepare('SELECT id, quantite, prixAchat FROM products WHERE id = ?').get(compId);
+              if (!compProd) continue;
+              const compDec = Number(comp.quantite || 1) * Number(item.quantite || 1);
+              const compBefore = Number(compProd.quantite || 0);
+              const compAfter = compBefore - compDec;
+              updateStockStmt.run(compAfter, compId);
+              movStmt.run(
+                compId,
+                -compDec,
+                compBefore,
+                compAfter,
+                Number(compProd.prixAchat || 0),
+                numeroFacture,
+                `${typeDocument} ${numeroFacture} (Pack: ${item.nom})`,
+                nowIso
+              );
+            }
+          } else {
+            const stockDecrement = (item.isSerie && Number(item.piecesParSerie) > 0)
+              ? (Number(item.quantite) * Number(item.piecesParSerie))
+              : Number(item.quantite);
 
-          // Si stockDecrement est négatif (produit retourné), le stock augmente bien : newStock = currentStock - (-X) = currentStock + X
-          const newStock = Number(item.currentStock || 0) - stockDecrement;
-          updateStockStmt.run(newStock, item.productId);
+            // Si stockDecrement est négatif (produit retourné), le stock augmente bien : newStock = currentStock - (-X) = currentStock + X
+            const newStock = Number(item.currentStock || 0) - stockDecrement;
+            updateStockStmt.run(newStock, item.productId);
 
-          const typeMouv = stockDecrement < 0 ? 'RETOUR_VENTE' : 'VENTE';
-          const motifMouv = stockDecrement < 0 
-            ? `Retour article sur ${typeDocument} ${numeroFacture}`
-            : `${typeDocument} ${numeroFacture}${item.isSerie ? ` (Série de ${item.piecesParSerie} pcs)` : ''}`;
+            const motifMouv = stockDecrement < 0 
+              ? `Retour article sur ${typeDocument} ${numeroFacture}`
+              : `${typeDocument} ${numeroFacture}${item.isSerie ? ` (Série de ${item.piecesParSerie} pcs)` : ''}`;
 
-          movStmt.run(
-            item.productId,
-            -stockDecrement,
-            item.currentStock,
-            newStock,
-            item.prixAchatUnitaire,
-            numeroFacture,
-            motifMouv,
-            nowIso
-          );
+            movStmt.run(
+              item.productId,
+              -stockDecrement,
+              item.currentStock,
+              newStock,
+              item.prixAchatUnitaire,
+              numeroFacture,
+              motifMouv,
+              nowIso
+            );
+          }
         }
 
         // Si le client a une dette restante ou si le bon est en négatif (avoir/retour réduisant sa dette)
@@ -466,6 +503,8 @@ function registerInvoiceHandlers(mainWindow) {
       if (filters.period && filters.period !== 'all') {
         if (filters.period === 'today') {
           query += " AND date(i.dateFacture, 'localtime') = date('now', 'localtime')";
+        } else if (filters.period === 'yesterday') {
+          query += " AND date(i.dateFacture, 'localtime') = date('now', '-1 day', 'localtime')";
         } else if (filters.period === 'week') {
           query += " AND date(i.dateFacture, 'localtime') >= date('now', '-7 days', 'localtime')";
         } else if (filters.period === 'month') {

@@ -45,7 +45,20 @@ import {
 
 export default function PrinterSettingsModal({ isOpen, onClose }) {
   const { currentColorId, changeThemeColor, colorsList } = useTheme();
-  const { isAuthLockEnabled, setAuthLock, showDirectAccessButton, setShowDirectAccessButton, logout } = useAuth();
+  const {
+    isAuthLockEnabled,
+    setAuthLock,
+    showDirectAccessButton,
+    setShowDirectAccessButton,
+    isSectionPinEnabled,
+    setSectionPinEnabled,
+    sectionPinCode,
+    setSectionPinCode,
+    isPinSessionUnlocked,
+    lockSectionPin,
+    logout
+  } = useAuth();
+  const [pinDraft, setPinDraft] = useState(sectionPinCode || '1234');
   const [activeTab, setActiveTab] = useState('printers'); // 'printers' | 'repair_print' | 'activity' | 'appearance' | 'security'
   const [printers, setPrinters] = useState([]);
   const [loadingPrinters, setLoadingPrinters] = useState(false);
@@ -1971,6 +1984,79 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                 />
                 <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
               </label>
+            </div>
+
+            {/* Option Code PIN : Protection Tableau de Bord & Gestion de Stock */}
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className={`p-2.5 rounded-xl ${isSectionPinEnabled ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'}`}>
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-900">
+                      Code PIN pour Tableau de Bord & Gestion de Stock
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Exige un Code PIN pour accéder au Tableau de Bord et à la Gestion des Stocks (activable / désactivable à tout moment).
+                    </p>
+                  </div>
+                </div>
+
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={isSectionPinEnabled}
+                    onChange={(e) => {
+                      const val = e.target.checked;
+                      setSectionPinEnabled(val);
+                      setSaveStatus(val ? '🔐 Code PIN activé pour le Tableau de Bord & Stock.' : '🔓 Code PIN désactivé.');
+                      setTimeout(() => setSaveStatus(null), 3500);
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
+                <label className="font-bold text-slate-700">Code PIN actuel :</label>
+                <input
+                  type="password"
+                  value={pinDraft}
+                  onChange={(e) => setPinDraft(e.target.value)}
+                  placeholder="Ex: 1234"
+                  maxLength={12}
+                  className="w-36 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-black text-slate-900 focus:bg-white focus:outline-amber-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!pinDraft.trim()) return;
+                    setSectionPinCode(pinDraft.trim());
+                    setSaveStatus('✅ Nouveau Code PIN enregistré !');
+                    setTimeout(() => setSaveStatus(null), 3000);
+                  }}
+                  className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl transition cursor-pointer"
+                >
+                  Enregistrer le PIN
+                </button>
+
+                {isSectionPinEnabled && isPinSessionUnlocked && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      lockSectionPin();
+                      setSaveStatus('🔒 Tableau de Bord & Stock re-verrouillés.');
+                      setTimeout(() => setSaveStatus(null), 3000);
+                    }}
+                    className="ml-auto px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Verrouiller maintenant</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Quick Actions & Logout */}

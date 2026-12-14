@@ -14,6 +14,7 @@ import LossesView from './components/losses/LossesView';
 import PosView from './components/pos/PosView';
 import ReparationsView from './components/reparations/ReparationsView';
 import UsersManagementView from './components/users/UsersManagementView';
+import OperationsHistoryView from './components/history/OperationsHistoryView';
 import LoginView from './components/auth/LoginView';
 
 import CreateInvoiceModal from './components/invoices/CreateInvoiceModal';
@@ -46,15 +47,74 @@ import {
   AlertOctagon, 
   ArrowLeftRight,
   Wrench,
-  ShieldCheck 
+  ShieldCheck,
+  History,
+  Lock,
+  Truck
 } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 
+function PinLockGate({ sectionTitle, onUnlock }) {
+  const { verifySectionPin } = useAuth();
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (verifySectionPin(pinInput)) {
+      setPinInput('');
+      setPinError('');
+      if (onUnlock) onUnlock();
+    } else {
+      setPinError('Code PIN incorrect. Veuillez réessayer.');
+      setPinInput('');
+    }
+  };
+
+  return (
+    <div className="flex-1 flex items-center justify-center p-6 bg-slate-100">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white rounded-3xl border border-slate-200 shadow-xl max-w-sm w-full p-7 space-y-5 text-center"
+      >
+        <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
+          <Lock className="w-7 h-7" />
+        </div>
+        <div>
+          <h3 className="text-base font-black text-slate-900">Accès Protégé par Code PIN</h3>
+          <p className="text-xs text-slate-500 mt-1">
+            Saisissez votre Code PIN pour accéder à : <strong>{sectionTitle}</strong>
+          </p>
+        </div>
+        {pinError && (
+          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+            {pinError}
+          </div>
+        )}
+        <input
+          type="password"
+          value={pinInput}
+          onChange={(e) => setPinInput(e.target.value)}
+          placeholder="••••"
+          autoFocus
+          className="w-full px-4 py-3 text-center text-lg font-mono font-black tracking-widest bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:outline-amber-500"
+        />
+        <button
+          type="submit"
+          className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white font-black text-xs rounded-2xl transition shadow-md cursor-pointer"
+        >
+          Déverrouiller l'accès
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function AppContent() {
   const { t, isRTL, dir } = useLanguage();
-  const { currentUser } = useAuth();
+  const { currentUser, isSectionPinEnabled, isPinSessionUnlocked } = useAuth();
 
   // License & Update State
   const [licenseLoading, setLicenseLoading] = useState(true);
@@ -162,7 +222,7 @@ function AppContent() {
     const interval = setInterval(() => {
       checkDB();
       checkLicense();
-    }, 15000);
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -204,6 +264,8 @@ function AppContent() {
       case 'stock': return t('nav_stock') || 'Stock';
       case 'losses': return t('nav_losses') || 'Pertes & Casse';
       case 'movements': return t('nav_movements') || 'Mouvements';
+      case 'history': return 'Historique Opérations';
+      case 'purchase_create': return 'Nouvelle Facture d\'Achat';
       case 'reparations': return 'SAV & Réparations';
       case 'users': return 'Comptes, Caisses & Audit';
       default: return type;
@@ -223,6 +285,8 @@ function AppContent() {
       case 'stock': return Package;
       case 'losses': return AlertOctagon;
       case 'movements': return ArrowLeftRight;
+      case 'history': return History;
+      case 'purchase_create': return Truck;
       case 'reparations': return Wrench;
       case 'users': return ShieldCheck;
       default: return ShoppingBag;
@@ -259,9 +323,12 @@ function AppContent() {
     window.addEventListener('keydown', handleGlobalF5, true);
 
     const unsubscribeIpc = window.api?.onF5Key ? window.api.onF5Key(triggerF5Action) : null;
+    const handleOpenPurchaseTab = () => handleOpenTab('purchase_create', "Nouvelle Facture d'Achat");
+    window.addEventListener('app:open-purchase-tab', handleOpenPurchaseTab);
 
     return () => {
       window.removeEventListener('keydown', handleGlobalF5, true);
+      window.removeEventListener('app:open-purchase-tab', handleOpenPurchaseTab);
       if (typeof unsubscribeIpc === 'function') unsubscribeIpc();
     };
   }, []);
@@ -335,6 +402,10 @@ function AppContent() {
         return { title: t('loss_title'), subtitle: t('loss_subtitle') };
       case 'movements':
         return { title: t('mov_title'), subtitle: t('mov_subtitle') };
+      case 'history':
+        return { title: 'Historique Global des Opérations', subtitle: 'Toutes les opérations (Ventes, Achats, Versements, Retours, SAV, Caisse, Pertes & Stock)' };
+      case 'purchase_create':
+        return { title: 'Nouvelle Facture d\'Achat / Bon de Réception', subtitle: 'Approvisionnement fournisseur, création & modification de produits' };
       case 'customers':
         return { title: t('cust_title'), subtitle: t('cust_subtitle') };
       case 'suppliers':
@@ -361,6 +432,9 @@ function AppContent() {
       case 'users':
         return <UsersManagementView isActive={isTabActive} />;
       case 'dashboard':
+        if (isSectionPinEnabled && !isPinSessionUnlocked) {
+          return <PinLockGate sectionTitle="Tableau de Bord" />;
+        }
         return (
           <DashboardView
             isActive={isTabActive}
@@ -374,6 +448,9 @@ function AppContent() {
           />
         );
       case 'stock':
+        if (isSectionPinEnabled && !isPinSessionUnlocked) {
+          return <PinLockGate sectionTitle="Gestion de Stock" />;
+        }
         return <StockView isActive={isTabActive} onNewProductTrigger={() => setIsProductModalOpen(true)} />;
       case 'invoices':
         return <InvoicesView isActive={isTabActive} onNewSale={() => handleOpenTab('pos')} />;
@@ -391,6 +468,20 @@ function AppContent() {
         return <LossesView isActive={isTabActive} />;
       case 'movements':
         return <MovementsView isActive={isTabActive} />;
+      case 'history':
+        return <OperationsHistoryView isActive={isTabActive} />;
+      case 'purchase_create':
+        return (
+          <CreatePurchaseModal
+            isOpen={true}
+            isFullPage={true}
+            onClose={() => handleCloseTab('purchase_create')}
+            onPurchaseCreated={() => {
+              checkDB();
+              handleOpenTab('movements');
+            }}
+          />
+        );
       default:
         return <PosView isActive={isTabActive} />;
     }
@@ -455,7 +546,7 @@ function AppContent() {
           title={meta.title}
           subtitle={meta.subtitle}
           onNewSale={handleAddNewPos}
-          onNewPurchase={() => setIsPurchaseModalOpen(true)}
+          onNewPurchase={() => handleOpenTab('purchase_create', "Nouvelle Facture d'Achat")}
           onNewProduct={() => setIsProductModalOpen(true)}
           onNewEncaissement={() => setIsGlobalEncaissementOpen(true)}
           onNewLoss={() => setIsGlobalLossOpen(true)}

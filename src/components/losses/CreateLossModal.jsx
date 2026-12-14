@@ -64,7 +64,7 @@ export default function CreateLossModal({ isOpen, onClose, onSuccess }) {
       (p.pointure && p.pointure.toLowerCase().includes(term)) ||
       (p.couleur && p.couleur.toLowerCase().includes(term))
     );
-  }).slice(0, 8);
+  });
 
   const handleSelectProduct = (prod) => {
     setSelectedProduct(prod);

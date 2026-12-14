@@ -83,7 +83,7 @@ export default function CreateInvoiceModal({ isOpen, onClose, onInvoiceCreated }
         p.reference.toLowerCase().includes(q) ||
         (p.categorie && p.categorie.toLowerCase().includes(q))
     );
-    setFilteredProducts(matches.slice(0, 8));
+    setFilteredProducts(matches);
   }, [searchProd, products]);
 
   // Helper for pricing tier

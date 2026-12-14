@@ -28,6 +28,51 @@ export function AuthProvider({ children }) {
     localStorage.setItem('commercepost_show_direct_access_btn', String(show));
   };
 
+  // Code PIN pour protéger le Tableau de Bord et la Gestion de Stock
+  const [isSectionPinEnabled, setIsSectionPinEnabledState] = useState(() => {
+    try {
+      return localStorage.getItem('commercepost_section_pin_enabled') === 'true';
+    } catch (e) {
+      return false;
+    }
+  });
+
+  const [sectionPinCode, setSectionPinCodeState] = useState(() => {
+    try {
+      return localStorage.getItem('commercepost_section_pin_code') || '1234';
+    } catch (e) {
+      return '1234';
+    }
+  });
+
+  const [isPinSessionUnlocked, setIsPinSessionUnlocked] = useState(false);
+
+  const setSectionPinEnabled = (enabled) => {
+    setIsSectionPinEnabledState(enabled);
+    localStorage.setItem('commercepost_section_pin_enabled', String(enabled));
+    if (!enabled) {
+      setIsPinSessionUnlocked(false);
+    }
+  };
+
+  const setSectionPinCode = (newPin) => {
+    const cleanPin = String(newPin || '').trim() || '1234';
+    setSectionPinCodeState(cleanPin);
+    localStorage.setItem('commercepost_section_pin_code', cleanPin);
+  };
+
+  const verifySectionPin = (enteredPin) => {
+    if (String(enteredPin || '').trim() === String(sectionPinCode || '1234').trim()) {
+      setIsPinSessionUnlocked(true);
+      return true;
+    }
+    return false;
+  };
+
+  const lockSectionPin = () => {
+    setIsPinSessionUnlocked(false);
+  };
+
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const lockEnabled = localStorage.getItem('commercepost_auth_lock_enabled') !== 'false';
@@ -136,6 +181,7 @@ export function AuthProvider({ children }) {
       } catch (e) {}
     }
     setCurrentUser(null);
+    setIsPinSessionUnlocked(false);
     sessionStorage.removeItem('commercepost_current_user');
     setIsAuthLockEnabled(true);
     localStorage.setItem('commercepost_auth_lock_enabled', 'true');
@@ -154,6 +200,13 @@ export function AuthProvider({ children }) {
       setAuthLock,
       showDirectAccessButton,
       setShowDirectAccessButton,
+      isSectionPinEnabled,
+      setSectionPinEnabled,
+      sectionPinCode,
+      setSectionPinCode,
+      isPinSessionUnlocked,
+      verifySectionPin,
+      lockSectionPin,
       bypassLogin,
       autoLoginDefaultUser,
       login,

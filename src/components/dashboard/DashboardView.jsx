@@ -73,8 +73,13 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
 
   const kpis = {
     todayCA: Number(stats?.kpis?.todayCA || 0),
+    todayResteDu: Number(stats?.kpis?.todayResteDu || 0),
     todaySalesCount: Number(stats?.kpis?.todaySalesCount || 0),
     periodCA: Number(stats?.kpis?.periodCA || 0),
+    periodResteDu: Number(stats?.kpis?.periodResteDu || 0),
+    periodTotalFacture: Number(stats?.kpis?.periodTotalFacture || 0),
+    periodVersementsComptes: Number(stats?.kpis?.periodVersementsComptes || 0),
+    periodRetoursVente: Number(stats?.kpis?.periodRetoursVente || 0),
     periodSalesCount: Number(stats?.kpis?.periodSalesCount || 0),
     periodInvoicesCount: Number(stats?.kpis?.periodInvoicesCount || 0),
     periodReparationsCount: Number(stats?.kpis?.periodReparationsCount || 0),
@@ -138,30 +143,28 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         </div>
       </div>
 
-      {/* KPI Cards Grid - Row 1: Ventes, Commandes, Dettes Clients & Fournisseurs */}
+      {/* KPI Cards Grid - Row 1: Ventes (Montant Versé), Reste du Versement, Dettes Clients & Fournisseurs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          title={t('dash_totalSales') || 'Chiffre d\'Affaires'}
+          title="Chiffre d'Affaires (Encaissé / Versé)"
           value={`${kpis.periodCA.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={`${t('today')}: ${kpis.todayCA.toLocaleString('fr-DZ')} ${t('currency')}`}
+          subtitle={`${t('today')}: ${kpis.todayCA.toLocaleString('fr-DZ')} ${t('currency')}${kpis.periodVersementsComptes > 0 ? ` • Dont vers. comptes: +${kpis.periodVersementsComptes.toLocaleString('fr-DZ')}` : ''}`}
           icon={DollarSign}
           color="blue"
         />
 
         <StatCard
-          title="Opérations (Ventes & SAV)"
-          value={kpis.periodSalesCount}
-          subtitle={kpis.periodReparationsCount > 0 
-            ? `${kpis.periodInvoicesCount} vente${kpis.periodInvoicesCount > 1 ? 's' : ''} + ${kpis.periodReparationsCount} réparation${kpis.periodReparationsCount > 1 ? 's' : ''}`
-            : `${t('today')}: ${kpis.todaySalesCount}`}
-          icon={ShoppingCart}
-          color="emerald"
+          title="Reste du Versement (Période)"
+          value={`${kpis.periodResteDu.toLocaleString('fr-DZ')} ${t('currency')}`}
+          subtitle={`${t('today')}: ${kpis.todayResteDu.toLocaleString('fr-DZ')} ${t('currency')} • ${kpis.periodSalesCount} op.`}
+          icon={Clock}
+          color={kpis.periodResteDu > 0 ? 'amber' : 'emerald'}
         />
 
         <StatCard
           title="Dettes Clients (Créances)"
           value={`${kpis.totalDettesClients.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle="Reste à encaisser des clients"
+          subtitle="Reste total à encaisser des clients"
           icon={Users}
           color={kpis.totalDettesClients > 0 ? 'amber' : 'emerald'}
         />
@@ -174,6 +177,48 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
           color={kpis.totalDettesFournisseurs > 0 ? 'rose' : 'emerald'}
         />
       </div>
+
+      {/* Nouvel Indicateur : Reste du Versement pour chaque jour */}
+      {Array.isArray(stats?.dailyResteBreakdown) && stats.dailyResteBreakdown.length > 0 && (
+        <div className="bg-white rounded-2xl border border-amber-200 shadow-xs p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-amber-100 text-amber-700 rounded-lg">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-black text-slate-800">Indicateur : Reste du Versement par Jour</h3>
+                <p className="text-[11px] text-slate-500">Suivi quotidien des montants facturés, montants versés (CA) et restes à percevoir</p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black">
+              Total Reste : {kpis.periodResteDu.toLocaleString('fr-DZ')} {t('currency')}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto">
+            {stats.dailyResteBreakdown.map((day) => (
+              <div key={day.date} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col gap-1">
+                <div className="flex items-center justify-between font-black text-slate-800 border-b border-slate-200 pb-1">
+                  <span>{day.date}</span>
+                  <span className="text-[10px] text-slate-500">{day.count} op.</span>
+                </div>
+                <div className="flex justify-between text-[11px] text-slate-600">
+                  <span>Facturé :</span>
+                  <span className="font-bold">{day.totalFacture.toLocaleString('fr-DZ')} DA</span>
+                </div>
+                <div className="flex justify-between text-[11px] text-emerald-700">
+                  <span>Versé (CA) :</span>
+                  <span className="font-bold">{day.totalVerse.toLocaleString('fr-DZ')} DA</span>
+                </div>
+                <div className={`flex justify-between text-xs font-black pt-0.5 ${day.resteJour > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  <span>Reste du jour :</span>
+                  <span>{day.resteJour.toLocaleString('fr-DZ')} DA</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* KPI Cards Grid - Row 2: Marge Commerciale (Bénéfice Ventes), Charges, Bénéfice Net */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
