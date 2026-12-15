@@ -468,10 +468,10 @@ function registerUpdateHandlers(mainWindow) {
             '@echo off',
             'chcp 65001 >nul',
             'timeout /t 2 /nobreak >nul',
-            `taskkill /F /PID ${process.pid} >nul 2>&1`,
-            'timeout /t 1 /nobreak >nul',
-            `robocopy "${sourceDir}" "${targetDir}" /E /IS /IT /R:6 /W:1 >nul`,
-            `start "" "${exeToLaunch}"`,
+            `taskkill /F /T /PID ${process.pid} >nul 2>&1`,
+            'timeout /t 2 /nobreak >nul',
+            `robocopy "${sourceDir}" "${targetDir}" /E /IS /IT /R:10 /W:1 >nul`,
+            `start "" /D "${targetDir}" "${exeToLaunch}"`,
             `rmdir /S /Q "${extractDir}" >nul 2>&1`,
             `del "${downloadedInstallerPath}" >nul 2>&1`,
             `del "%~f0" >nul 2>&1`
@@ -495,8 +495,7 @@ function registerUpdateHandlers(mainWindow) {
           return { success: true };
         }
 
-        await shell.openPath(downloadedInstallerPath);
-        return { success: true };
+        return { success: false, error: `Format de mise à jour non pris en charge: ${path.basename(downloadedInstallerPath)}` };
       }
 
       if (autoUpdater) {

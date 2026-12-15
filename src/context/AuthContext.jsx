@@ -45,13 +45,15 @@ export function AuthProvider({ children }) {
     }
   });
 
-  const [isPinSessionUnlocked, setIsPinSessionUnlocked] = useState(false);
+  const [unlockedSections, setUnlockedSections] = useState({ dashboard: false, stock: false });
+  const isPinSessionUnlocked = unlockedSections.dashboard || unlockedSections.stock;
+  const isSectionUnlocked = (sectionKey) => Boolean(unlockedSections[sectionKey]);
 
   const setSectionPinEnabled = (enabled) => {
     setIsSectionPinEnabledState(enabled);
     localStorage.setItem('commercepost_section_pin_enabled', String(enabled));
     if (!enabled) {
-      setIsPinSessionUnlocked(false);
+      setUnlockedSections({ dashboard: false, stock: false });
     }
   };
 
@@ -61,16 +63,24 @@ export function AuthProvider({ children }) {
     localStorage.setItem('commercepost_section_pin_code', cleanPin);
   };
 
-  const verifySectionPin = (enteredPin) => {
+  const verifySectionPin = (enteredPin, sectionKey) => {
     if (String(enteredPin || '').trim() === String(sectionPinCode || '1234').trim()) {
-      setIsPinSessionUnlocked(true);
+      if (sectionKey) {
+        setUnlockedSections(prev => ({ ...prev, [sectionKey]: true }));
+      } else {
+        setUnlockedSections({ dashboard: true, stock: true });
+      }
       return true;
     }
     return false;
   };
 
-  const lockSectionPin = () => {
-    setIsPinSessionUnlocked(false);
+  const lockSectionPin = (sectionKey) => {
+    if (sectionKey) {
+      setUnlockedSections(prev => ({ ...prev, [sectionKey]: false }));
+    } else {
+      setUnlockedSections({ dashboard: false, stock: false });
+    }
   };
 
   const [currentUser, setCurrentUser] = useState(() => {
@@ -205,6 +215,7 @@ export function AuthProvider({ children }) {
       sectionPinCode,
       setSectionPinCode,
       isPinSessionUnlocked,
+      isSectionUnlocked,
       verifySectionPin,
       lockSectionPin,
       bypassLogin,

@@ -28,6 +28,7 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
   const [endDate, setEndDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
 
   // Orders Table Switcher & Filter State
   const [orderTab, setOrderTab] = useState('ventes'); // 'ventes' | 'achats'
@@ -38,13 +39,17 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
   const fetchDashboardData = async (filterParams) => {
     try {
       setLoading(true);
+      setErrorMsg('');
       const params = filterParams || { period, startDate, endDate };
       const res = await api.dashboard.getStats(params);
       if (res.success) {
         setStats(res.data);
+      } else {
+        setErrorMsg(res.error || 'Erreur de chargement des statistiques');
       }
     } catch (err) {
       console.error('Erreur chargement dashboard:', err);
+      setErrorMsg(err.message || 'Erreur de connexion à la base de données');
     } finally {
       setLoading(false);
     }
@@ -142,6 +147,13 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
           </button>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {/* KPI Cards Grid - Row 1: Ventes (Montant Versé), Reste du Versement, Dettes Clients & Fournisseurs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

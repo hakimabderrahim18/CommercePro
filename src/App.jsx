@@ -56,14 +56,14 @@ import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 
-function PinLockGate({ sectionTitle, onUnlock }) {
+function PinLockGate({ sectionKey, sectionTitle, onUnlock }) {
   const { verifySectionPin } = useAuth();
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (verifySectionPin(pinInput)) {
+    if (verifySectionPin(pinInput, sectionKey)) {
       setPinInput('');
       setPinError('');
       if (onUnlock) onUnlock();
@@ -114,7 +114,7 @@ function PinLockGate({ sectionTitle, onUnlock }) {
 
 function AppContent() {
   const { t, isRTL, dir } = useLanguage();
-  const { currentUser, isSectionPinEnabled, isPinSessionUnlocked } = useAuth();
+  const { currentUser, isSectionPinEnabled, isSectionUnlocked } = useAuth();
 
   // License & Update State
   const [licenseLoading, setLicenseLoading] = useState(true);
@@ -432,8 +432,8 @@ function AppContent() {
       case 'users':
         return <UsersManagementView isActive={isTabActive} />;
       case 'dashboard':
-        if (isSectionPinEnabled && !isPinSessionUnlocked) {
-          return <PinLockGate sectionTitle="Tableau de Bord" />;
+        if (isSectionPinEnabled && !isSectionUnlocked('dashboard')) {
+          return <PinLockGate sectionKey="dashboard" sectionTitle="Tableau de Bord" />;
         }
         return (
           <DashboardView
@@ -448,8 +448,8 @@ function AppContent() {
           />
         );
       case 'stock':
-        if (isSectionPinEnabled && !isPinSessionUnlocked) {
-          return <PinLockGate sectionTitle="Gestion de Stock" />;
+        if (isSectionPinEnabled && !isSectionUnlocked('stock')) {
+          return <PinLockGate sectionKey="stock" sectionTitle="Gestion de Stock" />;
         }
         return <StockView isActive={isTabActive} onNewProductTrigger={() => setIsProductModalOpen(true)} />;
       case 'invoices':

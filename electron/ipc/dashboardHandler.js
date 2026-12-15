@@ -188,7 +188,7 @@ function registerDashboardHandlers(mainWindow) {
       // 1d. Retours clients (Avoirs / Remboursements) -> déduits du Chiffre d'Affaires (pas dans les Charges !)
       const retDateFilter = dateFilter.replace(/dateFacture/g, "dateRetour");
       const saleReturnsRow = db.prepare(`
-        SELECT COALESCE(SUM(totalRembourse), 0) as total
+        SELECT COALESCE(SUM(montantTotalRembourse), 0) as total
         FROM sale_returns
         WHERE ${retDateFilter}
       `).get(...queryParams);
@@ -218,7 +218,7 @@ function registerDashboardHandlers(mainWindow) {
       `).get();
 
       const todayReturnsRow = db.prepare(`
-        SELECT COALESCE(SUM(totalRembourse), 0) as total
+        SELECT COALESCE(SUM(montantTotalRembourse), 0) as total
         FROM sale_returns
         WHERE (date(dateRetour, 'localtime') = date('now', 'localtime') OR substr(dateRetour, 1, 10) = date('now', 'localtime') OR date(dateRetour) = date('now'))
       `).get();

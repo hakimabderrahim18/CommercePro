@@ -17,15 +17,14 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.7';
-const NAME = 'Commerce Pro v1.0.7';
-const BODY = `## Commerce Pro v1.0.7 - Mise à jour Automatique en 1 Clic (Zéro Configuration)
+const TAG = 'v1.0.8';
+const NAME = 'Commerce Pro v1.0.8';
+const BODY = `## Commerce Pro v1.0.8 - Correctifs Tableau de Bord, Code PIN Stock & Mise à jour Auto
 
-### Nouveautés :
-- **Installation & redémarrage 100% automatiques :**
-  - Plus besoin d'ouvrir ou d'extraire le fichier \`.zip\` manuellement.
-  - Dès que le téléchargement se termine, Commerce Pro extrait automatiquement la nouvelle version, met à jour les fichiers et redémarre tout seul sur la nouvelle version (en conservant 100% de vos données et de votre licence).
-- Inclut toutes les fonctionnalités de la v1.0.6 (Packs multi-produits, Historique Global, Code PIN, Réception en onglet, CA/Reste).
+### Corrections & Améliorations :
+- **Tableau de Bord connecté à la base de données :** Correction de la requête SQL sur les retours de vente (\`montantTotalRembourse\`) qui bloquait l'affichage des statistiques.
+- **Code PIN indépendant pour Gestion de Stock :** Le Tableau de Bord et la Gestion de Stock disposent désormais chacun de leur propre verrouillage par Code PIN.
+- **Mise à jour automatique renforcée :** Fermeture complète de l'arborescence des processus (\`taskkill /T\`) avant remplacement des fichiers et redémarrage automatique.
 `;
 
 function request(options, data) {
