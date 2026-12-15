@@ -112,7 +112,8 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
     totalStockValue: Number(stats?.kpis?.totalStockValue || 0),
     lowStockCount: Number(stats?.kpis?.lowStockCount || 0),
     totalDettesClients: Number(stats?.kpis?.totalDettesClients || 0),
-    totalDettesFournisseurs: Number(stats?.kpis?.totalDettesFournisseurs || 0)
+    totalDettesFournisseurs: Number(stats?.kpis?.totalDettesFournisseurs || 0),
+    soldeCaisseTotal: Number(stats?.kpis?.soldeCaisseTotal || 0)
   };
 
   // Filter Invoices by Client Name
@@ -173,9 +174,9 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
       {/* KPI Cards Grid - Row 1: Ventes (Montant Versé), Reste du Versement, Dettes Clients & Fournisseurs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          title="Chiffre d'Affaires (Encaissé / Versé)"
-          value={`${kpis.periodCA.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={`${t('today')}: ${kpis.todayCA.toLocaleString('fr-DZ')} ${t('currency')}${kpis.periodVersementsComptes > 0 ? ` • Dont vers. comptes: +${kpis.periodVersementsComptes.toLocaleString('fr-DZ')}` : ''}`}
+          title="Argent en Caisse (Encaissé)"
+          value={`${kpis.soldeCaisseTotal.toLocaleString('fr-DZ')} ${t('currency')}`}
+          subtitle={`CA Période: ${kpis.periodCA.toLocaleString('fr-DZ')} ${t('currency')} • ${t('today')}: ${kpis.todayCA.toLocaleString('fr-DZ')} ${t('currency')}`}
           icon={DollarSign}
           color="blue"
         />

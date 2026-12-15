@@ -17,13 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.9';
-const NAME = 'Commerce Pro v1.0.9';
-const BODY = `## Commerce Pro v1.0.9 - Rapidité Maximale & Actualisation Client POS
+const TAG = 'v1.0.10';
+const NAME = 'Commerce Pro v1.0.10';
+const BODY = `## Commerce Pro v1.0.10 - Argent Réel en Caisse sur le Tableau de Bord
 
-### Améliorations & Correctifs :
-- **Actualisation automatique du client au POS :** Réinitialisation immédiate du client sélectionné (\`Client Comptoir\`) après validation d'un bon + synchronisation des filtres et fiches clients.
-- **Performance & Rapidité x5 :** Suppression des rechargements en boucle (\`loadData\` x3) et des requêtes SQLite en arrière-plan sur les onglets masqués + optimisation de la sauvegarde disque SQLite.
+### Amélioration :
+- **Argent en Caisse (Encaissé) :** La première carte du Tableau de Bord affiche désormais le solde réel présent en caisse (\`soldeInitial + encaissements - décaissements\`), identique à la Trésorerie, avec le CA Période et Aujourd'hui en sous-titre.
 `;
 
 function request(options, data) {

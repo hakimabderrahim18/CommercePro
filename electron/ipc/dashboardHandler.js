@@ -313,6 +313,34 @@ function registerDashboardHandlers(mainWindow) {
       const suppDebtRow = db.prepare('SELECT COALESCE(SUM(soldeDette), 0) as totalSuppDebt FROM suppliers').get();
       const totalDettesFournisseurs = Number(suppDebtRow?.totalSuppDebt || 0);
 
+      // 8b. Argent réel en caisse (Somme des soldes actuels de toutes les caisses actives, identique à Trésorerie)
+      const activeCaisses = db.prepare('SELECT id, nom, soldeInitial FROM cash_registers WHERE actif = 1 ORDER BY id ASC').all();
+      let soldeCaisseTotal = 0;
+      if (activeCaisses.length > 0) {
+        const caisseTotalsRows = db.prepare(`
+          SELECT caisse,
+            COALESCE(SUM(CASE WHEN type = 'ENCAISSEMENT' THEN montant ELSE 0 END), 0) as totalEnc,
+            COALESCE(SUM(CASE WHEN type = 'DECAISSEMENT' THEN montant ELSE 0 END), 0) as totalDec
+          FROM cash_transactions
+          GROUP BY caisse
+        `).all();
+        const caisseMap = new Map();
+        caisseTotalsRows.forEach(r => caisseMap.set(r.caisse, r));
+        for (const c of activeCaisses) {
+          const stats = caisseMap.get(c.nom) || { totalEnc: 0, totalDec: 0 };
+          soldeCaisseTotal += Number(c.soldeInitial || 0) + Number(stats.totalEnc || 0) - Number(stats.totalDec || 0);
+        }
+      } else {
+        const globalCashRow = db.prepare(`
+          SELECT
+            COALESCE(SUM(CASE WHEN type = 'ENCAISSEMENT' THEN montant ELSE 0 END), 0) as totalEnc,
+            COALESCE(SUM(CASE WHEN type = 'DECAISSEMENT' THEN montant ELSE 0 END), 0) as totalDec
+          FROM cash_transactions
+        `).get();
+        soldeCaisseTotal = Number(globalCashRow?.totalEnc || 0) - Number(globalCashRow?.totalDec || 0);
+      }
+      soldeCaisseTotal = Math.round(soldeCaisseTotal * 100) / 100;
+
       // 9. Top 5 produits les plus vendus
       const topProducts = db.prepare(`
         SELECT it.nom, it.reference, it.unite,
@@ -368,7 +396,8 @@ function registerDashboardHandlers(mainWindow) {
           totalActiveProducts: allProducts.length,
           lowStockCount: lowStockProducts.length,
           totalDettesClients,
-          totalDettesFournisseurs
+          totalDettesFournisseurs,
+          soldeCaisseTotal
         },
         dailyResteBreakdown,
         chargesParCategorie,
