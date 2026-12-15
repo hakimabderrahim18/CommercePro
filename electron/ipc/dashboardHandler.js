@@ -313,7 +313,18 @@ function registerDashboardHandlers(mainWindow) {
       const suppDebtRow = db.prepare('SELECT COALESCE(SUM(soldeDette), 0) as totalSuppDebt FROM suppliers').get();
       const totalDettesFournisseurs = Number(suppDebtRow?.totalSuppDebt || 0);
 
-      // 8b. Argent réel en caisse (Somme des soldes actuels de toutes les caisses actives, identique à Trésorerie)
+      // 8b. Argent en caisse sur la période sélectionnée + Solde Total Caisse actuel
+      const periodCashRow = db.prepare(`
+        SELECT
+          COALESCE(SUM(CASE WHEN type = 'ENCAISSEMENT' THEN montant ELSE 0 END), 0) as totalEnc,
+          COALESCE(SUM(CASE WHEN type = 'DECAISSEMENT' THEN montant ELSE 0 END), 0) as totalDec
+        FROM cash_transactions
+        WHERE ${txDateFilter}
+      `).get(...txQueryParams);
+      const periodCaisseEncaisse = Math.round(Number(periodCashRow?.totalEnc || 0) * 100) / 100;
+      const periodCaisseDecaisse = Math.round(Number(periodCashRow?.totalDec || 0) * 100) / 100;
+      const periodCaisseNet = Math.round((periodCaisseEncaisse - periodCaisseDecaisse) * 100) / 100;
+
       const activeCaisses = db.prepare('SELECT id, nom, soldeInitial FROM cash_registers WHERE actif = 1 ORDER BY id ASC').all();
       let soldeCaisseTotal = 0;
       if (activeCaisses.length > 0) {
@@ -397,7 +408,10 @@ function registerDashboardHandlers(mainWindow) {
           lowStockCount: lowStockProducts.length,
           totalDettesClients,
           totalDettesFournisseurs,
-          soldeCaisseTotal
+          soldeCaisseTotal,
+          periodCaisseEncaisse,
+          periodCaisseDecaisse,
+          periodCaisseNet
         },
         dailyResteBreakdown,
         chargesParCategorie,

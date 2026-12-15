@@ -113,7 +113,10 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
     lowStockCount: Number(stats?.kpis?.lowStockCount || 0),
     totalDettesClients: Number(stats?.kpis?.totalDettesClients || 0),
     totalDettesFournisseurs: Number(stats?.kpis?.totalDettesFournisseurs || 0),
-    soldeCaisseTotal: Number(stats?.kpis?.soldeCaisseTotal || 0)
+    soldeCaisseTotal: Number(stats?.kpis?.soldeCaisseTotal || 0),
+    periodCaisseEncaisse: Number(stats?.kpis?.periodCaisseEncaisse || 0),
+    periodCaisseDecaisse: Number(stats?.kpis?.periodCaisseDecaisse || 0),
+    periodCaisseNet: Number(stats?.kpis?.periodCaisseNet || 0)
   };
 
   // Filter Invoices by Client Name
@@ -174,11 +177,11 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
       {/* KPI Cards Grid - Row 1: Ventes (Montant Versé), Reste du Versement, Dettes Clients & Fournisseurs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          title="Argent en Caisse (Encaissé)"
-          value={`${kpis.soldeCaisseTotal.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={`CA Période: ${kpis.periodCA.toLocaleString('fr-DZ')} ${t('currency')} • ${t('today')}: ${kpis.todayCA.toLocaleString('fr-DZ')} ${t('currency')}`}
+          title="Argent en Caisse (Période)"
+          value={`${kpis.periodCaisseNet.toLocaleString('fr-DZ')} ${t('currency')}`}
+          subtitle={`Solde Total Caisse: ${kpis.soldeCaisseTotal.toLocaleString('fr-DZ')} ${t('currency')} • +${kpis.periodCaisseEncaisse.toLocaleString('fr-DZ')} / -${kpis.periodCaisseDecaisse.toLocaleString('fr-DZ')}`}
           icon={DollarSign}
-          color="blue"
+          color={kpis.periodCaisseNet >= 0 ? 'blue' : 'rose'}
         />
 
         <StatCard

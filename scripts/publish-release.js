@@ -17,12 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.10';
-const NAME = 'Commerce Pro v1.0.10';
-const BODY = `## Commerce Pro v1.0.10 - Argent Réel en Caisse sur le Tableau de Bord
+const TAG = 'v1.0.11';
+const NAME = 'Commerce Pro v1.0.11';
+const BODY = `## Commerce Pro v1.0.11 - Argent en Caisse Filtré par Période
 
 ### Amélioration :
-- **Argent en Caisse (Encaissé) :** La première carte du Tableau de Bord affiche désormais le solde réel présent en caisse (\`soldeInitial + encaissements - décaissements\`), identique à la Trésorerie, avec le CA Période et Aujourd'hui en sous-titre.
+- **Argent en Caisse (Période) :** La première carte du Tableau de Bord affiche le flux net en caisse sur la période sélectionnée (\`Aujourd'hui\`, \`Hier\`, \`Semaine\`, \`Mois\`, \`Personnalisé\`), avec le Solde Total Caisse actuel et le détail \`+Entrées / -Sorties\` en sous-titre.
 `;
 
 function request(options, data) {
