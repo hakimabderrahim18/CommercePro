@@ -17,14 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.8';
-const NAME = 'Commerce Pro v1.0.8';
-const BODY = `## Commerce Pro v1.0.8 - Correctifs Tableau de Bord, Code PIN Stock & Mise à jour Auto
+const TAG = 'v1.0.9';
+const NAME = 'Commerce Pro v1.0.9';
+const BODY = `## Commerce Pro v1.0.9 - Rapidité Maximale & Actualisation Client POS
 
-### Corrections & Améliorations :
-- **Tableau de Bord connecté à la base de données :** Correction de la requête SQL sur les retours de vente (\`montantTotalRembourse\`) qui bloquait l'affichage des statistiques.
-- **Code PIN indépendant pour Gestion de Stock :** Le Tableau de Bord et la Gestion de Stock disposent désormais chacun de leur propre verrouillage par Code PIN.
-- **Mise à jour automatique renforcée :** Fermeture complète de l'arborescence des processus (\`taskkill /T\`) avant remplacement des fichiers et redémarrage automatique.
+### Améliorations & Correctifs :
+- **Actualisation automatique du client au POS :** Réinitialisation immédiate du client sélectionné (\`Client Comptoir\`) après validation d'un bon + synchronisation des filtres et fiches clients.
+- **Performance & Rapidité x5 :** Suppression des rechargements en boucle (\`loadData\` x3) et des requêtes SQLite en arrière-plan sur les onglets masqués + optimisation de la sauvegarde disque SQLite.
 `;
 
 function request(options, data) {

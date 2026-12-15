@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   History,
   Search,
@@ -66,12 +66,29 @@ export default function OperationsHistoryView({ isActive = true }) {
     }
   };
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      fetchHistory();
+    }
+  }, [isActive]);
+
   useEffect(() => {
     fetchHistory();
   }, [selectedType]);
 
   useEffect(() => {
-    const handleRefresh = () => fetchHistory();
+    const handleRefresh = () => {
+      if (isActiveRef.current) {
+        fetchHistory();
+      } else {
+        needsRefreshRef.current = true;
+      }
+    };
     window.addEventListener('app:refresh-data', handleRefresh);
     return () => window.removeEventListener('app:refresh-data', handleRefresh);
   }, [period, startDate, endDate, selectedType, search]);

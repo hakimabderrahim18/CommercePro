@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Package, 
   Plus, 
@@ -111,14 +111,29 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
     }
   };
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      fetchProducts();
+    }
+  }, [isActive]);
+
   useEffect(() => {
     fetchProducts();
   }, [search, selectedCategory, lowStockOnly]);
 
-  // Synchronisation temps réel : Écouter les ventes, achats et mouvements
+  // Synchronisation temps réel : Écouter les ventes, achats et mouvements (différé si onglet masqué)
   useEffect(() => {
     const handleDataChange = () => {
-      fetchProducts();
+      if (isActiveRef.current) {
+        fetchProducts();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('app:refresh-data', handleDataChange);
     return () => window.removeEventListener('app:refresh-data', handleDataChange);

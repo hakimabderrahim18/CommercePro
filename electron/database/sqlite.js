@@ -271,7 +271,7 @@ async function persistToDiskAsync() {
   }
 }
 
-function scheduleSave(delayMs = 300) {
+function scheduleSave(delayMs = 1000) {
   if (suppressAutoSave || inTransaction) return;
   isDirty = true;
   if (saveTimer) clearTimeout(saveTimer);

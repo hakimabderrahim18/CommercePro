@@ -331,8 +331,22 @@ export default function PosView({
     productBarcodeMapRef.current = buildBarcodeMap(products);
   }, [products]);
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+  const isLoadingDataRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      loadData();
+    }
+  }, [isActive]);
+
   // Load initial data
   const loadData = async () => {
+    if (isLoadingDataRef.current) return;
+    isLoadingDataRef.current = true;
     try {
       const [prodRes, custRes, invRes, caisseRes] = await Promise.all([
         api.stock.getAll(),
@@ -368,6 +382,8 @@ export default function PosView({
       }
     } catch (e) {
       console.error('Erreur chargement données caisse:', e);
+    } finally {
+      isLoadingDataRef.current = false;
     }
   };
 
@@ -376,14 +392,19 @@ export default function PosView({
     loadData();
   }, []);
 
-  // Synchronisation temps réel : Recharger les produits dès qu'une modification survient ailleurs
+  // Synchronisation temps réel : Recharger uniquement si cet onglet est actif (sinon différer à l'activation)
   useEffect(() => {
-    const handleDataChange = () => {
-      loadData();
+    const handleDataChange = (e) => {
+      if (e?.detail?.sourcePosId && e.detail.sourcePosId === posId) return;
+      if (isActiveRef.current) {
+        loadData();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('app:refresh-data', handleDataChange);
     return () => window.removeEventListener('app:refresh-data', handleDataChange);
-  }, []);
+  }, [posId]);
 
   // Synchronisation et rechargement des produits (Raccourci F7)
   const handleSyncProducts = async () => {
@@ -461,8 +482,13 @@ export default function PosView({
 
   // Synchronisation inter-vues (actualisation automatique si un client, dette, achat ou produit change ailleurs)
   useEffect(() => {
-    const handleRefreshAll = () => {
-      loadData();
+    const handleRefreshAll = (e) => {
+      if (e?.detail?.sourcePosId && e.detail.sourcePosId === posId) return;
+      if (isActiveRef.current) {
+        loadData();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('customer-updated', handleRefreshAll);
     window.addEventListener('stock-updated', handleRefreshAll);
@@ -474,7 +500,7 @@ export default function PosView({
       window.removeEventListener('invoice-updated', handleRefreshAll);
       window.removeEventListener('supplier-updated', handleRefreshAll);
     };
-  }, []);
+  }, [posId]);
 
   // Suggestions de recherche instantanées dès la frappe (nom, référence, code-barres, multi-mots, sans accents)
   const searchResults = useMemo(() => {
@@ -1319,12 +1345,15 @@ export default function PosView({
         setRightTab('detail');
         setCart([]);
         cartRef.current = [];
+        setSelectedCustomerId('');
+        setNomClientLibre(t('pos_counterClient') || 'Client Comptoir');
+        setMontantPaye(0);
         setNotes('');
         await loadData();
 
         // Notifier immédiatement toutes les autres vues (Tableau de bord, Stock, Mouvements, Clients) en temps réel
-        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'sale', invoice: invoiceData } }));
-        window.dispatchEvent(new CustomEvent('customer-updated', { detail: { clientId: selectedCustomerId } }));
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'sale', invoice: invoiceData, sourcePosId: posId } }));
+        window.dispatchEvent(new CustomEvent('customer-updated', { detail: { clientId: selectedCustomerId, sourcePosId: posId } }));
 
         if (shouldPrint) {
           try {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   DollarSign, 
   ShoppingCart, 
@@ -55,14 +55,29 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
     }
   };
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      fetchDashboardData();
+    }
+  }, [isActive]);
+
   useEffect(() => {
     fetchDashboardData();
   }, []);
 
-  // Synchronisation temps réel : Recharger immédiatement sur toute modification (vente, stock, SAV)
+  // Synchronisation temps réel : Recharger uniquement si l'onglet est actif (sinon différer à l'activation)
   useEffect(() => {
     const handleDataChange = () => {
-      fetchDashboardData();
+      if (isActiveRef.current) {
+        fetchDashboardData();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('app:refresh-data', handleDataChange);
     return () => window.removeEventListener('app:refresh-data', handleDataChange);

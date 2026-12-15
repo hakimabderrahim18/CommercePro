@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Users, 
   Plus, 
@@ -50,16 +50,27 @@ export default function CustomersView({ isActive = true }) {
     setTimeout(() => setNotification(null), 4000);
   };
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+  const filtersRef = useRef({ search, onlyWithDebt });
+  filtersRef.current = { search, onlyWithDebt };
+
   const fetchCustomers = async () => {
     try {
       setLoading(true);
+      const { search: s, onlyWithDebt: owd } = filtersRef.current;
       const res = await api.customer.getAll({
-        search,
-        onlyWithDebt
+        search: s,
+        onlyWithDebt: owd
       });
       if (res.success) {
         setCustomers(res.data);
         setTotalDettes(res.totalDettes || 0);
+        setLedgerCustomer((prev) => {
+          if (!prev) return prev;
+          const updated = (res.data || []).find((c) => String(c._id || c.id) === String(prev._id || prev.id));
+          return updated || prev;
+        });
       }
     } catch (err) {
       console.error('Erreur chargement clients:', err);
@@ -69,25 +80,31 @@ export default function CustomersView({ isActive = true }) {
   };
 
   useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      fetchCustomers();
+    }
+  }, [isActive]);
+
+  useEffect(() => {
     fetchCustomers();
   }, [search, onlyWithDebt]);
 
-  // Synchronisation temps réel : Recharger immédiatement sur toute modification
+  // Synchronisation temps réel : Recharger immédiatement si actif, sinon différer à l'activation
   useEffect(() => {
     const handleDataChange = () => {
-      fetchCustomers();
+      if (isActiveRef.current) {
+        fetchCustomers();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('app:refresh-data', handleDataChange);
-    return () => window.removeEventListener('app:refresh-data', handleDataChange);
-  }, []);
-
-  useEffect(() => {
-    const handleCustomerUpdate = () => {
-      fetchCustomers();
-    };
-    window.addEventListener('customer-updated', handleCustomerUpdate);
+    window.addEventListener('customer-updated', handleDataChange);
     return () => {
-      window.removeEventListener('customer-updated', handleCustomerUpdate);
+      window.removeEventListener('app:refresh-data', handleDataChange);
+      window.removeEventListener('customer-updated', handleDataChange);
     };
   }, []);
 

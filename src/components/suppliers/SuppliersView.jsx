@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Building, 
   Plus, 
@@ -19,12 +19,29 @@ export default function SuppliersView({ isActive = true }) {
   const [isDecaissementModalOpen, setIsDecaissementModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      setRefreshKey(k => k + 1);
+    }
+  }, [isActive]);
+
   const handleRefresh = () => {
     setRefreshKey(k => k + 1);
   };
 
   useEffect(() => {
-    const handleDataChange = () => setRefreshKey(k => k + 1);
+    const handleDataChange = () => {
+      if (isActiveRef.current) {
+        setRefreshKey(k => k + 1);
+      } else {
+        needsRefreshRef.current = true;
+      }
+    };
     window.addEventListener('app:refresh-data', handleDataChange);
     return () => window.removeEventListener('app:refresh-data', handleDataChange);
   }, []);

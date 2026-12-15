@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   ReceiptText, 
   Search, 
@@ -96,14 +96,29 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
     }
   };
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      fetchInvoices();
+    }
+  }, [isActive]);
+
   useEffect(() => {
     fetchInvoices();
   }, [search, typeDocument, statutPaiement, period, startDate, endDate]);
 
-  // Synchronisation temps réel : Recharger immédiatement sur toute modification
+  // Synchronisation temps réel : Recharger uniquement si actif (sinon différer à l'activation)
   useEffect(() => {
     const handleDataChange = () => {
-      fetchInvoices();
+      if (isActiveRef.current) {
+        fetchInvoices();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('app:refresh-data', handleDataChange);
     return () => window.removeEventListener('app:refresh-data', handleDataChange);

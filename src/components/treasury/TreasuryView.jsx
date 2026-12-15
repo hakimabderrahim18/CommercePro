@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Wallet, 
   ArrowDownLeft, 
@@ -102,14 +102,29 @@ export default function TreasuryView({ isActive = true }) {
     }
   };
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      fetchTransactions();
+    }
+  }, [isActive]);
+
   useEffect(() => {
     fetchTransactions();
   }, [typeFilter, search, modePaiement, categorie, caisseFilter, period, startDate, endDate]);
 
-  // Synchronisation temps réel : Recharger immédiatement sur toute modification
+  // Synchronisation temps réel : Recharger uniquement si actif (sinon différer à l'activation)
   useEffect(() => {
     const handleDataChange = () => {
-      fetchTransactions();
+      if (isActiveRef.current) {
+        fetchTransactions();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('app:refresh-data', handleDataChange);
     return () => window.removeEventListener('app:refresh-data', handleDataChange);

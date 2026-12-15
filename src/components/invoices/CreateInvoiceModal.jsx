@@ -233,6 +233,7 @@ export default function CreateInvoiceModal({ isOpen, onClose, onInvoiceCreated }
 
       if (res.success) {
         window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'sale', invoice: res.data } }));
+        window.dispatchEvent(new CustomEvent('customer-updated', { detail: { clientId: selectedCustomerId } }));
         onInvoiceCreated(res.data);
         onClose();
       } else {

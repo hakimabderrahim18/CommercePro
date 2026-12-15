@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   ArrowLeftRight, 
   Search, 
@@ -88,14 +88,29 @@ export default function MovementsView({ isActive = true }) {
     }
   };
 
+  const isActiveRef = useRef(isActive);
+  const needsRefreshRef = useRef(false);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+    if (isActive && needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      loadData();
+    }
+  }, [isActive]);
+
   useEffect(() => {
     loadData();
   }, [selectedType, period, startDate, endDate, search]);
 
-  // Synchronisation temps réel : Recharger immédiatement sur toute modification
+  // Synchronisation temps réel : Recharger uniquement si actif (sinon différer à l'activation)
   useEffect(() => {
     const handleDataChange = () => {
-      loadData();
+      if (isActiveRef.current) {
+        loadData();
+      } else {
+        needsRefreshRef.current = true;
+      }
     };
     window.addEventListener('app:refresh-data', handleDataChange);
     return () => window.removeEventListener('app:refresh-data', handleDataChange);
