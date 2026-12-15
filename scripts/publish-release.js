@@ -17,28 +17,15 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.6';
-const NAME = 'Commerce Pro v1.0.6';
-const BODY = `## Commerce Pro v1.0.6 - Mise à jour Majeure (Packs, Historique Global, PIN, CA/Reste & Réception)
+const TAG = 'v1.0.7';
+const NAME = 'Commerce Pro v1.0.7';
+const BODY = `## Commerce Pro v1.0.7 - Mise à jour Automatique en 1 Clic (Zéro Configuration)
 
-### Nouveautés & Améliorations :
-- **Nouvelle Facture d'Achat / Bon de Réception en onglet dédié :**
-  - S'ouvre comme un véritable onglet de travail (possibilité de basculer vers POS/Stock et revenir sans perdre la saisie).
-  - Création, modification et suppression de produits directement depuis le bon de réception.
-- **Gestion complète des Packs multi-produits :**
-  - Créez un Pack comme un produit avec son propre code-barres et plusieurs produits inclus.
-  - Modifiez la composition et les quantités du Pack en direct pendant la vente au POS (décompte automatique sur chaque composant).
-- **Chiffre d'Affaires, Versements, Retours & Indicateur « Reste du Versement par Jour » :**
-  - Le CA comptabilise uniquement le montant versé (ventes, réparations et versements comptes clients), retours déduits.
-  - Les retours ne sont plus comptés dans les charges.
-  - Nouvel indicateur quotidien du Reste du Versement par jour.
-- **Nouvelle section « Historique Opérations » & Filtre « Hier » :**
-  - Historique unifié de toutes les opérations (Ventes, Achats, Versements, Retours, SAV, Caisse, Pertes, Stock) avec filtre de date incluant **Hier**.
-- **Sécurité & Ergonomie :**
-  - Code PIN activable/désactivable dans les paramètres pour protéger l'accès au Tableau de Bord et à la Gestion de Stock.
-  - Correction du blocage clavier (suppression des boîtes de dialogue natives) et accélération du changement d'onglet.
-  - Recherche produits sans limite d'affichage et Catalogue Photos filtré aux produits avec images.
-  - Affichage explicite du **Reste** sur les bons de commande et reçus de versement, et actualisation automatique du solde client.
+### Nouveautés :
+- **Installation & redémarrage 100% automatiques :**
+  - Plus besoin d'ouvrir ou d'extraire le fichier \`.zip\` manuellement.
+  - Dès que le téléchargement se termine, Commerce Pro extrait automatiquement la nouvelle version, met à jour les fichiers et redémarre tout seul sur la nouvelle version (en conservant 100% de vos données et de votre licence).
+- Inclut toutes les fonctionnalités de la v1.0.6 (Packs multi-produits, Historique Global, Code PIN, Réception en onglet, CA/Reste).
 `;
 
 function request(options, data) {

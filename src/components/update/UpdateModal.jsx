@@ -15,7 +15,7 @@ import {
 import { api } from '../../services/api';
 
 export default function UpdateModal({ isOpen, onClose, initialUpdateInfo = null }) {
-  const [status, setStatus] = useState('IDLE'); // 'IDLE' | 'CHECKING' | 'AVAILABLE' | 'UP_TO_DATE' | 'DOWNLOADING' | 'DOWNLOADED' | 'ERROR'
+  const [status, setStatus] = useState('IDLE'); // 'IDLE' | 'CHECKING' | 'AVAILABLE' | 'UP_TO_DATE' | 'DOWNLOADING' | 'DOWNLOADED' | 'INSTALLING' | 'ERROR'
   const [updateInfo, setUpdateInfo] = useState(initialUpdateInfo);
   const [errorMsg, setErrorMsg] = useState('');
   const [progress, setProgress] = useState({ percent: 0, transferred: 0, total: 0, bytesPerSecond: 0 });
@@ -46,6 +46,10 @@ export default function UpdateModal({ isOpen, onClose, initialUpdateInfo = null 
     const removeStatus = api.updater?.onStatus?.((data) => {
       if (data.status === 'DOWNLOADED') {
         setStatus('DOWNLOADED');
+        // Lancer automatiquement l'extraction et le redémarrage sans aucune intervention requise
+        setTimeout(() => {
+          handleInstall();
+        }, 800);
       } else if (data.status === 'ERROR') {
         setStatus('ERROR');
         setErrorMsg(data.error || 'Erreur lors du téléchargement de la mise à jour.');
@@ -104,8 +108,15 @@ export default function UpdateModal({ isOpen, onClose, initialUpdateInfo = null 
 
   const handleInstall = async () => {
     try {
-      await api.updater.install();
+      setStatus('INSTALLING');
+      setErrorMsg('');
+      const res = await api.updater.install();
+      if (res && res.success === false) {
+        setStatus('ERROR');
+        setErrorMsg(res.error || 'Impossible de lancer la mise à jour automatique.');
+      }
     } catch (err) {
+      setStatus('ERROR');
       setErrorMsg('Erreur lors du lancement de l’installateur: ' + err.message);
     }
   };
@@ -290,9 +301,9 @@ export default function UpdateModal({ isOpen, onClose, initialUpdateInfo = null 
                 <Check className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-white">Mise à jour prête à être installée !</h3>
+                <h3 className="text-base font-bold text-white">Téléchargement terminé !</h3>
                 <p className="text-xs text-slate-400">
-                  L'application va se fermer, appliquer la mise à jour et redémarrer automatiquement.
+                  Installation et redémarrage automatique en cours...
                 </p>
               </div>
 
@@ -312,6 +323,19 @@ export default function UpdateModal({ isOpen, onClose, initialUpdateInfo = null 
                 >
                   Plus tard
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* 5b. Statut : INSTALLING */}
+          {status === 'INSTALLING' && (
+            <div className="py-8 text-center space-y-3">
+              <RefreshCw className="w-10 h-10 mx-auto text-emerald-400 animate-spin" />
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-white">Installation de la mise à jour en cours...</p>
+                <p className="text-xs text-slate-400">
+                  Extraction des fichiers et redémarrage automatique de Commerce Pro. Veuillez patienter quelques secondes.
+                </p>
               </div>
             </div>
           )}

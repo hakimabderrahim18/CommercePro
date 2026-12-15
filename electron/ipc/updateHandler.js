@@ -3,7 +3,8 @@ const https = require('https');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
+const { flushSync } = require('../database/sqlite');
 
 const semverCompare = (v1, v2) => {
   const clean = (v) => (v || '').replace(/^v/i, '').trim().split('.').map(n => parseInt(n, 10) || 0);
@@ -394,18 +395,108 @@ function registerUpdateHandlers(mainWindow) {
     }
   });
 
-  // 4. Installer et redémarrer
+  // 4. Installer et redémarrer automatiquement (supporte .exe et .zip portable sans aucune configuration)
   ipcMain.handle('update:install', async () => {
     try {
       if (downloadedInstallerPath && fs.existsSync(downloadedInstallerPath)) {
-        if (downloadedInstallerPath.endsWith('.exe')) {
+        if (downloadedInstallerPath.toLowerCase().endsWith('.exe')) {
+          try { flushSync(); } catch (e) {}
           spawn(downloadedInstallerPath, [], { detached: true, stdio: 'ignore' }).unref();
           app.quit();
           return { success: true };
-        } else {
-          await shell.openPath(downloadedInstallerPath);
+        }
+
+        if (downloadedInstallerPath.toLowerCase().endsWith('.zip')) {
+          const updateRoot = path.dirname(downloadedInstallerPath);
+          const extractDir = path.join(updateRoot, 'extracted');
+
+          // Nettoyer l'ancien dossier d'extraction s'il existe
+          try {
+            if (fs.existsSync(extractDir)) {
+              fs.rmSync(extractDir, { recursive: true, force: true });
+            }
+            fs.mkdirSync(extractDir, { recursive: true });
+          } catch (e) {}
+
+          // Extraire le .zip avec tar.exe (natif Windows 10/11, très rapide) puis fallback PowerShell
+          await new Promise((resolve, reject) => {
+            execFile('tar', ['-xf', downloadedInstallerPath, '-C', extractDir], { windowsHide: true }, (tarErr) => {
+              if (!tarErr) return resolve();
+              execFile(
+                'powershell.exe',
+                ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${downloadedInstallerPath.replace(/'/g, "''")}' -DestinationPath '${extractDir.replace(/'/g, "''")}' -Force`],
+                { windowsHide: true },
+                (psErr) => {
+                  if (psErr) return reject(new Error(`Échec extraction archive: ${psErr.message}`));
+                  resolve();
+                }
+              );
+            });
+          });
+
+          // Trouver le dossier contenant CommercePro.exe dans l'archive extraite
+          let sourceDir = extractDir;
+          if (!fs.existsSync(path.join(sourceDir, 'CommercePro.exe'))) {
+            const entries = fs.readdirSync(extractDir, { withFileTypes: true });
+            for (const ent of entries) {
+              if (ent.isDirectory()) {
+                const sub = path.join(extractDir, ent.name);
+                if (fs.existsSync(path.join(sub, 'CommercePro.exe'))) {
+                  sourceDir = sub;
+                  break;
+                }
+              }
+            }
+          }
+
+          if (!fs.existsSync(path.join(sourceDir, 'CommercePro.exe'))) {
+            return { success: false, error: 'Archive de mise à jour invalide (CommercePro.exe introuvable).' };
+          }
+
+          // Dossier cible de l'application en cours
+          const targetDir = app.isPackaged
+            ? path.dirname(app.getPath('exe'))
+            : path.resolve(__dirname, '../../release/win-unpacked');
+
+          if (!fs.existsSync(targetDir)) {
+            fs.mkdirSync(targetDir, { recursive: true });
+          }
+
+          const scriptPath = path.join(updateRoot, 'apply-update.cmd');
+          const exeToLaunch = path.join(targetDir, 'CommercePro.exe');
+          const cmdContent = [
+            '@echo off',
+            'chcp 65001 >nul',
+            'timeout /t 2 /nobreak >nul',
+            `taskkill /F /PID ${process.pid} >nul 2>&1`,
+            'timeout /t 1 /nobreak >nul',
+            `robocopy "${sourceDir}" "${targetDir}" /E /IS /IT /R:6 /W:1 >nul`,
+            `start "" "${exeToLaunch}"`,
+            `rmdir /S /Q "${extractDir}" >nul 2>&1`,
+            `del "${downloadedInstallerPath}" >nul 2>&1`,
+            `del "%~f0" >nul 2>&1`
+          ].join('\r\n');
+
+          fs.writeFileSync(scriptPath, cmdContent, 'utf8');
+
+          try { flushSync(); } catch (e) {}
+
+          const child = spawn('cmd.exe', ['/c', scriptPath], {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true
+          });
+          child.unref();
+
+          setTimeout(() => {
+            app.quit();
+          }, 250);
+
           return { success: true };
         }
+
+        await shell.openPath(downloadedInstallerPath);
+        return { success: true };
       }
 
       if (autoUpdater) {
@@ -415,6 +506,7 @@ function registerUpdateHandlers(mainWindow) {
 
       return { success: false, error: 'Installateur non trouvé.' };
     } catch (err) {
+      console.error('[update:install error]:', err);
       return { success: false, error: err.message };
     }
   });
