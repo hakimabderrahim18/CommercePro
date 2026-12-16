@@ -17,12 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.11';
-const NAME = 'Commerce Pro v1.0.11';
-const BODY = `## Commerce Pro v1.0.11 - Argent en Caisse Filtré par Période
+const TAG = 'v1.0.12';
+const NAME = 'Commerce Pro v1.0.12';
+const BODY = `## Commerce Pro v1.0.12 - Mise à jour 1-Clic Sans Décompression & Versements Comptes Séparés
 
-### Amélioration :
-- **Argent en Caisse (Période) :** La première carte du Tableau de Bord affiche le flux net en caisse sur la période sélectionnée (\`Aujourd'hui\`, \`Hier\`, \`Semaine\`, \`Mois\`, \`Personnalisé\`), avec le Solde Total Caisse actuel et le détail \`+Entrées / -Sorties\` en sous-titre.
+### Nouveautés :
+- **Installateur 1-Clic automatique (\`.exe\`) :** Zéro décompression, zéro configuration. Cliquez sur Mettre à jour et le logiciel s'installe et redémarre tout seul.
+- **Versements Comptes séparés du Bénéfice :** Les règlements de dettes clients s'affichent dans leur propre carte sur le Tableau de Bord et ne s'ajoutent plus au Bénéfice Ventes ni au Bénéfice Net.
 `;
 
 function request(options, data) {

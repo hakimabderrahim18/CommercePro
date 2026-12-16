@@ -23,6 +23,14 @@ files:
 win:
   icon: assets/icon.ico
   target:
+    - target: nsis
     - target: dir
-    - target: zip
   signAndEditExecutable: false
+
+nsis:
+  oneClick: true
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  artifactName: "CommercePro-Setup-${version}.exe"

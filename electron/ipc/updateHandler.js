@@ -306,11 +306,13 @@ function registerUpdateHandlers(mainWindow) {
       const latestVer = (release.tag_name || '').replace(/^v/i, '');
       const hasUpdate = semverCompare(latestVer, currentVersion) > 0;
 
-      // Chercher le lien d'un exécutable .exe ou .zip dans les assets GitHub
+      // Chercher en priorité un installateur .exe (1-clic sans décompression), sinon .zip
       let downloadUrl = release.html_url;
       let hasDirectAsset = false;
       if (Array.isArray(release.assets)) {
-        const exeAsset = release.assets.find(a => a.name && (a.name.endsWith('.exe') || a.name.endsWith('.zip')));
+        const exeAsset =
+          release.assets.find(a => a.name && a.name.toLowerCase().endsWith('.exe')) ||
+          release.assets.find(a => a.name && a.name.toLowerCase().endsWith('.zip'));
         if (exeAsset && exeAsset.browser_download_url) {
           downloadUrl = exeAsset.browser_download_url;
           latestAssetDownloadUrl = downloadUrl;
@@ -481,12 +483,29 @@ function registerUpdateHandlers(mainWindow) {
 
           try { flushSync(); } catch (e) {}
 
-          const child = spawn('cmd.exe', ['/c', scriptPath], {
-            detached: true,
-            stdio: 'ignore',
-            windowsHide: true
-          });
-          child.unref();
+          let needsElevation = false;
+          try {
+            fs.accessSync(targetDir, fs.constants.W_OK);
+          } catch (e) {
+            needsElevation = true;
+          }
+
+          if (needsElevation) {
+            const psCmd = `Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','${scriptPath.replace(/'/g, "''")}' -Verb RunAs -WindowStyle Hidden`;
+            const child = spawn('powershell.exe', ['-NoProfile', '-Command', psCmd], {
+              detached: true,
+              stdio: 'ignore',
+              windowsHide: true
+            });
+            child.unref();
+          } else {
+            const child = spawn('cmd.exe', ['/c', scriptPath], {
+              detached: true,
+              stdio: 'ignore',
+              windowsHide: true
+            });
+            child.unref();
+          }
 
           setTimeout(() => {
             app.quit();

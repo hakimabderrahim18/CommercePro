@@ -99,6 +99,7 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
     periodResteDu: Number(stats?.kpis?.periodResteDu || 0),
     periodTotalFacture: Number(stats?.kpis?.periodTotalFacture || 0),
     periodVersementsComptes: Number(stats?.kpis?.periodVersementsComptes || 0),
+    todayVersementsComptes: Number(stats?.kpis?.todayVersementsComptes || 0),
     periodRetoursVente: Number(stats?.kpis?.periodRetoursVente || 0),
     periodSalesCount: Number(stats?.kpis?.periodSalesCount || 0),
     periodInvoicesCount: Number(stats?.kpis?.periodInvoicesCount || 0),
@@ -251,8 +252,8 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         </div>
       )}
 
-      {/* KPI Cards Grid - Row 2: Marge Commerciale (Bénéfice Ventes), Charges, Bénéfice Net */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Cards Grid - Row 2: Marge Commerciale (Bénéfice Ventes), Charges, Bénéfice Net, Versements Comptes, Alertes */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard
           title="Bénéfice Ventes (Marge Brute)"
           value={`${kpis.margeBrute.toLocaleString('fr-DZ')} ${t('currency')}`}
@@ -275,6 +276,14 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
           subtitle={kpis.beneficeNet >= 0 ? "Marge nette après déduction des charges" : "Charges supérieures aux marges"}
           icon={TrendingUp}
           color={kpis.beneficeNet >= 0 ? 'emerald' : 'rose'}
+        />
+
+        <StatCard
+          title="Versements Comptes"
+          value={`${kpis.periodVersementsComptes.toLocaleString('fr-DZ')} ${t('currency')}`}
+          subtitle={`${t('today')}: ${kpis.todayVersementsComptes.toLocaleString('fr-DZ')} ${t('currency')} • Hors bénéfice`}
+          icon={CheckCircle}
+          color="indigo"
         />
 
         <StatCard

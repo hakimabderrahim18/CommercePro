@@ -174,7 +174,7 @@ function registerDashboardHandlers(mainWindow) {
         salesByPaymentMode[mode] = (salesByPaymentMode[mode] || 0) + verse;
       }
 
-      // 1c. Versements des comptes clients (Règlements de dettes) -> ajoutés au Chiffre d'Affaires !
+      // 1c. Versements des comptes clients (Règlements de dettes) -> gardés séparés (non ajoutés au bénéfice)
       const movDateFilter = dateFilter.replace(/dateFacture/g, "dateMouvement");
       const accountVersementsRow = db.prepare(`
         SELECT COALESCE(SUM(montant), 0) as total
@@ -182,8 +182,6 @@ function registerDashboardHandlers(mainWindow) {
         WHERE type IN ('ENCAISSEMENT_REGLEMENT', 'PAIEMENT_DETTE') AND ${movDateFilter}
       `).get(...queryParams);
       const periodVersementsComptes = Number(accountVersementsRow?.total || 0);
-      periodCA += periodVersementsComptes;
-      periodEncaisse += periodVersementsComptes;
 
       // 1d. Retours clients (Avoirs / Remboursements) -> déduits du Chiffre d'Affaires (pas dans les Charges !)
       const retDateFilter = dateFilter.replace(/dateFacture/g, "dateRetour");
@@ -223,10 +221,10 @@ function registerDashboardHandlers(mainWindow) {
         WHERE (date(dateRetour, 'localtime') = date('now', 'localtime') OR substr(dateRetour, 1, 10) = date('now', 'localtime') OR date(dateRetour) = date('now'))
       `).get();
 
+      const todayVersementsComptes = Math.round(Number(todayVersementsRow?.total || 0) * 100) / 100;
       const todayCA = Math.round((
         Number(todayStats?.ca || 0) +
-        Number(todayRepStats?.ca || 0) +
-        Number(todayVersementsRow?.total || 0) -
+        Number(todayRepStats?.ca || 0) -
         Number(todayReturnsRow?.total || 0)
       ) * 100) / 100;
       const todayResteDu = Math.round((Number(todayStats?.reste || 0) + Number(todayRepStats?.reste || 0)) * 100) / 100;
@@ -390,6 +388,7 @@ function registerDashboardHandlers(mainWindow) {
           periodCA,
           periodTotalFacture: Math.round(periodTotalFacture * 100) / 100,
           periodVersementsComptes: Math.round(periodVersementsComptes * 100) / 100,
+          todayVersementsComptes,
           periodRetoursVente: Math.round(periodRetoursVente * 100) / 100,
           periodSalesCount: invoices.length + deliveredReparations.length,
           periodInvoicesCount: invoices.length,
