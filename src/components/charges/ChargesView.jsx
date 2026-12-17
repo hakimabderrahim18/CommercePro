@@ -17,6 +17,7 @@ import { api } from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import DateFilter from '../common/DateFilter';
 import CreateTransactionModal from '../treasury/CreateTransactionModal';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 
 export default function ChargesView() {
   const { t, isRTL } = useLanguage();
@@ -106,6 +107,7 @@ export default function ChargesView() {
 
   const totalCharges = filteredCharges.reduce((sum, c) => sum + (Number(c.montant) || 0), 0);
   const countCharges = filteredCharges.length;
+  const chargesPagination = usePagination(filteredCharges, 50);
 
   const getCategoryLabel = (cat) => {
     const found = categoriesList.find(c => c.key === cat);
@@ -255,8 +257,8 @@ export default function ChargesView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
-              {filteredCharges.length > 0 ? (
-                filteredCharges.map((ch) => (
+              {chargesPagination.paginatedItems.length > 0 ? (
+                chargesPagination.paginatedItems.map((ch) => (
                   <tr key={ch.id || ch._id} className="hover:bg-rose-50/30 transition">
                     <td className="px-5 py-3.5 font-bold font-mono text-rose-600">
                       {ch.numeroTransaction}
@@ -313,6 +315,7 @@ export default function ChargesView() {
             </tbody>
           </table>
         </div>
+        <PaginationBar {...chargesPagination} onPageChange={chargesPagination.setPage} />
       </div>
 
       {/* Add Charge Modal */}

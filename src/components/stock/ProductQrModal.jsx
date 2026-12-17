@@ -220,35 +220,51 @@ export default function ProductQrModal({ isOpen, onClose, product }) {
     }
   };
 
-  const handlePrintSystemDialog = () => {
-    // Inject dynamic @page style for current format
-    const existingStyle = document.getElementById('dynamic-label-print-style');
-    if (existingStyle) existingStyle.remove();
+  const handlePrintSystemDialog = async () => {
+    try {
+      setPrintStatus('Ouverture du dialogue système...');
+      const numCopies = Math.max(1, parseInt(copies, 10) || 1);
+      const totalLabels = (selectedBarcode === 'ALL' ? allCodes.length : 1) * numCopies;
 
-    const style = document.createElement('style');
-    style.id = 'dynamic-label-print-style';
-    style.innerHTML = `
-      @media print {
-        @page {
-          size: ${customWidth}mm ${customHeight}mm portrait !important;
-          margin: 0mm !important;
-        }
-        #product-label-barcode {
-          width: ${customWidth}mm !important;
-          height: ${customHeight}mm !important;
-          max-width: ${customWidth}mm !important;
-          max-height: ${customHeight}mm !important;
-          padding: ${customHeight <= 30 ? '1mm 1.5mm 0.8mm 1.5mm' : '1.8mm 2.2mm'} !important;
-        }
+      const html = generateLabelHtml({
+        product,
+        quantity: numCopies,
+        format: selectedFormat,
+        settings: {
+          ...printerSettings,
+          labelBarcodeType: barcodeType,
+          labelShowStore: showStore,
+          labelShowCategory: showCategory,
+          labelShowAttributes: showAttributes,
+          labelRotation: rotation,
+          labelOffsetX: offsetX
+        },
+        priceType,
+        rotation,
+        customWidth,
+        customHeight,
+        barcodeValue: selectedBarcode,
+        allCodes: allCodes
+      });
+
+      const res = await printHtmlContent(html, {
+        printerName: printerSettings.labelPrinter,
+        pageSize: { width: customWidth * 1000, height: customHeight * 1000 },
+        landscape: false,
+        silent: false,
+        copies: 1
+      });
+
+      if (res && res.success) {
+        setPrintStatus(`✅ ${totalLabels} étiquette(s) envoyée(s) via dialogue système !`);
+      } else if (res && res.error) {
+        setPrintStatus(`❌ ${res.error}`);
       }
-    `;
-    document.head.appendChild(style);
-
-    window.print();
-
-    setTimeout(() => {
-      if (style.parentNode) style.parentNode.removeChild(style);
-    }, 2000);
+      setTimeout(() => setPrintStatus(null), 3500);
+    } catch (err) {
+      setPrintStatus(`❌ ${err.message}`);
+      setTimeout(() => setPrintStatus(null), 3500);
+    }
   };
 
   const isRotated = rotation === 90 || rotation === 270;

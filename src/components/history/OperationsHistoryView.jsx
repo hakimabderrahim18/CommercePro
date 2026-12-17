@@ -15,6 +15,7 @@ import {
   Layers
 } from 'lucide-react';
 import DateFilter from '../common/DateFilter';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { api } from '../../services/api';
 
 const TYPE_OPTIONS = [
@@ -50,6 +51,7 @@ export default function OperationsHistoryView({ isActive = true }) {
   const [search, setSearch] = useState('');
   const [operations, setOperations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const opsPagination = usePagination(operations, 50);
 
   const fetchHistory = async (override = null) => {
     try {
@@ -213,8 +215,8 @@ export default function OperationsHistoryView({ isActive = true }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {operations.length > 0 ? (
-                operations.map((op) => {
+              {opsPagination.paginatedItems.length > 0 ? (
+                opsPagination.paginatedItems.map((op) => {
                   const dateFormatted = op.dateOperation
                     ? new Date(op.dateOperation).toLocaleString('fr-DZ', {
                         day: '2-digit',
@@ -264,6 +266,7 @@ export default function OperationsHistoryView({ isActive = true }) {
             </tbody>
           </table>
         </div>
+        <PaginationBar {...opsPagination} onPageChange={opsPagination.setPage} />
       </div>
     </div>
   );

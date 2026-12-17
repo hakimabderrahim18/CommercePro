@@ -21,6 +21,7 @@ import CreateSaleReturnModal from './CreateSaleReturnModal';
 import CreatePurchaseReturnModal from './CreatePurchaseReturnModal';
 import ReturnDetailModal from './ReturnDetailModal';
 import { useLanguage } from '../../context/LanguageContext';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 
 export default function ReturnsView() {
   const { t, isRTL } = useLanguage();
@@ -129,6 +130,10 @@ export default function ReturnsView() {
     ...saleReturns.map(r => ({ ...r, originType: 'SALE' })),
     ...purchaseReturns.map(r => ({ ...r, originType: 'PURCHASE' }))
   ].sort((a, b) => new Date(b.dateRetour || b.dateAvoirAchat || b.createdAt) - new Date(a.dateRetour || a.dateAvoirAchat || a.createdAt));
+
+  const saleRetPagination = usePagination(saleReturns, 50);
+  const purRetPagination = usePagination(purchaseReturns, 50);
+  const allRetPagination = usePagination(allReturns, 50);
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -323,8 +328,8 @@ export default function ReturnsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                {saleReturns.length > 0 ? (
-                  saleReturns.map((ret) => (
+                {saleRetPagination.paginatedItems.length > 0 ? (
+                  saleRetPagination.paginatedItems.map((ret) => (
                     <tr key={ret._id} className="hover:bg-slate-50/80 transition">
                       <td className="px-4 py-3.5 font-mono font-bold text-rose-600">
                         {ret.numeroRetour}
@@ -400,6 +405,7 @@ export default function ReturnsView() {
               </tbody>
             </table>
           </div>
+          <PaginationBar {...saleRetPagination} onPageChange={saleRetPagination.setPage} />
         </div>
       )}
 
@@ -421,8 +427,8 @@ export default function ReturnsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                {purchaseReturns.length > 0 ? (
-                  purchaseReturns.map((ret) => (
+                {purRetPagination.paginatedItems.length > 0 ? (
+                  purRetPagination.paginatedItems.map((ret) => (
                     <tr key={ret._id} className="hover:bg-slate-50/80 transition">
                       <td className="px-4 py-3.5 font-mono font-bold text-amber-700">
                         {ret.numeroAvoirAchat}
@@ -494,6 +500,7 @@ export default function ReturnsView() {
               </tbody>
             </table>
           </div>
+          <PaginationBar {...purRetPagination} onPageChange={purRetPagination.setPage} />
         </div>
       )}
 
@@ -514,8 +521,8 @@ export default function ReturnsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                {allReturns.length > 0 ? (
-                  allReturns.map((ret) => {
+                {allRetPagination.paginatedItems.length > 0 ? (
+                  allRetPagination.paginatedItems.map((ret) => {
                     const isSale = ret.originType === 'SALE';
                     const docNum = ret.numeroRetour || ret.numeroAvoirAchat;
                     const partner = isSale ? (ret.client?.nom || ret.clientLibre || 'Client Comptoir') : ret.fournisseur;
@@ -577,6 +584,7 @@ export default function ReturnsView() {
               </tbody>
             </table>
           </div>
+          <PaginationBar {...allRetPagination} onPageChange={allRetPagination.setPage} />
         </div>
       )}
 

@@ -175,12 +175,11 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         </div>
       )}
 
-      {/* KPI Cards Grid - Row 1: Ventes (Montant Versé), Reste du Versement, Dettes Clients & Fournisseurs */}
+      {/* KPI Cards Grid - Row 1: Argent en Caisse, Reste du Versement, Dettes Clients & Fournisseurs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Argent en Caisse (Période)"
           value={`${kpis.periodCaisseNet.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={`Solde Total Caisse: ${kpis.soldeCaisseTotal.toLocaleString('fr-DZ')} ${t('currency')} • +${kpis.periodCaisseEncaisse.toLocaleString('fr-DZ')} / -${kpis.periodCaisseDecaisse.toLocaleString('fr-DZ')}`}
           icon={DollarSign}
           color={kpis.periodCaisseNet >= 0 ? 'blue' : 'rose'}
         />
@@ -188,7 +187,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title="Reste du Versement (Période)"
           value={`${kpis.periodResteDu.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={`${t('today')}: ${kpis.todayResteDu.toLocaleString('fr-DZ')} ${t('currency')} • ${kpis.periodSalesCount} op.`}
           icon={Clock}
           color={kpis.periodResteDu > 0 ? 'amber' : 'emerald'}
         />
@@ -196,7 +194,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title="Dettes Clients (Créances)"
           value={`${kpis.totalDettesClients.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle="Reste total à encaisser des clients"
           icon={Users}
           color={kpis.totalDettesClients > 0 ? 'amber' : 'emerald'}
         />
@@ -204,7 +201,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title="Dettes Fournisseurs (Dettes)"
           value={`${kpis.totalDettesFournisseurs.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle="Reste à payer aux fournisseurs"
           icon={Building}
           color={kpis.totalDettesFournisseurs > 0 ? 'rose' : 'emerald'}
         />
@@ -257,7 +253,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title="Bénéfice Ventes (Marge Brute)"
           value={`${kpis.margeBrute.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={`Coût d'achat: ${kpis.totalCost.toLocaleString('fr-DZ')} ${t('currency')}`}
           icon={TrendingUp}
           color={kpis.margeBrute >= 0 ? 'emerald' : 'rose'}
         />
@@ -265,7 +260,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title="Charges d'Exploitation"
           value={`${kpis.totalCharges.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle="Loyer, salaires, Sonelgaz, transport"
           icon={DollarSign}
           color="rose"
         />
@@ -273,7 +267,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title="Bénéfice Net Réel"
           value={`${kpis.beneficeNet.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={kpis.beneficeNet >= 0 ? "Marge nette après déduction des charges" : "Charges supérieures aux marges"}
           icon={TrendingUp}
           color={kpis.beneficeNet >= 0 ? 'emerald' : 'rose'}
         />
@@ -281,7 +274,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title="Versements Comptes"
           value={`${kpis.periodVersementsComptes.toLocaleString('fr-DZ')} ${t('currency')}`}
-          subtitle={`${t('today')}: ${kpis.todayVersementsComptes.toLocaleString('fr-DZ')} ${t('currency')} • Hors bénéfice`}
           icon={CheckCircle}
           color="indigo"
         />
@@ -289,7 +281,6 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         <StatCard
           title={t('dash_lowStockAlerts') || 'Alertes Stock'}
           value={kpis.lowStockCount}
-          subtitle={`Valeur stock: ${kpis.totalStockValue.toLocaleString('fr-DZ')} DA`}
           icon={AlertTriangle}
           color={kpis.lowStockCount > 0 ? 'amber' : 'emerald'}
         />

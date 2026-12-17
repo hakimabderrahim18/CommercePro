@@ -23,6 +23,7 @@ import InvoicePaymentModal from './InvoicePaymentModal';
 import PurchasesTab from './PurchasesTab';
 import ExportColumnsModal from '../common/ExportColumnsModal';
 import { useLanguage } from '../../context/LanguageContext';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { exportInvoiceToPdf } from '../../utils/printerHelper';
 
 const INVOICE_EXPORT_COLUMNS = [
@@ -46,6 +47,7 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
   const { t, isRTL } = useLanguage();
   const [activeTab, setActiveTab] = useState('sales'); // 'sales' | 'purchases'
   const [invoices, setInvoices] = useState([]);
+  const invPagination = usePagination(invoices, 50);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeDocument, setTypeDocument] = useState('TOUS');
@@ -352,8 +354,8 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {invoices.length > 0 ? (
-                invoices.map((inv) => (
+              {invPagination.paginatedItems.length > 0 ? (
+                invPagination.paginatedItems.map((inv) => (
                   <tr key={inv._id} className="hover:bg-slate-50/80 transition">
                     <td className="px-5 py-3.5 font-bold text-blue-600 font-mono">
                       {inv.numeroFacture}
@@ -480,6 +482,7 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
             </tbody>
           </table>
         </div>
+        <PaginationBar {...invPagination} onPageChange={invPagination.setPage} />
       </div>
 
       {/* Edit Invoice Modal */}

@@ -25,6 +25,7 @@ import CustomerLedgerModal from './CustomerLedgerModal';
 import CreateTransactionModal from '../treasury/CreateTransactionModal';
 import SuppliersTab from '../suppliers/SuppliersTab';
 import { useLanguage } from '../../context/LanguageContext';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 
 export default function CustomersView({ isActive = true }) {
   const { t, isRTL } = useLanguage();
@@ -34,6 +35,7 @@ export default function CustomersView({ isActive = true }) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [onlyWithDebt, setOnlyWithDebt] = useState(false);
+  const custPagination = usePagination(customers, 50);
 
   // Modals state
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
@@ -309,8 +311,8 @@ export default function CustomersView({ isActive = true }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {customers.length > 0 ? (
-                customers.map((c) => {
+              {custPagination.paginatedItems.length > 0 ? (
+                custPagination.paginatedItems.map((c) => {
                   const hasDebt = (c.soldeDette || 0) > 0;
                   return (
                     <tr 
@@ -447,6 +449,7 @@ export default function CustomersView({ isActive = true }) {
             </tbody>
           </table>
         </div>
+        <PaginationBar {...custPagination} onPageChange={custPagination.setPage} />
       </div>
 
       {/* Customer Modal */}

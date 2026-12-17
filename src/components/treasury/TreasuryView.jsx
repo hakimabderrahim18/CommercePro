@@ -23,10 +23,12 @@ import CreateTransactionModal from './CreateTransactionModal';
 import TransactionReceiptModal from './TransactionReceiptModal';
 import DailyCaissePrintModal from './DailyCaissePrintModal';
 import { useLanguage } from '../../context/LanguageContext';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 
 export default function TreasuryView({ isActive = true }) {
   const { t, isRTL } = useLanguage();
   const [transactions, setTransactions] = useState([]);
+  const txPagination = usePagination(transactions, 50);
   const [stats, setStats] = useState({
     totalEncaissements: 0,
     totalDecaissements: 0,
@@ -415,8 +417,8 @@ export default function TreasuryView({ isActive = true }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
-              {transactions.length > 0 ? (
-                transactions.map((tx) => {
+              {txPagination.paginatedItems.length > 0 ? (
+                txPagination.paginatedItems.map((tx) => {
                   const isInflow = tx.type === 'ENCAISSEMENT';
                   const tiersName = tx.client?.nom || tx.fournisseur || tx.tiers || '-';
                   const dateObj = new Date(tx.dateTransaction || tx.created_at || Date.now());
@@ -518,6 +520,7 @@ export default function TreasuryView({ isActive = true }) {
             </tbody>
           </table>
         </div>
+        <PaginationBar {...txPagination} onPageChange={txPagination.setPage} />
       </div>
 
       {/* Create Transaction Modal */}

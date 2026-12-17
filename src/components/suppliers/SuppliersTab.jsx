@@ -20,6 +20,7 @@ import { api } from '../../services/api';
 import SupplierModal from './SupplierModal';
 import SupplierLedgerModal from './SupplierLedgerModal';
 import { useLanguage } from '../../context/LanguageContext';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 
 export default function SuppliersTab({ onNewPurchase }) {
   const { t, isRTL } = useLanguage();
@@ -90,6 +91,7 @@ export default function SuppliersTab({ onNewPurchase }) {
     const matchesDebt = !onlyWithDebt || (Number(s.soldeDette) || 0) > 0;
     return matchesSearch && matchesDebt;
   });
+  const suppPagination = usePagination(filteredSuppliers, 50);
 
   const totalDettesFournisseurs = suppliers.reduce((sum, s) => sum + (Number(s.soldeDette) || 0), 0);
   const totalAchats = suppliers.reduce((sum, s) => sum + (Number(s.totalAchats) || 0), 0);
@@ -193,8 +195,8 @@ export default function SuppliersTab({ onNewPurchase }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredSuppliers.length > 0 ? (
-                filteredSuppliers.map((s) => {
+              {suppPagination.paginatedItems.length > 0 ? (
+                suppPagination.paginatedItems.map((s) => {
                   const hasDebt = (s.soldeDette || 0) > 0;
                   return (
                     <tr 
@@ -316,6 +318,7 @@ export default function SuppliersTab({ onNewPurchase }) {
             </tbody>
           </table>
         </div>
+        <PaginationBar {...suppPagination} onPageChange={suppPagination.setPage} />
       </div>
 
       {/* Supplier Modal */}

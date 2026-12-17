@@ -22,11 +22,13 @@ import { useLanguage } from '../../context/LanguageContext';
 import CreateLossModal from './CreateLossModal';
 import EditLossModal from './EditLossModal';
 import LossReceiptModal from './LossReceiptModal';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 
 export default function LossesView() {
   const { t, isRTL } = useLanguage();
 
   const [losses, setLosses] = useState([]);
+  const lossPagination = usePagination(losses, 50);
   const [stats, setStats] = useState({
     totalQuantite: 0,
     totalValeurPerte: 0,
@@ -313,8 +315,8 @@ export default function LossesView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {losses.length > 0 ? (
-                losses.map((loss) => {
+              {lossPagination.paginatedItems.length > 0 ? (
+                lossPagination.paginatedItems.map((loss) => {
                   const dateStr = new Date(loss.dateDeclaration || loss.created_at || Date.now()).toLocaleDateString('fr-DZ', {
                     day: '2-digit',
                     month: '2-digit',
@@ -422,6 +424,7 @@ export default function LossesView() {
             </tbody>
           </table>
         </div>
+        <PaginationBar {...lossPagination} onPageChange={lossPagination.setPage} />
       </div>
 
       {/* Create Loss Modal */}

@@ -17,12 +17,14 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.16';
-const NAME = 'Commerce Pro v1.0.16';
-const BODY = `## Commerce Pro v1.0.16 - Impression Étiquettes Sans Saut d'Étiquette
+const TAG = 'v1.0.17';
+const NAME = 'Commerce Pro v1.0.17';
+const BODY = `## Commerce Pro v1.0.17 - Pagination Globale, KPI Épurés & Dialogue Étiquettes
 
-### Correction :
-- **Suppression du décalage 1 étiquette sur 2 (1 imprimée / 1 vide) :** Ajustement de la hauteur utile de \`.label-page\` (\`-0.8 mm\`) pour éviter le débordement sous-pixel Chromium qui créait une page blanche entre chaque étiquette sur Xprinter 350B.
+### Améliorations :
+- **Tableau de Bord épuré :** Suppression des textes gris sous les cartes KPI.
+- **Dialogue Système Étiquettes :** Utilise désormais le moteur haute précision sans saut d'étiquette et avec le nombre exact de copies.
+- **Pagination sur toutes les sections :** Clients, Fournisseurs, Factures, Mouvements, Historique, Caisse, Retours, Pertes, Charges et Réparations SAV.
 `;
 
 function request(options, data) {

@@ -22,6 +22,7 @@ import CreatePurchaseModal from '../purchases/CreatePurchaseModal';
 import ExportColumnsModal from '../common/ExportColumnsModal';
 import ProductMovementsSection from './ProductMovementsSection';
 import { useLanguage } from '../../context/LanguageContext';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 
 const MOVEMENTS_EXPORT_COLUMNS = [
   { key: 'date', label: 'Date & Heure', group: '1. Informations Générales' },
@@ -44,6 +45,8 @@ export default function MovementsView({ isActive = true }) {
   const [activeSubTab, setActiveSubTab] = useState('product-movements'); // 'product-movements' | 'movements' | 'purchases'
   const [movements, setMovements] = useState([]);
   const [purchaseInvoices, setPurchaseInvoices] = useState([]);
+  const movPagination = usePagination(movements, 50);
+  const purPagination = usePagination(purchaseInvoices, 50);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState('TOUS');
   const [period, setPeriod] = useState('all');
@@ -335,8 +338,8 @@ export default function MovementsView({ isActive = true }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
-                {purchaseInvoices.length > 0 ? (
-                  purchaseInvoices.map((inv) => {
+                {purPagination.paginatedItems.length > 0 ? (
+                  purPagination.paginatedItems.map((inv) => {
                     const invoiceDate = inv.dateFactureAchat || inv.created_at || inv.createdAt;
                     const dateObj = invoiceDate ? new Date(invoiceDate) : new Date();
                     const formattedDate = isNaN(dateObj.getTime()) ? '-' : dateObj.toLocaleString(isRTL ? 'ar-DZ' : 'fr-DZ', {
@@ -407,6 +410,7 @@ export default function MovementsView({ isActive = true }) {
               </tbody>
             </table>
           </div>
+          <PaginationBar {...purPagination} onPageChange={purPagination.setPage} />
         </div>
       )}
 
@@ -427,8 +431,8 @@ export default function MovementsView({ isActive = true }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
-                {movements.length > 0 ? (
-                  movements.map((m) => {
+                {movPagination.paginatedItems.length > 0 ? (
+                  movPagination.paginatedItems.map((m) => {
                     const isPositive = m.quantite > 0;
                     return (
                       <tr key={m._id} className="hover:bg-slate-50/80 transition">
@@ -504,6 +508,7 @@ export default function MovementsView({ isActive = true }) {
               </tbody>
             </table>
           </div>
+          <PaginationBar {...movPagination} onPageChange={movPagination.setPage} />
         </div>
       )}
 

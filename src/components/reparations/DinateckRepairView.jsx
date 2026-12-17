@@ -42,6 +42,7 @@ import RepairLabelModal from './RepairLabelModal';
 import TechniciansAccountsModal from './TechniciansAccountsModal';
 import PieceSearchAutocomplete from './PieceSearchAutocomplete';
 import RepairExitModal from './RepairExitModal';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { api } from '../../services/api';
 import { printHtmlContent, getPrinterSettings, formatCurrencyDz } from '../../utils/printerHelper';
 import { 
@@ -501,6 +502,7 @@ export default function DinateckRepairView({
     }
     return true;
   });
+  const repPagination = usePagination(filteredReparations, 50);
 
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 bg-slate-50 select-none overflow-hidden">
@@ -663,8 +665,8 @@ export default function DinateckRepairView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredReparations.length > 0 ? (
-                    filteredReparations.map((rep) => {
+                  {repPagination.paginatedItems.length > 0 ? (
+                    repPagination.paginatedItems.map((rep) => {
                       const totalTTC = Number(rep.totalTTC || rep.estimationDevis || 0);
                       return (
                         <tr 
@@ -749,6 +751,7 @@ export default function DinateckRepairView({
                 </tbody>
               </table>
             </div>
+            <PaginationBar {...repPagination} onPageChange={repPagination.setPage} />
           </div>
         </div>
       )}
