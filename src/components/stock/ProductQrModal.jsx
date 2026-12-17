@@ -204,8 +204,8 @@ export default function ProductQrModal({ isOpen, onClose, product }) {
         printerName: printerSettings.labelPrinter,
         pageSize: { width: customWidth * 1000, height: customHeight * 1000 },
         landscape: false, // Toujours portrait pour alimentation normale du rouleau d'étiquettes
-        silent: printerSettings.silentPrint,
-        pageRanges: [{ from: 0, to: totalLabels - 1 }]
+        silent: printerSettings.silentPrint !== undefined ? printerSettings.silentPrint : true,
+        copies: 1 // Les copies sont déjà générées dans les pages HTML
       });
 
       if (res.success) {
@@ -550,7 +550,18 @@ export default function ProductQrModal({ isOpen, onClose, product }) {
                 min="1"
                 max="500"
                 value={copies}
-                onChange={(e) => setCopies(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === '') {
+                    setCopies('');
+                    return;
+                  }
+                  const parsed = parseInt(raw, 10);
+                  if (!Number.isNaN(parsed)) {
+                    setCopies(Math.min(500, Math.max(1, parsed)));
+                  }
+                }}
+                onBlur={() => setCopies((prev) => Math.min(500, Math.max(1, parseInt(prev, 10) || 1)))}
                 className="w-16 px-2 py-1.5 bg-white border border-slate-200 rounded-xl font-bold text-center focus:outline-blue-500"
               />
               <button
@@ -707,7 +718,7 @@ export default function ProductQrModal({ isOpen, onClose, product }) {
           </div>
 
           <span className="text-[10px] text-slate-400 mt-4 font-semibold">
-            {selectedBarcode === 'ALL' ? `${allCodes.length * copies} étiquettes (${allCodes.length} codes × ${copies})` : `${copies} étiquette${copies > 1 ? 's' : ''}`} • Format {customWidth}×{customHeight} mm calibré pour Xprinter 350B
+            {selectedBarcode === 'ALL' ? `${allCodes.length * Math.max(1, parseInt(copies, 10) || 1)} étiquettes (${allCodes.length} codes × ${Math.max(1, parseInt(copies, 10) || 1)})` : `${Math.max(1, parseInt(copies, 10) || 1)} étiquette${Math.max(1, parseInt(copies, 10) || 1) > 1 ? 's' : ''}`} • Format {customWidth}×{customHeight} mm calibré pour Xprinter 350B
           </span>
         </div>
 
@@ -734,7 +745,7 @@ export default function ProductQrModal({ isOpen, onClose, product }) {
             >
               <Printer className="w-4 h-4" />
               <span>
-                Imprimer sur Xprinter 350B ({selectedBarcode === 'ALL' ? allCodes.length * copies : copies})
+                Imprimer sur Xprinter 350B ({selectedBarcode === 'ALL' ? allCodes.length * Math.max(1, parseInt(copies, 10) || 1) : Math.max(1, parseInt(copies, 10) || 1)})
               </span>
             </button>
           </div>

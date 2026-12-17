@@ -185,8 +185,13 @@ function registerPrintHandlers(mainWindow) {
         }
       }
 
-      // Si rouleau thermique (width 80mm ou 58mm), mesurer la hauteur réelle du contenu pour ne jamais tronquer en bas
-      if (typeof effectivePageSize === 'object' && effectivePageSize && effectivePageSize.width) {
+      // Si rouleau thermique continu (ticket 80mm ou 58mm, hauteur >= 200mm), mesurer la hauteur réelle du contenu
+      // IMPORTANT: Ne jamais étirer la hauteur des étiquettes fixes (ex: 30x20mm, 45x35mm), sinon les copies fusionnent sur une seule page !
+      const isContinuousReceipt =
+        typeof pageSize === 'string' ||
+        (typeof effectivePageSize === 'object' && effectivePageSize && Number(effectivePageSize.height || 0) >= 200000 && Number(effectivePageSize.width || 0) >= 55000);
+
+      if (isContinuousReceipt && typeof effectivePageSize === 'object' && effectivePageSize && effectivePageSize.width) {
         try {
           const contentHeightPx = await printWin.webContents.executeJavaScript(`
             Math.max(
@@ -209,7 +214,7 @@ function registerPrintHandlers(mainWindow) {
       }
 
       const baseOpts = {
-        silent: true, // Impression directe et silencieuse
+        silent: options.silent !== undefined ? Boolean(options.silent) : true,
         printBackground: true,
         landscape: Boolean(landscape)
       };

@@ -17,14 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.13';
-const NAME = 'Commerce Pro v1.0.13';
-const BODY = `## Commerce Pro v1.0.13 - KPI Tableau de Bord, Packs Auto-Total & Stock Ultra-Rapide
+const TAG = 'v1.0.14';
+const NAME = 'Commerce Pro v1.0.14';
+const BODY = `## Commerce Pro v1.0.14 - Correctif Impression Étiquettes & Nombre de Copies
 
-### Améliorations & Correctifs :
-- **KPI Tableau de Bord reconstruits :** Bénéfice Ventes réalisé dès le 1er versement (\`min(marge, versement)\`), reste ajouté aux dettes, caisse globale exacte et filtres de dates unifiés.
-- **Packs (Création & Vente) :** L'ajout/suppression/modification de produits dans un Pack met automatiquement à jour le prix d'achat, le prix de vente et le total du panier.
-- **Gestion de Stock ultra-rapide :** Filtrage/recherche instantanés en mémoire (\`useMemo\`) et affichage progressif par 60 articles.
+### Corrections :
+- **Impression des étiquettes (`Xprinter 350B` / thermique) :** Les étiquettes à format fixe (ex. \`30×20 mm\`, \`45×35 mm\`) conservent désormais leurs dimensions exactes au lieu d'être étirées sur une seule page géante, et sans \`pageRanges\` bloquant.
+- **Nombre de copies :** Saisie libre du nombre de copies (ex. \`10\`, \`25\`, \`100\`) sans réinitialisation à \`1\` pendant la frappe.
 `;
 
 function request(options, data) {
