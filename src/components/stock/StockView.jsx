@@ -207,6 +207,7 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
 
     for (let i = 0; i < safeProducts.length; i++) {
       const p = safeProducts[i];
+      if (p.isPack) continue; // Les packs n'ont pas de stock propre (calculé depuis leurs composants)
       const qty = Number(p.quantite) || 0;
       const pa = Number(p.prixAchat) || 0;
       const pv = Number(p.prixVente) || 0;

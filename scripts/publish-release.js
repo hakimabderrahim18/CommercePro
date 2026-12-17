@@ -17,13 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.14';
-const NAME = 'Commerce Pro v1.0.14';
-const BODY = `## Commerce Pro v1.0.14 - Correctif Impression Étiquettes & Nombre de Copies
+const TAG = 'v1.0.15';
+const NAME = 'Commerce Pro v1.0.15';
+const BODY = `## Commerce Pro v1.0.15 - Packs Dynamiques (Stock Composants & Prix Réductibles)
 
-### Corrections :
-- **Impression des étiquettes (`Xprinter 350B` / thermique) :** Les étiquettes à format fixe (ex. \`30×20 mm\`, \`45×35 mm\`) conservent désormais leurs dimensions exactes au lieu d'être étirées sur une seule page géante, et sans \`pageRanges\` bloquant.
-- **Nombre de copies :** Saisie libre du nombre de copies (ex. \`10\`, \`25\`, \`100\`) sans réinitialisation à \`1\` pendant la frappe.
+### Nouveautés :
+- **Disponibilité dynamique des Packs :** Les Packs n'ont plus de quantité manuelle ; leur disponibilité est calculée en temps réel selon le stock des composants (si un composant manque, le Pack est indisponible).
+- **Prix des produits modifiables dans le Pack :** Possibilité de réduire le prix unitaire de chaque produit directement dans le Pack (à la création et en caisse), avec recalcul automatique du total.
 `;
 
 function request(options, data) {

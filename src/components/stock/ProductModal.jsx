@@ -868,6 +868,7 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
                                 min="0.01"
                                 step="any"
                                 value={comp.quantite ?? 1}
+                                title="Quantité dans le Pack"
                                 onChange={(e) => {
                                   const val = e.target.value === '' ? '' : Math.max(0.01, parseFloat(e.target.value) || 1);
                                   setFormData(prev => {
@@ -880,9 +881,30 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
                                     };
                                   });
                                 }}
-                                className="w-14 px-1.5 py-1 text-center font-black bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                                className="w-12 px-1 py-1 text-center font-black bg-slate-50 border border-slate-200 rounded-lg text-xs"
                               />
                               <span className="text-[10px] text-slate-500">{comp.unite || 'pcs'}</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={comp.prixVente ?? 0}
+                                title="Prix unitaire dans le Pack (modifiable / réduit)"
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? '' : Math.max(0, parseFloat(e.target.value) || 0);
+                                  setFormData(prev => {
+                                    const nextPackItems = prev.packItems.map((it, i) => i === idx ? { ...it, prixVente: val } : it);
+                                    return {
+                                      ...prev,
+                                      packItems: nextPackItems,
+                                      prixAchat: Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixAchat || 0) * (Number(c.quantite) || 0), 0) * 100) / 100,
+                                      prixVente: Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixVente || 0) * (Number(c.quantite) || 0), 0) * 100) / 100
+                                    };
+                                  });
+                                }}
+                                className="w-16 px-1.5 py-1 text-right font-black bg-indigo-50 border border-indigo-200 rounded-lg text-xs text-indigo-800"
+                              />
+                              <span className="text-[10px] text-indigo-600 font-bold">DA</span>
                               <button
                                 type="button"
                                 onClick={() => setFormData(prev => {
@@ -922,19 +944,28 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
 
             {/* Quantité, Unité & Seuil alerte */}
             <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">{t('prodModal_initQty')}</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={formData.quantite ?? ''}
-                  onChange={(e) => handleNumericInput('quantite', e.target.value)}
-                  onFocus={(e) => e.target.select()}
-                  placeholder="0"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500"
-                />
-              </div>
+              {formData.isPack ? (
+                <div className="col-span-1 flex flex-col justify-end">
+                  <label className="block text-xs font-bold text-indigo-700 mb-1">Disponibilité Pack</label>
+                  <div className="px-2.5 py-2 bg-indigo-50 border border-indigo-200 rounded-xl text-[10px] font-bold text-indigo-800 leading-tight">
+                    Calculée selon les composants
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t('prodModal_initQty')}</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={formData.quantite ?? ''}
+                    onChange={(e) => handleNumericInput('quantite', e.target.value)}
+                    onFocus={(e) => e.target.select()}
+                    placeholder="0"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">{t('prodModal_unit')}</label>

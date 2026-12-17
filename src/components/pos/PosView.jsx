@@ -655,6 +655,12 @@ export default function PosView({
     const unitPrice = isSerie ? Number(product.prixSerie) : getProductPrice(product, currentTarif);
     const costPrice = Number(product.prixAchat) || 0;
 
+    if (product.isPack && Number(product.quantite || 0) <= 0) {
+      showNotification(`Pack "${product.nom}" indisponible : un ou plusieurs composants sont en rupture de stock.`, 'error');
+      if (soundEnabled) playBeep('error');
+      return;
+    }
+
     if (costPrice > 0 && unitPrice < costPrice) {
       showNotification(t('pos_lossSaleAlert') || `Attention: Prix de vente inférieur au prix d'achat (${costPrice} ${t('currency')}) !`, 'error');
     }
@@ -3319,13 +3325,27 @@ export default function PosView({
                         min="0.01"
                         step="any"
                         value={comp.quantite ?? 1}
+                        title="Quantité dans le Pack"
                         onChange={(e) => {
                           const val = e.target.value === '' ? '' : Math.max(0.01, parseFloat(e.target.value) || 1);
                           updatePackComps(comps.map((c, i) => i === idx ? { ...c, quantite: val } : c));
                         }}
-                        className="w-16 px-2 py-1 text-center font-black bg-white border border-slate-200 rounded-lg text-xs"
+                        className="w-14 px-1.5 py-1 text-center font-black bg-white border border-slate-200 rounded-lg text-xs"
                       />
                       <span className="text-[10px] text-slate-500">{comp.unite || 'pcs'}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={comp.prixVente ?? 0}
+                        title="Prix unitaire dans le Pack (modifiable / réduit)"
+                        onChange={(e) => {
+                          const val = e.target.value === '' ? '' : Math.max(0, parseFloat(e.target.value) || 0);
+                          updatePackComps(comps.map((c, i) => i === idx ? { ...c, prixVente: val } : c));
+                        }}
+                        className="w-16 px-1.5 py-1 text-right font-black bg-indigo-50 border border-indigo-200 rounded-lg text-xs text-indigo-800"
+                      />
+                      <span className="text-[10px] text-indigo-600 font-bold">DA</span>
                       <button
                         type="button"
                         onClick={() => updatePackComps(comps.filter((_, i) => i !== idx))}

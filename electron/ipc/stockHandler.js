@@ -65,6 +65,21 @@ function normalizeProduct(p) {
   };
 }
 
+function computePackAvailability(packItems, stockByIdMap) {
+  if (!Array.isArray(packItems) || packItems.length === 0) return 0;
+  let minPacks = Infinity;
+  for (const comp of packItems) {
+    const compId = Number(comp.productId || comp.id);
+    const reqQty = Number(comp.quantite || 0);
+    if (!compId || reqQty <= 0) return 0;
+    const compStock = stockByIdMap.get(compId);
+    if (compStock === undefined || compStock < reqQty) return 0;
+    const possible = Math.floor(compStock / reqQty);
+    if (possible < minPacks) minPacks = possible;
+  }
+  return minPacks === Infinity ? 0 : minPacks;
+}
+
 function registerStockHandlers(mainWindow) {
   const db = getDB();
 
@@ -87,7 +102,17 @@ function registerStockHandlers(mainWindow) {
 
       query += ' ORDER BY id DESC';
 
-      let rows = db.prepare(query).all(...params).map(normalizeProduct);
+      const stockByIdMap = new Map();
+      db.prepare('SELECT id, quantite FROM products').all().forEach(r => {
+        stockByIdMap.set(Number(r.id), Number(r.quantite || 0));
+      });
+
+      let rows = db.prepare(query).all(...params).map(normalizeProduct).map(p => {
+        if (p && p.isPack) {
+          return { ...p, quantite: computePackAvailability(p.packItems, stockByIdMap) };
+        }
+        return p;
+      });
 
       if (filters.lowStockOnly) {
         rows = rows.filter((p) => p.quantite <= (p.seuilAlerte || 5));
