@@ -3203,8 +3203,40 @@ export default function PosView({
         if (!packItem) return null;
         const comps = Array.isArray(packItem.packItems) ? packItem.packItems : [];
 
+        const calcCompsSaleSum = (list) =>
+          (Array.isArray(list) ? list : []).reduce(
+            (s, c) => s + Number(c.prixVente || 0) * (Number(c.quantite) || 0),
+            0
+          );
+
+        const calcCompsCostSum = (list) =>
+          (Array.isArray(list) ? list : []).reduce(
+            (s, c) => s + Number(c.prixAchat || 0) * (Number(c.quantite) || 0),
+            0
+          );
+
         const updatePackComps = (newComps) => {
-          setCart(prev => prev.map(i => i.productId === editingPackProductId ? { ...i, packItems: newComps } : i));
+          setCart(prev => {
+            const nextCart = prev.map(i => {
+              if (i.productId !== editingPackProductId) return i;
+              const oldSum = calcCompsSaleSum(i.packItems);
+              const newSum = calcCompsSaleSum(newComps);
+              const delta = newSum - oldSum;
+              const newPrixUnitaire = Math.max(0, Math.round((Number(i.prixUnitaire || 0) + delta) * 100) / 100);
+              const newPrixAchat = Math.max(0, Math.round(calcCompsCostSum(newComps) * 100) / 100);
+              const qty = Number(i.quantite || 1);
+              const newTotalLigne = Math.round(newPrixUnitaire * qty * 100) / 100;
+              return {
+                ...i,
+                packItems: newComps,
+                prixUnitaire: newPrixUnitaire,
+                prixAchat: newPrixAchat,
+                totalLigne: newTotalLigne
+              };
+            });
+            cartRef.current = nextCart;
+            return nextCart;
+          });
         };
 
         return (
@@ -3263,7 +3295,7 @@ export default function PosView({
                             className="p-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between text-xs"
                           >
                             <span className="font-bold text-slate-800">{p.nom}</span>
-                            <span className="text-[10px] font-bold text-indigo-600">+ Ajouter</span>
+                            <span className="text-[10px] font-bold text-indigo-600">{Number(p.prixVente || 0).toLocaleString('fr-DZ')} DA • + Ajouter</span>
                           </div>
                         );
                       })}
@@ -3277,7 +3309,9 @@ export default function PosView({
                   <div key={comp.productId || idx} className="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
                     <div className="min-w-0 flex-1">
                       <span className="font-bold text-slate-800 block truncate">{comp.nom}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">{comp.reference}</span>
+                      <span className="text-[10px] text-slate-400 font-mono">
+                        {comp.reference} • {Number(comp.prixVente || 0).toLocaleString('fr-DZ')} DA/u
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <input
@@ -3306,7 +3340,15 @@ export default function PosView({
                 )}
               </div>
 
-              <div className="flex justify-end pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                <div className="text-xs font-black text-indigo-700">
+                  Prix du Pack : {Number(packItem.prixUnitaire || 0).toLocaleString('fr-DZ')} DA
+                  {Number(packItem.quantite || 1) > 1 && (
+                    <span className="text-slate-500 font-bold ml-2">
+                      (Total x{packItem.quantite} : {Number(packItem.totalLigne || 0).toLocaleString('fr-DZ')} DA)
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => setEditingPackProductId(null)}

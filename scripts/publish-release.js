@@ -17,13 +17,14 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.12';
-const NAME = 'Commerce Pro v1.0.12';
-const BODY = `## Commerce Pro v1.0.12 - Mise à jour 1-Clic Sans Décompression & Versements Comptes Séparés
+const TAG = 'v1.0.13';
+const NAME = 'Commerce Pro v1.0.13';
+const BODY = `## Commerce Pro v1.0.13 - KPI Tableau de Bord, Packs Auto-Total & Stock Ultra-Rapide
 
-### Nouveautés :
-- **Installateur 1-Clic automatique (\`.exe\`) :** Zéro décompression, zéro configuration. Cliquez sur Mettre à jour et le logiciel s'installe et redémarre tout seul.
-- **Versements Comptes séparés du Bénéfice :** Les règlements de dettes clients s'affichent dans leur propre carte sur le Tableau de Bord et ne s'ajoutent plus au Bénéfice Ventes ni au Bénéfice Net.
+### Améliorations & Correctifs :
+- **KPI Tableau de Bord reconstruits :** Bénéfice Ventes réalisé dès le 1er versement (\`min(marge, versement)\`), reste ajouté aux dettes, caisse globale exacte et filtres de dates unifiés.
+- **Packs (Création & Vente) :** L'ajout/suppression/modification de produits dans un Pack met automatiquement à jour le prix d'achat, le prix de vente et le total du panier.
+- **Gestion de Stock ultra-rapide :** Filtrage/recherche instantanés en mémoire (\`useMemo\`) et affichage progressif par 60 articles.
 `;
 
 function request(options, data) {

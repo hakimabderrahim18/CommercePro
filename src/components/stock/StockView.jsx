@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Package, 
   Plus, 
@@ -87,12 +87,12 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
 
   const [notification, setNotification] = useState(null);
 
+  const [visibleCount, setVisibleCount] = useState(60);
+
   const fetchProducts = async () => {
     try {
       setLoading(true);
       const res = await api.stock.getAll({
-        search,
-        categorie: selectedCategory,
         lowStockOnly
       });
       if (res && res.success) {
@@ -124,7 +124,11 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
 
   useEffect(() => {
     fetchProducts();
-  }, [search, selectedCategory, lowStockOnly]);
+  }, [lowStockOnly]);
+
+  useEffect(() => {
+    setVisibleCount(60);
+  }, [search, selectedCategory, stockLevelFilter, maxPriceFilter, sortBy, sortOrder, lowStockOnly]);
 
   // Synchronisation temps réel : Écouter les ventes, achats et mouvements (différé si onglet masqué)
   useEffect(() => {
@@ -175,53 +179,117 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
     }
   };
 
-  // KPI calculations
-  const safeProducts = Array.isArray(products) ? products : [];
-  const totalArticles = safeProducts.length;
-  const totalStockQty = safeProducts.reduce((sum, p) => sum + (Number(p.quantite) || 0), 0);
-  const totalStockPurchaseValue = safeProducts.reduce((sum, p) => sum + ((Number(p.quantite) || 0) * (Number(p.prixAchat) || 0)), 0);
-  const totalStockSaleValue = safeProducts.reduce((sum, p) => sum + ((Number(p.quantite) || 0) * (Number(p.prixVente) || 0)), 0);
-  const totalStockValue = totalStockSaleValue;
-  const totalStockProfit = totalStockSaleValue - totalStockPurchaseValue;
-  const profitMarginPercent = totalStockPurchaseValue > 0 ? ((totalStockProfit / totalStockPurchaseValue) * 100).toFixed(1) : '0';
-  const alertCount = safeProducts.filter((p) => (Number(p.quantite) || 0) <= (Number(p.seuilAlerte) || 5)).length;
+  // KPI calculations (single pass, memoized for maximum speed)
+  const safeProducts = useMemo(() => (Array.isArray(products) ? products : []), [products]);
 
-  const maxProductPrice = Math.max(0, ...safeProducts.map(p => Number(p.prixVente) || 0));
-  const sliderMax = Math.max(10000, Math.ceil(maxProductPrice / 1000) * 1000);
+  const {
+    totalArticles,
+    totalStockQty,
+    totalStockPurchaseValue,
+    totalStockSaleValue,
+    totalStockValue,
+    totalStockProfit,
+    profitMarginPercent,
+    alertCount,
+    sliderMax,
+    inStockCount,
+    lowStockCount,
+    ruptureCount
+  } = useMemo(() => {
+    let qtySum = 0;
+    let purchaseSum = 0;
+    let saleSum = 0;
+    let alerts = 0;
+    let maxPrice = 0;
+    let inStock = 0;
+    let lowStock = 0;
+    let rupture = 0;
 
-  const inStockCount = safeProducts.filter((p) => (Number(p.quantite) || 0) > (Number(p.seuilAlerte) || 5)).length;
-  const lowStockCount = safeProducts.filter((p) => (Number(p.quantite) || 0) > 0 && (Number(p.quantite) || 0) <= (Number(p.seuilAlerte) || 5)).length;
-  const ruptureCount = safeProducts.filter((p) => (Number(p.quantite) || 0) <= 0).length;
+    for (let i = 0; i < safeProducts.length; i++) {
+      const p = safeProducts[i];
+      const qty = Number(p.quantite) || 0;
+      const pa = Number(p.prixAchat) || 0;
+      const pv = Number(p.prixVente) || 0;
+      const seuil = Number(p.seuilAlerte) || 5;
 
-  const filteredProducts = safeProducts.filter((p) => {
-    const qty = Number(p.quantite) || 0;
-    const seuil = Number(p.seuilAlerte) || 5;
-    const pv = Number(p.prixVente) || 0;
-
-    if (stockLevelFilter === 'EN_STOCK' && qty <= seuil) return false;
-    if (stockLevelFilter === 'STOCK_FAIBLE' && (qty <= 0 || qty > seuil)) return false;
-    if (stockLevelFilter === 'RUPTURE' && qty > 0) return false;
-    if (maxPriceFilter > 0 && pv > maxPriceFilter) return false;
-    if (selectedCategory && selectedCategory !== 'TOUS') {
-      const pCat = (p.categorie || '').trim().toLowerCase();
-      const selCat = String(selectedCategory).trim().toLowerCase();
-      if (pCat !== selCat) return false;
+      qtySum += qty;
+      purchaseSum += qty * pa;
+      saleSum += qty * pv;
+      if (pv > maxPrice) maxPrice = pv;
+      if (qty <= seuil) alerts++;
+      if (qty > seuil) inStock++;
+      else if (qty > 0) lowStock++;
+      else rupture++;
     }
 
-    return true;
-  }).sort((a, b) => {
-    let cmp = 0;
-    if (sortBy === 'reference') {
-      cmp = (a.reference || '').localeCompare(b.reference || '');
-    } else if (sortBy === 'prix') {
-      cmp = (Number(a.prixVente) || 0) - (Number(b.prixVente) || 0);
-    } else if (sortBy === 'stock') {
-      cmp = (Number(a.quantite) || 0) - (Number(b.quantite) || 0);
-    } else {
-      cmp = (a.nom || '').localeCompare(b.nom || '');
-    }
-    return sortOrder === 'asc' ? cmp : -cmp;
-  });
+    const profit = saleSum - purchaseSum;
+    const marginPct = purchaseSum > 0 ? ((profit / purchaseSum) * 100).toFixed(1) : '0';
+
+    return {
+      totalArticles: safeProducts.length,
+      totalStockQty: qtySum,
+      totalStockPurchaseValue: purchaseSum,
+      totalStockSaleValue: saleSum,
+      totalStockValue: saleSum,
+      totalStockProfit: profit,
+      profitMarginPercent: marginPct,
+      alertCount: alerts,
+      sliderMax: Math.max(10000, Math.ceil(maxPrice / 1000) * 1000),
+      inStockCount: inStock,
+      lowStockCount: lowStock,
+      ruptureCount: rupture
+    };
+  }, [safeProducts]);
+
+  const filteredProducts = useMemo(() => {
+    const q = (search || '').trim().toLowerCase();
+    const selCat = selectedCategory && selectedCategory !== 'TOUS' ? String(selectedCategory).trim().toLowerCase() : '';
+
+    const list = safeProducts.filter((p) => {
+      const qty = Number(p.quantite) || 0;
+      const seuil = Number(p.seuilAlerte) || 5;
+      const pv = Number(p.prixVente) || 0;
+
+      if (stockLevelFilter === 'EN_STOCK' && qty <= seuil) return false;
+      if (stockLevelFilter === 'STOCK_FAIBLE' && (qty <= 0 || qty > seuil)) return false;
+      if (stockLevelFilter === 'RUPTURE' && qty > 0) return false;
+      if (maxPriceFilter > 0 && pv > maxPriceFilter) return false;
+      if (selCat) {
+        const pCat = (p.categorie || '').trim().toLowerCase();
+        if (pCat !== selCat) return false;
+      }
+      if (q) {
+        const nom = (p.nom || '').toLowerCase();
+        const ref = (p.reference || '').toLowerCase();
+        const cb = (p.codeBarre || '').toLowerCase();
+        const cat = (p.categorie || '').toLowerCase();
+        const furn = (p.fournisseur || '').toLowerCase();
+        const extra = Array.isArray(p.codesBarres) ? p.codesBarres.join(' ').toLowerCase() : String(p.codesBarres || '').toLowerCase();
+        if (!nom.includes(q) && !ref.includes(q) && !cb.includes(q) && !cat.includes(q) && !furn.includes(q) && !extra.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const dir = sortOrder === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      if (sortBy === 'prix') {
+        return ((Number(a.prixVente) || 0) - (Number(b.prixVente) || 0)) * dir;
+      }
+      if (sortBy === 'stock') {
+        return ((Number(a.quantite) || 0) - (Number(b.quantite) || 0)) * dir;
+      }
+      const va = sortBy === 'reference' ? (a.reference || '') : (a.nom || '');
+      const vb = sortBy === 'reference' ? (b.reference || '') : (b.nom || '');
+      return va < vb ? -dir : va > vb ? dir : 0;
+    });
+  }, [safeProducts, search, selectedCategory, stockLevelFilter, maxPriceFilter, sortBy, sortOrder]);
+
+  const displayedProducts = useMemo(
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount]
+  );
 
   const handlePrintStock = async () => {
     try {
@@ -674,8 +742,8 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredProducts.length > 0 ? (
-                filteredProducts.map((p) => {
+              {displayedProducts.length > 0 ? (
+                displayedProducts.map((p) => {
                   const isLow = (p.quantite || 0) <= (p.seuilAlerte || 5);
                   return (
                     <tr key={p._id} className="hover:bg-slate-50/80 transition">
@@ -852,6 +920,29 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
             </tbody>
           </table>
         </div>
+        {filteredProducts.length > visibleCount && (
+          <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+            <span className="text-slate-500 font-semibold">
+              Affichage de <strong>{displayedProducts.length}</strong> sur <strong>{filteredProducts.length}</strong> articles
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount(v => v + 60)}
+                className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-black transition cursor-pointer"
+              >
+                Afficher +60 ({filteredProducts.length - displayedProducts.length} restants)
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(filteredProducts.length)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer"
+              >
+                Tout afficher
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modals */}

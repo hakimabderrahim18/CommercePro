@@ -801,8 +801,19 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
                               (p.reference && p.reference.toLowerCase().includes(q)) ||
                               (p.codeBarre && p.codeBarre.toLowerCase().includes(q));
                           })
+                          .slice(0, 40)
                           .map(p => {
                             const pId = p._id || p.id;
+                            const syncPackTotals = (prev, nextPackItems) => {
+                              const totalCost = Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixAchat || 0) * (Number(c.quantite) || 0), 0) * 100) / 100;
+                              const totalSale = Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixVente || 0) * (Number(c.quantite) || 0), 0) * 100) / 100;
+                              return {
+                                ...prev,
+                                packItems: nextPackItems,
+                                prixAchat: totalCost,
+                                prixVente: totalSale
+                              };
+                            };
                             return (
                               <div
                                 key={pId}
@@ -813,23 +824,20 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
                                     if (idx > -1) {
                                       const next = [...cur];
                                       next[idx] = { ...next[idx], quantite: Number(next[idx].quantite || 1) + 1 };
-                                      return { ...prev, packItems: next };
+                                      return syncPackTotals(prev, next);
                                     }
-                                    return {
-                                      ...prev,
-                                      packItems: [
-                                        ...cur,
-                                        {
-                                          productId: pId,
-                                          reference: p.reference,
-                                          nom: p.nom,
-                                          quantite: 1,
-                                          unite: p.unite || 'pcs',
-                                          prixAchat: Number(p.prixAchat || 0),
-                                          prixVente: Number(p.prixVente || 0)
-                                        }
-                                      ]
-                                    };
+                                    return syncPackTotals(prev, [
+                                      ...cur,
+                                      {
+                                        productId: pId,
+                                        reference: p.reference,
+                                        nom: p.nom,
+                                        quantite: 1,
+                                        unite: p.unite || 'pcs',
+                                        prixAchat: Number(p.prixAchat || 0),
+                                        prixVente: Number(p.prixVente || 0)
+                                      }
+                                    ]);
                                   });
                                   setPackSearch('');
                                 }}
@@ -862,20 +870,30 @@ export default function ProductModal({ isOpen, onClose, product, onSaved, onProd
                                 value={comp.quantite ?? 1}
                                 onChange={(e) => {
                                   const val = e.target.value === '' ? '' : Math.max(0.01, parseFloat(e.target.value) || 1);
-                                  setFormData(prev => ({
-                                    ...prev,
-                                    packItems: prev.packItems.map((it, i) => i === idx ? { ...it, quantite: val } : it)
-                                  }));
+                                  setFormData(prev => {
+                                    const nextPackItems = prev.packItems.map((it, i) => i === idx ? { ...it, quantite: val } : it);
+                                    return {
+                                      ...prev,
+                                      packItems: nextPackItems,
+                                      prixAchat: Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixAchat || 0) * (Number(c.quantite) || 0), 0) * 100) / 100,
+                                      prixVente: Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixVente || 0) * (Number(c.quantite) || 0), 0) * 100) / 100
+                                    };
+                                  });
                                 }}
                                 className="w-14 px-1.5 py-1 text-center font-black bg-slate-50 border border-slate-200 rounded-lg text-xs"
                               />
                               <span className="text-[10px] text-slate-500">{comp.unite || 'pcs'}</span>
                               <button
                                 type="button"
-                                onClick={() => setFormData(prev => ({
-                                  ...prev,
-                                  packItems: prev.packItems.filter((_, i) => i !== idx)
-                                }))}
+                                onClick={() => setFormData(prev => {
+                                  const nextPackItems = prev.packItems.filter((_, i) => i !== idx);
+                                  return {
+                                    ...prev,
+                                    packItems: nextPackItems,
+                                    prixAchat: Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixAchat || 0) * (Number(c.quantite) || 0), 0) * 100) / 100,
+                                    prixVente: Math.round(nextPackItems.reduce((s, c) => s + Number(c.prixVente || 0) * (Number(c.quantite) || 0), 0) * 100) / 100
+                                  };
+                                })}
                                 className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
