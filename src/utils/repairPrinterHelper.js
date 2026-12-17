@@ -126,15 +126,14 @@ export function generateRepairLabelHtml(rep, options = {}) {
             background: #fff;
             margin: 0 !important;
             padding: 0 !important;
-            width: ${widthMm}mm !important;
-            height: ${heightMm}mm !important;
-            overflow: hidden !important;
+            width: 100% !important;
+            height: auto !important;
           }
           .label-page {
-            width: ${widthMm}mm;
-            height: ${heightMm}mm;
-            max-width: ${widthMm}mm;
-            max-height: ${heightMm}mm;
+            width: ${Math.max(10, Number((widthMm - 0.5).toFixed(2)))}mm;
+            height: ${Math.max(10, Number((heightMm - 0.8).toFixed(2)))}mm;
+            max-width: ${Math.max(10, Number((widthMm - 0.5).toFixed(2)))}mm;
+            max-height: ${Math.max(10, Number((heightMm - 0.8).toFixed(2)))}mm;
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -147,8 +146,8 @@ export function generateRepairLabelHtml(rep, options = {}) {
             break-inside: avoid !important;
           }
           .label-page:last-child {
-            page-break-after: avoid !important;
-            break-after: avoid !important;
+            page-break-after: auto !important;
+            break-after: auto !important;
           }
           .label-header {
             display: flex;

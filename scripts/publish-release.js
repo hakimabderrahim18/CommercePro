@@ -17,13 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.15';
-const NAME = 'Commerce Pro v1.0.15';
-const BODY = `## Commerce Pro v1.0.15 - Packs Dynamiques (Stock Composants & Prix Réductibles)
+const TAG = 'v1.0.16';
+const NAME = 'Commerce Pro v1.0.16';
+const BODY = `## Commerce Pro v1.0.16 - Impression Étiquettes Sans Saut d'Étiquette
 
-### Nouveautés :
-- **Disponibilité dynamique des Packs :** Les Packs n'ont plus de quantité manuelle ; leur disponibilité est calculée en temps réel selon le stock des composants (si un composant manque, le Pack est indisponible).
-- **Prix des produits modifiables dans le Pack :** Possibilité de réduire le prix unitaire de chaque produit directement dans le Pack (à la création et en caisse), avec recalcul automatique du total.
+### Correction :
+- **Suppression du décalage 1 étiquette sur 2 (1 imprimée / 1 vide) :** Ajustement de la hauteur utile de \`.label-page\` (\`-0.8 mm\`) pour éviter le débordement sous-pixel Chromium qui créait une page blanche entre chaque étiquette sur Xprinter 350B.
 `;
 
 function request(options, data) {

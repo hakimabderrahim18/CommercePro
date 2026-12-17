@@ -488,25 +488,25 @@ export function generateLabelHtml({
             height: auto !important;
           }
           .label-page {
-            width: ${widthMm}mm;
-            height: ${heightMm}mm;
-            max-width: ${widthMm}mm;
-            max-height: ${heightMm}mm;
+            width: ${Math.max(10, Number((widthMm - 0.5).toFixed(2)))}mm;
+            height: ${Math.max(10, Number((heightMm - 0.8).toFixed(2)))}mm;
+            max-width: ${Math.max(10, Number((widthMm - 0.5).toFixed(2)))}mm;
+            max-height: ${Math.max(10, Number((heightMm - 0.8).toFixed(2)))}mm;
             box-sizing: border-box;
             overflow: hidden;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: flex-start;
-            padding: 2mm 2mm 1.5mm 2mm;
+            padding: 1.5mm 2mm 1mm 2mm;
             page-break-after: always !important;
             break-after: page !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
           }
           .label-page:last-child {
-            page-break-after: avoid !important;
-            break-after: avoid !important;
+            page-break-after: auto !important;
+            break-after: auto !important;
           }
           .label-item {
             width: 100%;
