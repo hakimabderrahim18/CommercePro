@@ -1218,6 +1218,23 @@ function initTables(database) {
   try { database.exec(`ALTER TABLE products ADD COLUMN packItems TEXT DEFAULT '[]';`); } catch (e) {}
   try { database.exec(`ALTER TABLE invoice_items ADD COLUMN packItems TEXT DEFAULT '[]';`); } catch (e) {}
 
+  // Nettoyage des écritures de caisse orphelines liées à des bons/factures déjà supprimés avant la v1.0.20
+  try {
+    database.exec(`
+      DELETE FROM cash_transactions
+      WHERE referenceDocument IS NOT NULL
+        AND TRIM(referenceDocument) != ''
+        AND (
+          referenceDocument LIKE 'BC-%'
+          OR referenceDocument LIKE 'FAC-%'
+          OR referenceDocument LIKE 'TCK-%'
+          OR referenceDocument LIKE 'BL-%'
+        )
+        AND categorie IN ('VENTE_DIRECTE', 'ACOMPTE_COMMANDE', 'REGLEMENT_CLIENT', 'RETOUR_VENTE')
+        AND referenceDocument NOT IN (SELECT numeroFacture FROM invoices WHERE numeroFacture IS NOT NULL)
+    `);
+  } catch (e) {}
+
   // Initialisation des Caisses par défaut si table vide ou caisses manquantes
   try {
     const regCount = database.prepare("SELECT COUNT(*) as count FROM cash_registers").get();

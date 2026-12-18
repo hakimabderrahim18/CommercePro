@@ -17,13 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.24';
-const NAME = 'Commerce Pro v1.0.24';
-const BODY = `## Commerce Pro v1.0.24 - Correction modification document (tiersNom) & Bouton Détails Max dans l'Historique
+const TAG = 'v1.0.25';
+const NAME = 'Commerce Pro v1.0.25';
+const BODY = `## Commerce Pro v1.0.25 - Nettoyage automatique des écritures de caisse orphelines
 
 ### Améliorations & Corrections :
-- **Correction erreur \`tiersNom is not defined\` :** Correction dans \`invoice:update\` (\`invoiceHandler.js\`) lors de l'enregistrement d'une modification de bon/facture.
-- **Bouton Détails (maximum de détails) dans l'Historique des Opérations :** Ajout d'un bouton **Détails** sur chaque ligne de \`OperationsHistoryView.jsx\` affichant toutes les métadonnées, montants, motifs complets et, pour les ventes/achats/SAV/modifications, la liste détaillée des articles, prix, vendeur, mode de règlement et notes.
+- **Nettoyage automatique au démarrage (\`sqlite.js\`) :** Suppression des anciennes écritures de caisse (\`cash_transactions\`) orphelines liées à des bons/factures (\`BC-\`, \`FAC-\`, \`TCK-\`, \`BL-\`) supprimés avant la v1.0.20, afin d'aligner **Argent en caisse** avec les bons réels.
 `;
 
 function request(options, data) {
