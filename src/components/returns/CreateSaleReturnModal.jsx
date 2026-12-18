@@ -237,6 +237,9 @@ export default function CreateSaleReturnModal({ isOpen, onClose, initialInvoice,
       });
 
       if (res.success) {
+        window.dispatchEvent(new CustomEvent('stock-updated'));
+        window.dispatchEvent(new CustomEvent('customer-updated'));
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'sale-return', data: res.data } }));
         if (onReturnProcessed) onReturnProcessed(res.data);
         onClose();
       } else {

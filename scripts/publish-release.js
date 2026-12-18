@@ -17,13 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.20';
-const NAME = 'Commerce Pro v1.0.20';
-const BODY = `## Commerce Pro v1.0.20 - Suppression d'opérations (hier & toutes dates) et actualisation Tableau de Bord
+const TAG = 'v1.0.21';
+const NAME = 'Commerce Pro v1.0.21';
+const BODY = `## Commerce Pro v1.0.21 - Ré-intégration complète du stock sur les Retours (Produits, Packs, Séries)
 
 ### Améliorations & Corrections :
-- **Suppression complète des écritures liées aux ventes :** \`invoice:delete\` supprime désormais aussi les mouvements de caisse (\`cash_transactions\`) liés et ré-incrémente les composants des Packs, garantissant que le chiffre d'affaires, l'argent en caisse et les KPI du Tableau de Bord se mettent à jour pour hier et toutes les autres dates.
-- **Actualisation temps réel depuis toutes les vues :** Déclenchement de \`app:refresh-data\` lors des suppressions depuis la fiche client, les achats et la fiche fournisseur.
+- **Ajout automatique au stock sur retour :** \`returnHandler.js\` ré-incrémente désormais le stock des produits (recherche par ID, référence ou nom), des composants de Packs (\`packItems\`) et des Séries (\`isSerie\`), avec enregistrement des mouvements \`RETOUR_VENTE\`.
+- **Actualisation temps réel :** Déclenchement de \`stock-updated\`, \`customer-updated\` et \`app:refresh-data\` après validation d'un retour.
 `;
 
 function request(options, data) {

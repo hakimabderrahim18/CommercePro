@@ -278,13 +278,25 @@ function registerReturnHandlers(mainWindow) {
         if (it.productId) {
           prod = db.prepare('SELECT * FROM products WHERE id = ?').get(parseInt(it.productId, 10));
         }
-        if (!prod && it.reference) {
+        if (!prod && it.reference && String(it.reference).trim().toUpperCase() !== 'REF') {
           prod = db.prepare('SELECT * FROM products WHERE UPPER(reference) = ?').get(String(it.reference).trim().toUpperCase());
+        }
+        if (!prod && it.nom) {
+          prod = db.prepare('SELECT * FROM products WHERE LOWER(TRIM(nom)) = ?').get(String(it.nom).trim().toLowerCase());
         }
 
         const pu = Number(it.prixUnitaire) || (prod ? prod.prixVente : 0);
         const totalLigne = Math.round((pu * qty) * 100) / 100;
         totalRembourse += totalLigne;
+
+        let parsedPackItems = [];
+        try {
+          if (Array.isArray(it.packItems) && it.packItems.length > 0) {
+            parsedPackItems = it.packItems;
+          } else if (prod && prod.isPack && prod.packItems) {
+            parsedPackItems = typeof prod.packItems === 'string' ? JSON.parse(prod.packItems) : (Array.isArray(prod.packItems) ? prod.packItems : []);
+          }
+        } catch (e) {}
 
         preparedItems.push({
           productId: prod ? prod.id : null,
@@ -294,7 +306,11 @@ function registerReturnHandlers(mainWindow) {
           quantite: qty,
           prixUnitaire: pu,
           totalLigne,
-          currentStock: prod ? prod.quantite : 0
+          currentStock: prod ? Number(prod.quantite || 0) : 0,
+          isPack: Boolean(it.isPack || (prod && prod.isPack) || parsedPackItems.length > 0),
+          packItems: parsedPackItems,
+          isSerie: Boolean(it.isSerie),
+          piecesParSerie: Number(it.piecesParSerie || (prod ? prod.piecesParSerie : 1)) || 1
         });
       }
 
@@ -343,13 +359,37 @@ function registerReturnHandlers(mainWindow) {
             item.totalLigne
           );
 
-          if (item.productId) {
-            const newStock = item.currentStock + item.quantite;
+          if (item.isPack && Array.isArray(item.packItems) && item.packItems.length > 0) {
+            for (const comp of item.packItems) {
+              const compId = parseInt(comp.productId || comp.id, 10);
+              if (!compId) continue;
+              const compProd = db.prepare('SELECT id, quantite FROM products WHERE id = ?').get(compId);
+              if (!compProd) continue;
+              const addQty = Number(comp.quantite || 1) * Number(item.quantite || 1);
+              const beforeQty = Number(compProd.quantite || 0);
+              const afterQty = beforeQty + addQty;
+              updateStockStmt.run(afterQty, compId);
+
+              movStmt.run(
+                compId,
+                addQty,
+                beforeQty,
+                afterQty,
+                numeroRetour,
+                `Avoir client ${numeroRetour} (Pack: ${item.nom}) : ${motif}`,
+                dateRetour
+              );
+            }
+          } else if (item.productId) {
+            const addQty = (item.isSerie && item.piecesParSerie > 1)
+              ? (item.quantite * item.piecesParSerie)
+              : item.quantite;
+            const newStock = item.currentStock + addQty;
             updateStockStmt.run(newStock, item.productId);
 
             movStmt.run(
               item.productId,
-              item.quantite,
+              addQty,
               item.currentStock,
               newStock,
               numeroRetour,

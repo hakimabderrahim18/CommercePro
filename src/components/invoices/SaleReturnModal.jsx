@@ -99,7 +99,11 @@ export default function SaleReturnModal({ isOpen, onClose, invoice, onReturnProc
           maxQty: maxQ,
           quantite: isSingleItem ? maxQ : 0,
           prixUnitaire: Number(item.prixUnitaire) || 0,
-          unite: item.unite || 'pcs'
+          unite: item.unite || 'pcs',
+          isPack: Boolean(item.isPack),
+          packItems: item.packItems || [],
+          isSerie: Boolean(item.isSerie),
+          piecesParSerie: Number(item.piecesParSerie || 1)
         };
       });
       setReturnItems(mapped);
@@ -163,7 +167,11 @@ export default function SaleReturnModal({ isOpen, onClose, invoice, onReturnProc
         quantite: Number(i.quantite),
         quantiteRetournee: Number(i.quantite),
         prixUnitaire: Number(i.prixUnitaire) || 0,
-        unite: i.unite || 'pcs'
+        unite: i.unite || 'pcs',
+        isPack: Boolean(i.isPack),
+        packItems: i.packItems || [],
+        isSerie: Boolean(i.isSerie),
+        piecesParSerie: Number(i.piecesParSerie || 1)
       }));
 
     if (itemsToReturn.length === 0) {
@@ -195,6 +203,9 @@ export default function SaleReturnModal({ isOpen, onClose, invoice, onReturnProc
       });
 
       if (res.success) {
+        window.dispatchEvent(new CustomEvent('stock-updated'));
+        window.dispatchEvent(new CustomEvent('customer-updated'));
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'sale-return', data: res.data } }));
         if (onReturnProcessed) {
           onReturnProcessed(res.data);
         }
