@@ -22,7 +22,7 @@ const NAME = 'Commerce Pro v1.0.19';
 const BODY = `## Commerce Pro v1.0.19 - Vente Produits/Packs & Impression Directe sans Dialogue
 
 ### Améliorations & Corrections :
-- **Vente produits en rupture vs Packs à 0 :** Les produits normaux en rupture restent vendables, le scan de packs (`stock:getByRefOrId`) calcule la disponibilité réelle depuis les composants, et les packs à 0 restent bloqués.
+- **Vente produits en rupture vs Packs à 0 :** Les produits normaux en rupture restent vendables, le scan de packs (\`stock:getByRefOrId\`) calcule la disponibilité réelle depuis les composants, et les packs à 0 restent bloqués.
 - **Impression directe sans dialogue Windows :** Impression silencieuse forcée (\`silent: true\`) sur la caisse POS, les étiquettes, les factures et les bons pour ne plus afficher le dialogue d'impression système.
 `;
 
