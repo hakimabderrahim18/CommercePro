@@ -17,13 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.23';
-const NAME = 'Commerce Pro v1.0.23';
-const BODY = `## Commerce Pro v1.0.23 - Journal & Filtres Suppressions et Modifications dans l'Historique
+const TAG = 'v1.0.24';
+const NAME = 'Commerce Pro v1.0.24';
+const BODY = `## Commerce Pro v1.0.24 - Correction modification document (tiersNom) & Bouton Détails Max dans l'Historique
 
 ### Améliorations & Corrections :
-- **Historique complet des Suppressions :** Toutes les suppressions (ventes, achats, caisse, charges, pertes, produits/packs, clients, fournisseurs, réparations, retours) sont enregistrées dans \`deletion_logs\` et filtrables via **Suppressions**.
-- **Historique complet des Modifications :** Toutes les modifications (bons de vente, bons d'achat, produits/packs, pertes, clients, fournisseurs, réparations, caisses) sont enregistrées dans \`modification_logs\` et filtrables via **Modifications**.
+- **Correction erreur \`tiersNom is not defined\` :** Correction dans \`invoice:update\` (\`invoiceHandler.js\`) lors de l'enregistrement d'une modification de bon/facture.
+- **Bouton Détails (maximum de détails) dans l'Historique des Opérations :** Ajout d'un bouton **Détails** sur chaque ligne de \`OperationsHistoryView.jsx\` affichant toutes les métadonnées, montants, motifs complets et, pour les ventes/achats/SAV/modifications, la liste détaillée des articles, prix, vendeur, mode de règlement et notes.
 `;
 
 function request(options, data) {

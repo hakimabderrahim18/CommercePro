@@ -990,17 +990,18 @@ function registerInvoiceHandlers(mainWindow) {
 
       updateTx();
       const updated = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invId);
+      const normUpdated = normalizeInvoice(updated);
       logModification(db, {
         entite: existing.typeDocument || 'VENTE',
         reference: existing.numeroFacture || `FAC-${invId}`,
-        tiers: tiersNom || 'Client Comptoir',
+        tiers: normUpdated?.client?.nom || normUpdated?.clientLibre || existing.clientLibre || 'Client Comptoir',
         montant: Number(updated?.totalTTC || 0),
         verse: Number(updated?.montantPaye || 0),
         reste: Number(updated?.montantReste || 0),
         caisse: caisse || 'Caisse 1',
         details: `Modification ${existing.typeDocument || 'VENTE'} (Ancien total: ${Number(existing.totalTTC || 0)} DA -> Nouveau: ${Number(updated?.totalTTC || 0)} DA)`
       });
-      return { success: true, data: normalizeInvoice(updated), message: 'Bon de commande modifié avec succès.' };
+      return { success: true, data: normUpdated, message: 'Bon de commande modifié avec succès.' };
     } catch (error) {
       console.error('Erreur invoice:update', error);
       return { success: false, error: error.message };

@@ -14,9 +14,12 @@ import {
   ArrowLeftRight,
   Layers,
   Trash2,
-  Pencil
+  Pencil,
+  Eye,
+  X
 } from 'lucide-react';
 import DateFilter from '../common/DateFilter';
+import Modal from '../common/Modal';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { api } from '../../services/api';
 
@@ -57,7 +60,40 @@ export default function OperationsHistoryView({ isActive = true }) {
   const [search, setSearch] = useState('');
   const [operations, setOperations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [detailOp, setDetailOp] = useState(null);
+  const [detailExtra, setDetailExtra] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const opsPagination = usePagination(operations, 50);
+
+  const handleOpenDetail = async (op) => {
+    setDetailOp(op);
+    setDetailExtra(null);
+    setDetailLoading(true);
+    try {
+      if (op.type === 'VENTE' || (op.type === 'MODIFICATION' && op.reference && /^(BC|FAC|TCK|BL)/i.test(op.reference))) {
+        const idOrRef = op.uid?.startsWith('VENTE-') ? op.uid.replace('VENTE-', '') : op.reference;
+        const res = await api.invoice.getById(idOrRef);
+        if (res && res.success && res.data) {
+          setDetailExtra({ kind: 'INVOICE', data: res.data });
+        }
+      } else if (op.type === 'ACHAT' || (op.type === 'MODIFICATION' && op.typeLabel?.includes('ACHAT'))) {
+        const res = await api.purchase.getAll({ search: op.reference, limit: 10 });
+        if (res && res.success && Array.isArray(res.data)) {
+          const match = res.data.find((p) => p.numeroFactureAchat === op.reference || `ACHAT-${p.id}` === op.uid) || res.data[0];
+          if (match) setDetailExtra({ kind: 'PURCHASE', data: match });
+        }
+      } else if (op.type === 'SAV' && op.uid?.startsWith('SAV-')) {
+        const res = await api.reparation.getById(op.uid.replace('SAV-', ''));
+        if (res && res.success && res.data) {
+          setDetailExtra({ kind: 'SAV', data: res.data });
+        }
+      }
+    } catch (e) {
+      console.warn('Erreur chargement détail opération:', e);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
 
   const fetchHistory = async (override = null) => {
     try {
@@ -219,6 +255,7 @@ export default function OperationsHistoryView({ isActive = true }) {
                 <th className="px-4 py-3 text-right">Montant / Qté</th>
                 <th className="px-4 py-3 text-right">Versé</th>
                 <th className="px-4 py-3 text-right">Reste</th>
+                <th className="px-4 py-3 text-center">Détails</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -260,12 +297,23 @@ export default function OperationsHistoryView({ isActive = true }) {
                           ? `${Number(op.reste).toLocaleString('fr-DZ')} DA`
                           : '-'}
                       </td>
+                      <td className="px-4 py-2.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDetail(op)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition cursor-pointer"
+                          title="Afficher le maximum de détails"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Détails</span>
+                        </button>
+                      </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan="8" className="py-12 text-center text-slate-400">
+                  <td colSpan="9" className="py-12 text-center text-slate-400">
                     {loading ? 'Chargement des opérations...' : 'Aucune opération trouvée pour cette période.'}
                   </td>
                 </tr>
@@ -275,6 +323,173 @@ export default function OperationsHistoryView({ isActive = true }) {
         </div>
         <PaginationBar {...opsPagination} onPageChange={opsPagination.setPage} />
       </div>
+
+      {/* Modal Détails Max de l'Opération */}
+      <Modal
+        isOpen={Boolean(detailOp)}
+        onClose={() => { setDetailOp(null); setDetailExtra(null); }}
+        title={`Détails de l'opération : ${detailOp?.reference || ''}`}
+        maxWidth="max-w-3xl"
+      >
+        {detailOp && (
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-400">Type d'opération</p>
+                <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black border ${BADGE_STYLES[detailOp.type] || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                  {detailOp.typeLabel}
+                </span>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-400">Référence</p>
+                <p className="font-mono font-black text-slate-800 mt-1">{detailOp.reference || '-'}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-400">Date & Heure</p>
+                <p className="font-semibold text-slate-700 mt-1">
+                  {detailOp.dateOperation ? new Date(detailOp.dateOperation).toLocaleString('fr-DZ') : '-'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-400">Client / Tiers / Article</p>
+                <p className="font-bold text-slate-800 mt-1">{detailOp.tiers || '-'}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-400">Caisse</p>
+                <p className="font-semibold text-slate-700 mt-1">{detailOp.caisse || '-'}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-400">Identifiant interne</p>
+                <p className="font-mono text-slate-500 mt-1">{detailOp.uid}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                <p className="text-[10px] font-bold uppercase text-blue-600">{detailOp.type === 'STOCK' ? 'Variation Quantité' : 'Montant Total'}</p>
+                <p className="text-base font-black text-blue-900 mt-0.5">
+                  {detailOp.type === 'STOCK'
+                    ? `${detailOp.montant > 0 ? '+' : ''}${detailOp.montant}`
+                    : `${Number(detailOp.montant || 0).toLocaleString('fr-DZ')} DA`}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <p className="text-[10px] font-bold uppercase text-emerald-600">Montant Versé / Payé</p>
+                <p className="text-base font-black text-emerald-900 mt-0.5">
+                  {Number(detailOp.verse || 0).toLocaleString('fr-DZ')} DA
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                <p className="text-[10px] font-bold uppercase text-rose-600">{detailOp.type === 'STOCK' ? 'Stock Après' : 'Reste / Dette'}</p>
+                <p className="text-base font-black text-rose-900 mt-0.5">
+                  {detailOp.type === 'STOCK'
+                    ? `${detailOp.reste}`
+                    : `${Number(detailOp.reste || 0).toLocaleString('fr-DZ')} DA`}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-white border border-slate-200">
+              <p className="text-[10px] font-bold uppercase text-slate-400 mb-1">Détails / Motif complet</p>
+              <p className="text-slate-700 font-medium whitespace-pre-wrap break-words">{detailOp.details || 'Aucun détail complémentaire.'}</p>
+            </div>
+
+            {detailLoading && (
+              <div className="text-center py-4 text-slate-400 font-semibold">Chargement des détails complets du document...</div>
+            )}
+
+            {detailExtra?.kind === 'INVOICE' && detailExtra.data && (
+              <div className="space-y-3 border-t border-slate-200 pt-3">
+                <div className="flex flex-wrap gap-3 text-[11px] bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                  <span><strong>Vendeur :</strong> {detailExtra.data.vendeur || 'Admin'}</span>
+                  <span><strong>Mode :</strong> {detailExtra.data.modePaiement || 'ESPECES'}</span>
+                  <span><strong>Statut :</strong> {detailExtra.data.statutPaiement || '-'}</span>
+                  {Number(detailExtra.data.remise || 0) > 0 && <span><strong>Remise :</strong> {Number(detailExtra.data.remise).toLocaleString('fr-DZ')} DA</span>}
+                  {detailExtra.data.notes && <span><strong>Notes :</strong> {detailExtra.data.notes}</span>}
+                </div>
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                      <tr>
+                        <th className="px-3 py-2">Article</th>
+                        <th className="px-3 py-2 text-center">Qté</th>
+                        <th className="px-3 py-2 text-right">P.U.</th>
+                        <th className="px-3 py-2 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(detailExtra.data.items || []).map((it, idx) => (
+                        <tr key={idx}>
+                          <td className="px-3 py-2 font-semibold text-slate-800">
+                            {it.nom} <span className="text-[10px] text-slate-400 font-mono">({it.reference})</span>
+                          </td>
+                          <td className="px-3 py-2 text-center font-bold">{it.quantite} {it.unite || 'pcs'}</td>
+                          <td className="px-3 py-2 text-right">{Number(it.prixUnitaire || 0).toLocaleString('fr-DZ')} DA</td>
+                          <td className="px-3 py-2 text-right font-black text-slate-900">{Number(it.totalLigne || 0).toLocaleString('fr-DZ')} DA</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {detailExtra?.kind === 'PURCHASE' && detailExtra.data && (
+              <div className="space-y-3 border-t border-slate-200 pt-3">
+                <div className="flex flex-wrap gap-3 text-[11px] bg-indigo-50/50 p-3 rounded-xl border border-indigo-100">
+                  <span><strong>Fournisseur :</strong> {detailExtra.data.fournisseur || '-'}</span>
+                  <span><strong>Mode :</strong> {detailExtra.data.modePaiement || 'ESPECES'}</span>
+                  <span><strong>Statut :</strong> {detailExtra.data.statutPaiement || '-'}</span>
+                  {detailExtra.data.notes && <span><strong>Notes :</strong> {detailExtra.data.notes}</span>}
+                </div>
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                      <tr>
+                        <th className="px-3 py-2">Article</th>
+                        <th className="px-3 py-2 text-center">Qté</th>
+                        <th className="px-3 py-2 text-right">P. Achat</th>
+                        <th className="px-3 py-2 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(detailExtra.data.items || []).map((it, idx) => (
+                        <tr key={idx}>
+                          <td className="px-3 py-2 font-semibold text-slate-800">
+                            {it.nom} <span className="text-[10px] text-slate-400 font-mono">({it.reference})</span>
+                          </td>
+                          <td className="px-3 py-2 text-center font-bold">{it.quantite} {it.unite || 'pcs'}</td>
+                          <td className="px-3 py-2 text-right">{Number(it.prixAchatUnitaire || 0).toLocaleString('fr-DZ')} DA</td>
+                          <td className="px-3 py-2 text-right font-black text-slate-900">{Number(it.totalLigne || 0).toLocaleString('fr-DZ')} DA</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {detailExtra?.kind === 'SAV' && detailExtra.data && (
+              <div className="space-y-2 border-t border-slate-200 pt-3 bg-cyan-50/50 p-3 rounded-xl border border-cyan-100">
+                <p><strong>Appareil :</strong> {detailExtra.data.appareil || '-'} {detailExtra.data.modele || ''}</p>
+                <p><strong>Panne déclarée :</strong> {detailExtra.data.panne || '-'}</p>
+                {detailExtra.data.constatTechnique && <p><strong>Constat technique :</strong> {detailExtra.data.constatTechnique}</p>}
+                <p><strong>Statut :</strong> {detailExtra.data.statut || '-'} • <strong>Technicien :</strong> {detailExtra.data.reparateurNom || 'Non assigné'}</p>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => { setDetailOp(null); setDetailExtra(null); }}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 cursor-pointer"
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
