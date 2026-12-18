@@ -217,6 +217,7 @@ export default function SupplierLedgerModal({ isOpen, onClose, supplier, onPayme
         if (onPaymentRecorded) onPaymentRecorded();
         window.dispatchEvent(new CustomEvent('supplier-updated'));
         window.dispatchEvent(new CustomEvent('stock-updated'));
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'purchase-deleted' } }));
       } else {
         alert(res.error || 'Erreur lors de la suppression.');
       }

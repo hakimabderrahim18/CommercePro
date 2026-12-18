@@ -148,6 +148,7 @@ export default function CustomerLedgerModal({ isOpen, onClose, customer, onPayme
         if (onPaymentRecorded) onPaymentRecorded();
         window.dispatchEvent(new CustomEvent('customer-updated'));
         window.dispatchEvent(new CustomEvent('stock-updated'));
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'invoice-deleted' } }));
       } else {
         alert(res.error || 'Erreur lors de la suppression.');
       }

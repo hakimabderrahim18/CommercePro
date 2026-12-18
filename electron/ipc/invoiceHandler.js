@@ -582,12 +582,42 @@ function registerInvoiceHandlers(mainWindow) {
       if (!invoice) return { success: false, error: 'Facture introuvable' };
 
       const deleteTx = db.transaction(() => {
-        // 1. Ré-incrémenter le stock
+        // 1. Ré-incrémenter le stock (y compris composants de Pack)
         for (const item of invoice.items) {
-          if (item.product_id) {
+          let parsedPackItems = [];
+          try {
+            parsedPackItems = typeof item.packItems === 'string' ? JSON.parse(item.packItems) : (Array.isArray(item.packItems) ? item.packItems : []);
+          } catch (e) {}
+
+          if (parsedPackItems.length > 0) {
+            for (const comp of parsedPackItems) {
+              const compId = parseInt(comp.productId || comp.id, 10);
+              if (!compId) continue;
+              const compProd = db.prepare('SELECT * FROM products WHERE id = ?').get(compId);
+              if (compProd) {
+                const restoreQty = Number(comp.quantite || 1) * Number(item.quantite || 1);
+                const newQty = Number(compProd.quantite || 0) + restoreQty;
+                db.prepare('UPDATE products SET quantite = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newQty, compProd.id);
+                db.prepare(`
+                  INSERT INTO stock_movements (product_id, type, quantite, quantiteAvant, quantiteApres, referenceDocument, motif)
+                  VALUES (?, 'RETOUR_VENTE', ?, ?, ?, ?, ?)
+                `).run(
+                  compProd.id,
+                  restoreQty,
+                  compProd.quantite,
+                  newQty,
+                  `ANNULATION-${invoice.numeroFacture}`,
+                  `Annulation de la vente ${invoice.numeroFacture} (Pack: ${item.nom})`
+                );
+              }
+            }
+          } else if (item.product_id) {
             const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(item.product_id);
             if (prod) {
-              const newQty = prod.quantite + item.quantite;
+              const restoreQty = (item.isSerie && Number(item.piecesParSerie) > 0)
+                ? (Number(item.quantite) * Number(item.piecesParSerie))
+                : Number(item.quantite);
+              const newQty = Number(prod.quantite || 0) + restoreQty;
               db.prepare('UPDATE products SET quantite = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newQty, prod.id);
 
               db.prepare(`
@@ -595,7 +625,7 @@ function registerInvoiceHandlers(mainWindow) {
                 VALUES (?, 'RETOUR_VENTE', ?, ?, ?, ?, ?)
               `).run(
                 prod.id,
-                item.quantite,
+                restoreQty,
                 prod.quantite,
                 newQty,
                 `ANNULATION-${invoice.numeroFacture}`,
@@ -625,6 +655,9 @@ function registerInvoiceHandlers(mainWindow) {
             );
           }
         }
+
+        // 3. Supprimer les écritures de caisse liées à cette facture/bon (toutes dates)
+        db.prepare('DELETE FROM cash_transactions WHERE referenceDocument = ?').run(invoice.numeroFacture);
 
         db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(invId);
         db.prepare('DELETE FROM invoices WHERE id = ?').run(invId);

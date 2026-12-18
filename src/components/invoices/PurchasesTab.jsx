@@ -64,6 +64,7 @@ export default function PurchasesTab() {
       if (res.success) {
         showToast(`Achat ${purchase.numeroFactureAchat} supprimé avec succès.`);
         fetchPurchases();
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'purchase-deleted' } }));
       } else {
         alert(res.error || 'Erreur lors de la suppression.');
       }

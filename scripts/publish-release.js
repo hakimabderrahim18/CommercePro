@@ -17,13 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.19';
-const NAME = 'Commerce Pro v1.0.19';
-const BODY = `## Commerce Pro v1.0.19 - Vente Produits/Packs & Impression Directe sans Dialogue
+const TAG = 'v1.0.20';
+const NAME = 'Commerce Pro v1.0.20';
+const BODY = `## Commerce Pro v1.0.20 - Suppression d'opérations (hier & toutes dates) et actualisation Tableau de Bord
 
 ### Améliorations & Corrections :
-- **Vente produits en rupture vs Packs à 0 :** Les produits normaux en rupture restent vendables, le scan de packs (\`stock:getByRefOrId\`) calcule la disponibilité réelle depuis les composants, et les packs à 0 restent bloqués.
-- **Impression directe sans dialogue Windows :** Impression silencieuse forcée (\`silent: true\`) sur la caisse POS, les étiquettes, les factures et les bons pour ne plus afficher le dialogue d'impression système.
+- **Suppression complète des écritures liées aux ventes :** \`invoice:delete\` supprime désormais aussi les mouvements de caisse (\`cash_transactions\`) liés et ré-incrémente les composants des Packs, garantissant que le chiffre d'affaires, l'argent en caisse et les KPI du Tableau de Bord se mettent à jour pour hier et toutes les autres dates.
+- **Actualisation temps réel depuis toutes les vues :** Déclenchement de \`app:refresh-data\` lors des suppressions depuis la fiche client, les achats et la fiche fournisseur.
 `;
 
 function request(options, data) {
