@@ -88,6 +88,7 @@ export default function ChargesView() {
       if (res.success) {
         showToast('Charge supprimée avec succès.');
         fetchCharges();
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'charge-deleted' } }));
       } else {
         showToast(res.error || 'Erreur suppression', 'error');
       }

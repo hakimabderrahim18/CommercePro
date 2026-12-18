@@ -92,6 +92,7 @@ export default function LossesView() {
       const res = await api.loss.delete(loss.id || loss._id);
       if (res.success) {
         fetchLosses();
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'loss-deleted' } }));
       } else {
         alert(res.error || 'Erreur lors de l’annulation.');
       }

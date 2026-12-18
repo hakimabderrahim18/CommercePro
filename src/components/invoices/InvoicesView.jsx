@@ -172,6 +172,8 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
       if (res.success) {
         showToast(res.message);
         fetchInvoices();
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'invoice-deleted' } }));
+        window.dispatchEvent(new CustomEvent('customer-updated'));
       } else {
         showToast(res.error, 'error');
       }

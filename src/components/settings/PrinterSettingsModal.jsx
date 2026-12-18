@@ -59,6 +59,13 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
     logout
   } = useAuth();
   const [pinDraft, setPinDraft] = useState(sectionPinCode || '1234');
+  const [posSeparatePackSearch, setPosSeparatePackSearch] = useState(() => {
+    try {
+      return localStorage.getItem('commercepost_pos_separate_pack_search') !== 'false';
+    } catch (e) {
+      return true;
+    }
+  });
   const [activeTab, setActiveTab] = useState('printers'); // 'printers' | 'repair_print' | 'activity' | 'appearance' | 'security'
   const [printers, setPrinters] = useState([]);
   const [loadingPrinters, setLoadingPrinters] = useState(false);
@@ -2056,6 +2063,42 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                     <span>Verrouiller maintenant</span>
                   </button>
                 )}
+              </div>
+            </div>
+
+            {/* Option Moteur de recherche Packs séparé au POS */}
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className={`p-2.5 rounded-xl ${posSeparatePackSearch ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-500'}`}>
+                    <ShoppingBag className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-900">
+                      Moteur de recherche séparé pour les Packs (POS)
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Affiche deux barres de recherche au POS : une pour les Produits normaux et une dédiée aux Packs (activable / désactivable à tout moment).
+                    </p>
+                  </div>
+                </div>
+
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={posSeparatePackSearch}
+                    onChange={(e) => {
+                      const val = e.target.checked;
+                      setPosSeparatePackSearch(val);
+                      localStorage.setItem('commercepost_pos_separate_pack_search', String(val));
+                      window.dispatchEvent(new CustomEvent('pos-settings-updated'));
+                      setSaveStatus(val ? '📦 Moteur de recherche Packs activé au POS.' : '🔍 Recherche unifiée Produits + Packs activée au POS.');
+                      setTimeout(() => setSaveStatus(null), 3500);
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
               </div>
             </div>
 

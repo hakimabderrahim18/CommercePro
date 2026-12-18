@@ -1,6 +1,60 @@
 const { ipcMain, BrowserWindow, dialog } = require('electron');
+const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+
+function getWindowsPrintersFallback() {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve([]);
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-Command', '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Printer | Select-Object Name, Default | ConvertTo-Json -Compress'],
+      { windowsHide: true, timeout: 4000 },
+      (err, stdout) => {
+        if (err || !stdout) return resolve([]);
+        try {
+          const parsed = JSON.parse(stdout.trim());
+          const list = Array.isArray(parsed) ? parsed : [parsed];
+          resolve(
+            list
+              .filter((p) => p && p.Name)
+              .map((p) => ({
+                name: String(p.Name).trim(),
+                displayName: String(p.Name).trim(),
+                isDefault: Boolean(p.Default)
+              }))
+          );
+        } catch (e) {
+          resolve([]);
+        }
+      }
+    );
+  });
+}
+
+async function getAllInstalledPrinters(win) {
+  let electronPrinters = [];
+  try {
+    if (win && !win.isDestroyed()) {
+      electronPrinters = await win.webContents.getPrintersAsync();
+    }
+  } catch (e) {}
+  const psPrinters = await getWindowsPrintersFallback();
+  const seen = new Set();
+  const merged = [];
+  for (const p of [...(electronPrinters || []), ...psPrinters]) {
+    const key = String(p?.name || '').trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push({
+      ...p,
+      name: String(p.name).trim(),
+      displayName: String(p.displayName || p.name).trim(),
+      isDefault: Boolean(p.isDefault)
+    });
+  }
+  return merged;
+}
 
 // Helper to detect virtual / file-prompting Windows printers
 function isVirtualPrinter(name) {
@@ -20,7 +74,7 @@ function isVirtualPrinter(name) {
 // Helper to resolve the best printer from installed Windows printers
 async function resolvePrinter(win, requestedName) {
   try {
-    const printers = await win.webContents.getPrintersAsync();
+    const printers = await getAllInstalledPrinters(win);
     if (!printers || printers.length === 0) return '';
 
     const cleanReq = (requestedName || '').trim().toLowerCase();
@@ -369,7 +423,7 @@ function registerPrintHandlers(mainWindow) {
   ipcMain.handle('print:getPrinters', async (event) => {
     try {
       const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
-      const printers = await win.webContents.getPrintersAsync();
+      const printers = await getAllInstalledPrinters(win);
       return { success: true, data: printers };
     } catch (error) {
       return { success: false, error: error.message };

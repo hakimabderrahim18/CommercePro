@@ -41,6 +41,7 @@ import CustomerModal from '../customers/CustomerModal';
 import CustomerLedgerModal from '../customers/CustomerLedgerModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { 
   getPrinterSettings, 
   generateReceiptHtml, 
@@ -106,36 +107,47 @@ const normalizeSearchText = (str) =>
     .toLowerCase()
     .trim();
 
-// Vérifie si un produit correspond à une recherche textuelle (nom, référence, code-barres, multi-codes, catégorie)
+// Vérifie si un produit correspond à une recherche textuelle (nom, référence, code-barres, multi-codes, catégorie, AZERTY, composants pack)
 const isProductMatch = (product, query) => {
   if (!product || !query) return false;
   const normQuery = normalizeSearchText(query);
   if (!normQuery) return false;
 
+  const azertyDecoded = normalizeSearchText(decodeAzertyBarcode(String(query)));
   const normNom = normalizeSearchText(product.nom);
   const normRef = normalizeSearchText(product.reference);
   const normCode = normalizeSearchText(product.codeBarre);
   const normCat = normalizeSearchText(product.categorie);
+  const normFourn = normalizeSearchText(product.fournisseur);
 
   const extraCodes = Array.isArray(product.codesBarres)
     ? product.codesBarres.map((c) => normalizeSearchText(c))
-    : [];
+    : (product.codesBarres ? String(product.codesBarres).split(/[,;\s\n]+/).map((c) => normalizeSearchText(c)).filter(Boolean) : []);
 
-  // 1. Correspondance directe simple (début ou inclusion)
-  if (
-    normNom.includes(normQuery) ||
-    normRef.includes(normQuery) ||
-    normCode.includes(normQuery) ||
-    normCat.includes(normQuery) ||
-    extraCodes.some((ec) => ec.includes(normQuery))
-  ) {
+  const packCompNames = Array.isArray(product.packItems)
+    ? product.packItems.map((c) => normalizeSearchText(c.nom)).join(' ')
+    : '';
+
+  const checkDirect = (q) =>
+    q && (
+      normNom.includes(q) ||
+      normRef.includes(q) ||
+      normCode.includes(q) ||
+      normCat.includes(q) ||
+      normFourn.includes(q) ||
+      extraCodes.some((ec) => ec.includes(q)) ||
+      (packCompNames && packCompNames.includes(q))
+    );
+
+  // 1. Correspondance directe simple (ou code-barres AZERTY décodé)
+  if (checkDirect(normQuery) || (azertyDecoded && azertyDecoded !== normQuery && checkDirect(azertyDecoded))) {
     return true;
   }
 
   // 2. Correspondance multi-mots (ex: "huile elio" trouve "Huile de table Elio 5L")
   const words = normQuery.split(/\s+/).filter(Boolean);
   if (words.length > 1) {
-    const fullText = `${normNom} ${normRef} ${normCat} ${normCode} ${extraCodes.join(' ')}`;
+    const fullText = `${normNom} ${normRef} ${normCat} ${normFourn} ${normCode} ${extraCodes.join(' ')} ${packCompNames}`;
     return words.every((w) => fullText.includes(w));
   }
 
@@ -171,6 +183,14 @@ export default function PosView({
 
   // Scanner Input State & Fast Lookup References
   const [scanInput, setScanInput] = useState('');
+  const [packSearchInput, setPackSearchInput] = useState('');
+  const [separatePackSearch, setSeparatePackSearch] = useState(() => {
+    try {
+      return localStorage.getItem('commercepost_pos_separate_pack_search') !== 'false';
+    } catch (e) {
+      return true;
+    }
+  });
   const [soundEnabled, setSoundEnabled] = useState(true);
   const scanInputRef = useRef(null);
   const productsRef = useRef(products);
@@ -502,13 +522,34 @@ export default function PosView({
     };
   }, [posId]);
 
+  useEffect(() => {
+    const handlePosSettingsUpdated = () => {
+      try {
+        setSeparatePackSearch(localStorage.getItem('commercepost_pos_separate_pack_search') !== 'false');
+      } catch (e) {}
+    };
+    window.addEventListener('pos-settings-updated', handlePosSettingsUpdated);
+    return () => window.removeEventListener('pos-settings-updated', handlePosSettingsUpdated);
+  }, []);
+
   // Suggestions de recherche instantanées dès la frappe (nom, référence, code-barres, multi-mots, sans accents)
   const searchResults = useMemo(() => {
     const q = scanInput.trim();
-    if (!q || q.startsWith('FAC:') || q.startsWith('TCK:') || q.startsWith('BC-')) return [];
+    if (!q || q.startsWith('FAC:') || q.startsWith('TCK:')) return [];
     if (/^\d{1,5}\s*[\*xX]$/.test(q)) return []; // Multiplicateur de quantité ("5*")
-    return products.filter((p) => isProductMatch(p, q));
-  }, [scanInput, products]);
+    return products
+      .filter((p) => (separatePackSearch ? !p.isPack : true) && isProductMatch(p, q))
+      .slice(0, 40);
+  }, [scanInput, products, separatePackSearch]);
+
+  const packSearchResults = useMemo(() => {
+    if (!separatePackSearch) return [];
+    const q = packSearchInput.trim();
+    if (!q) return [];
+    return products
+      .filter((p) => Boolean(p.isPack) && isProductMatch(p, q))
+      .slice(0, 40);
+  }, [packSearchInput, products, separatePackSearch]);
 
   searchResultsRef.current = searchResults;
 
@@ -537,6 +578,8 @@ export default function PosView({
       return isProductMatch(p, catalogFilterText.trim());
     });
   }, [productsWithImages, selectedCatalogCategory, catalogFilterText]);
+
+  const catalogPagination = usePagination(filteredCatalogProducts, 24);
 
   // Quantités par produit dans le panier en temps réel
   const cartItemQuantities = useMemo(() => {
@@ -1693,7 +1736,67 @@ export default function PosView({
               </div>
             </div>
 
-            <div className="relative w-56 sm:w-64">
+            <div className="flex items-center gap-2">
+              {separatePackSearch && (
+                <div className="relative w-44 sm:w-52">
+                  <div className="relative">
+                    <Package className="w-3.5 h-3.5 text-indigo-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={packSearchInput}
+                      onChange={(e) => setPackSearchInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && packSearchResults.length > 0) {
+                          e.preventDefault();
+                          addProductToCart(packSearchResults[0], scanQuantity);
+                          setScanQuantity(1);
+                          setPackSearchInput('');
+                          if (scanInputRef.current) scanInputRef.current.focus();
+                        }
+                      }}
+                      placeholder="📦 Rechercher un Pack..."
+                      className="w-full pl-8 pr-2.5 py-1.5 bg-indigo-950/60 border border-indigo-500/60 rounded-lg text-xs font-semibold text-white placeholder-indigo-300 focus:bg-slate-950 focus:border-indigo-400 focus:outline-hidden"
+                    />
+                  </div>
+                  {packSearchResults.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 mt-1.5 bg-slate-900 border border-indigo-500/70 rounded-xl shadow-2xl overflow-hidden z-30 divide-y divide-slate-800 max-h-64 overflow-y-auto min-w-[280px]">
+                      {packSearchResults.map((p) => (
+                        <div
+                          key={p._id || p.id || p.reference}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            addProductToCart(p, scanQuantity);
+                            setScanQuantity(1);
+                            setPackSearchInput('');
+                            if (scanInputRef.current) scanInputRef.current.focus();
+                          }}
+                          className="p-2 flex items-center justify-between hover:bg-indigo-950/70 transition cursor-pointer"
+                        >
+                          <div className="min-w-0 pr-2">
+                            <span className="text-xs font-bold text-white block truncate">📦 {p.nom}</span>
+                            <span className="text-[10px] text-indigo-300">
+                              {Array.isArray(p.packItems) ? p.packItems.length : 0} comp. • Dispo: {p.quantite}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs font-black text-emerald-400">
+                              {Number(getProductPrice(p)).toLocaleString('fr-DZ')} {t('currency')}
+                            </span>
+                            <button
+                              type="button"
+                              className="px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-[10px] font-bold"
+                            >
+                              + {t('add')}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="relative w-56 sm:w-64">
               <form onSubmit={handleScanSubmit} className="flex items-center gap-1.5">
                 <div className="relative flex-1">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -1702,7 +1805,7 @@ export default function PosView({
                     type="text"
                     value={scanInput}
                     onChange={handleScanInputChange}
-                    placeholder="Tapez 5* ou N° puis scannez..."
+                    placeholder={separatePackSearch ? "Produits normaux / scan..." : "Tapez 5* ou N° puis scannez..."}
                     className="w-full pl-8 pr-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-white placeholder-slate-400 focus:bg-slate-950 focus:border-blue-500 focus:outline-hidden"
                   />
                 </div>
@@ -1777,6 +1880,7 @@ export default function PosView({
                   ))}
                 </div>
               )}
+            </div>
             </div>
           </div>
         </div>
@@ -2401,8 +2505,9 @@ export default function PosView({
 
             {/* Products Visual Grid */}
             {filteredCatalogProducts.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 pb-6">
-                {filteredCatalogProducts.map((p) => {
+              <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 pb-4">
+                {catalogPagination.paginatedItems.map((p) => {
                   const pId = p._id || p.id;
                   const inCartQty = cartItemQuantities[pId] || 0;
                   const unitPrice = getProductPrice(p, selectedTarif);
@@ -2479,6 +2584,10 @@ export default function PosView({
                   );
                 })}
               </div>
+              <div className="pb-4">
+                <PaginationBar {...catalogPagination} onPageChange={catalogPagination.setPage} />
+              </div>
+              </>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center py-20 text-slate-400">
                 <ImageIcon className="w-12 h-12 opacity-30 mb-2" />

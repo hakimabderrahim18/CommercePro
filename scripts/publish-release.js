@@ -17,14 +17,16 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.17';
-const NAME = 'Commerce Pro v1.0.17';
-const BODY = `## Commerce Pro v1.0.17 - Pagination Globale, KPI Épurés & Dialogue Étiquettes
+const TAG = 'v1.0.18';
+const NAME = 'Commerce Pro v1.0.18';
+const BODY = `## Commerce Pro v1.0.18 - Double Moteur POS (Produits/Packs), Imprimante Caisse, Suppression & Impression Directe
 
-### Améliorations :
-- **Tableau de Bord épuré :** Suppression des textes gris sous les cartes KPI.
-- **Dialogue Système Étiquettes :** Utilise désormais le moteur haute précision sans saut d'étiquette et avec le nombre exact de copies.
-- **Pagination sur toutes les sections :** Clients, Fournisseurs, Factures, Mouvements, Historique, Caisse, Retours, Pertes, Charges et Réparations SAV.
+### Améliorations & Corrections :
+- **Détection complète de l'imprimante de caisse :** Fusion avec \`Get-Printer\` Windows pour lister et utiliser toutes les imprimantes installées (\`caisse\`, \`POS-80\`, \`Xprinter\`, etc.).
+- **Moteur de recherche POS Produits + Packs :** Deux barres de recherche dédiées (Produits normaux et Packs), activable/désactivable dans les Paramètres, avec support AZERTY et composants.
+- **Actualisation du Tableau de Bord sur suppression :** Suppression de factures, transactions, charges et pertes actualise immédiatement les KPI.
+- **Impression directe sans dialogue de confirmation :** Impression directe silencieuse pour les étiquettes.
+- **Pagination du Catalogue Photos POS :** Ajout de la barre de pagination sur la grille d'images des produits.
 `;
 
 function request(options, data) {

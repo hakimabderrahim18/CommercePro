@@ -251,7 +251,7 @@ export default function ProductQrModal({ isOpen, onClose, product }) {
         printerName: printerSettings.labelPrinter,
         pageSize: { width: customWidth * 1000, height: customHeight * 1000 },
         landscape: false,
-        silent: false,
+        silent: true,
         copies: 1
       });
 

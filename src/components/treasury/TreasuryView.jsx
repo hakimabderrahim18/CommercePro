@@ -143,6 +143,7 @@ export default function TreasuryView({ isActive = true }) {
       if (res.success) {
         showToast('Transaction supprimée avec succès.');
         fetchTransactions();
+        window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'treasury-deleted' } }));
       } else {
         showToast(res.error, 'error');
       }
