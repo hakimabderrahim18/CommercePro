@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 const { generateInvoiceQRCode } = require('../utils/qrGenerator');
 const { exportSalesToExcel } = require('../utils/excelService');
 const { decodeAzertyBarcode } = require('../utils/barcodeGenerator');
@@ -661,6 +662,17 @@ function registerInvoiceHandlers(mainWindow) {
 
         db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(invId);
         db.prepare('DELETE FROM invoices WHERE id = ?').run(invId);
+
+        logDeletion(db, {
+          entite: invoice.typeDocument || 'VENTE',
+          reference: invoice.numeroFacture || `FAC-${invId}`,
+          tiers: invoice.client?.nom || invoice.clientLibre || 'Client Comptoir',
+          montant: invoice.totalTTC,
+          verse: invoice.montantPaye,
+          reste: invoice.montantReste,
+          caisse: invoice.caisse || 'Caisse 1',
+          details: `Suppression ${invoice.typeDocument || 'VENTE'} (${invoice.items?.length || 0} article(s))`
+        });
       });
 
       deleteTx();
@@ -978,6 +990,16 @@ function registerInvoiceHandlers(mainWindow) {
 
       updateTx();
       const updated = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invId);
+      logModification(db, {
+        entite: existing.typeDocument || 'VENTE',
+        reference: existing.numeroFacture || `FAC-${invId}`,
+        tiers: tiersNom || 'Client Comptoir',
+        montant: Number(updated?.totalTTC || 0),
+        verse: Number(updated?.montantPaye || 0),
+        reste: Number(updated?.montantReste || 0),
+        caisse: caisse || 'Caisse 1',
+        details: `Modification ${existing.typeDocument || 'VENTE'} (Ancien total: ${Number(existing.totalTTC || 0)} DA -> Nouveau: ${Number(updated?.totalTTC || 0)} DA)`
+      });
       return { success: true, data: normalizeInvoice(updated), message: 'Bon de commande modifié avec succès.' };
     } catch (error) {
       console.error('Erreur invoice:update', error);

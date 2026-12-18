@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 const { exportTreasuryToExcel } = require('../utils/excelService');
 
 function generateTransactionNumber(type) {
@@ -326,6 +327,16 @@ function registerTreasuryHandlers(mainWindow) {
         }
 
         db.prepare('DELETE FROM cash_transactions WHERE id = ?').run(txId);
+
+        logDeletion(db, {
+          entite: tx.type === 'CHARGE' ? 'CHARGE' : 'CAISSE',
+          reference: tx.numeroTransaction || `TX-${txId}`,
+          tiers: tx.tiers || tx.categorie || 'Caisse',
+          montant: tx.montant,
+          verse: tx.montant,
+          caisse: tx.caisse || 'Caisse 1',
+          details: `Suppression ${tx.type} • ${tx.categorie || ''}${tx.motif ? ' • ' + tx.motif : ''}`
+        });
       });
 
       deleteTx();
@@ -455,6 +466,14 @@ function registerTreasuryHandlers(mainWindow) {
       } catch (e) {}
 
       const updated = db.prepare('SELECT * FROM cash_registers WHERE id = ?').get(id);
+      logModification(db, {
+        entite: 'CAISSE',
+        reference: cleanCode || `CAISSE-${id}`,
+        tiers: cleanNom,
+        montant: sInit,
+        caisse: cleanNom,
+        details: `Modification caisse ${cleanNom} (Solde initial: ${sInit} DA)`
+      });
       return { success: true, data: updated };
     } catch (error) {
       return { success: false, error: error.message };

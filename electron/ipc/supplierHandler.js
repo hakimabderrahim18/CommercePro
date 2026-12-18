@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 const { exportSupplierStatementToExcel } = require('../utils/excelService');
 
 function generateTxNumber(prefix = 'DEC') {
@@ -194,6 +195,14 @@ function registerSupplierHandlers(mainWindow) {
       );
 
       const updated = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(supplierId);
+      logModification(db, {
+        entite: 'FOURNISSEUR',
+        reference: `FRN-${supplierId}`,
+        tiers: updated.nom || 'Fournisseur',
+        montant: Number(updated.soldeDette || 0),
+        reste: Number(updated.soldeDette || 0),
+        details: `Modification fiche fournisseur${updated.telephone ? ' • ' + updated.telephone : ''}`
+      });
       return { success: true, data: normalizeSupplier(updated) };
     } catch (error) {
       return { success: false, error: error.message };
@@ -214,6 +223,14 @@ function registerSupplierHandlers(mainWindow) {
       db.transaction(() => {
         db.prepare('DELETE FROM supplier_movements WHERE supplier_id = ?').run(supplierId);
         db.prepare('DELETE FROM suppliers WHERE id = ?').run(supplierId);
+        logDeletion(db, {
+          entite: 'FOURNISSEUR',
+          reference: `FRN-${supplierId}`,
+          tiers: supplier.nom || 'Fournisseur',
+          montant: Number(supplier.soldeDette || 0),
+          reste: Number(supplier.soldeDette || 0),
+          details: `Suppression fournisseur${supplier.telephone ? ' • ' + supplier.telephone : ''}`
+        });
       })();
 
       return { success: true, message: 'Fournisseur supprimé avec succès.' };
@@ -347,6 +364,14 @@ function registerSupplierHandlers(mainWindow) {
         }
 
         db.prepare('DELETE FROM supplier_movements WHERE id = ?').run(mId);
+        logDeletion(db, {
+          entite: 'VERSEMENT_FOURNISSEUR',
+          reference: movement.referenceFacture || `MVT-FRN-${mId}`,
+          tiers: supplier.nom || 'Fournisseur',
+          montant,
+          verse: montant,
+          details: `Suppression mouvement fournisseur (${movement.type})${movement.motif ? ' • ' + movement.motif : ''}`
+        });
       })();
 
       const updated = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(supplierId);
@@ -400,6 +425,14 @@ function registerSupplierHandlers(mainWindow) {
             WHERE referenceDocument = ? OR numeroTransaction = ?
           `).run(newMontant, movement.referenceFacture, movement.referenceFacture);
         }
+        logModification(db, {
+          entite: 'VERSEMENT_FOURNISSEUR',
+          reference: movement.referenceFacture || `MVT-FRN-${mId}`,
+          tiers: supplier.nom || 'Fournisseur',
+          montant: newMontant,
+          verse: newMontant,
+          details: `Modification mouvement fournisseur (${oldMontant} -> ${newMontant} DA)`
+        });
       })();
 
       const updated = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(supplierId);

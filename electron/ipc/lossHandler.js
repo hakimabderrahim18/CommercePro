@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB, persistToDisk } = require('../database/sqlite');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 const { exportLossesToExcel } = require('../utils/excelService');
 const { format, startOfWeek, startOfMonth, startOfYear } = require('date-fns');
 
@@ -224,6 +225,13 @@ function registerLossHandlers(mainWindow) {
       }
 
       db.prepare('DELETE FROM product_losses WHERE id = ?').run(lossId);
+      logDeletion(db, {
+        entite: 'PERTE',
+        reference: loss.numeroDeclaration || `PERTE-${lossId}`,
+        tiers: loss.nomProduit || (product ? product.nom : 'Produit'),
+        montant: loss.valeurPerte || (Number(loss.quantite || 0) * Number(loss.prixAchatUnitaire || 0)),
+        details: `Suppression perte (${loss.quantite} u. • ${loss.motif || ''})`
+      });
       persistToDisk();
 
       return { success: true, message: 'Déclaration annulée et stock ré-incrémenté.' };
@@ -326,6 +334,13 @@ function registerLossHandlers(mainWindow) {
         data.declarePar !== undefined ? data.declarePar : existing.declarePar,
         lossId
       );
+      logModification(db, {
+        entite: 'PERTE',
+        reference: existing.numeroDeclaration || `PERTE-${lossId}`,
+        tiers: existing.nomProduit || (product ? product.nom : 'Produit'),
+        montant: newValeurPerte,
+        details: `Modification perte (Qté: ${oldQty} -> ${newQty})`
+      });
 
       persistToDisk();
       const updated = db.prepare('SELECT * FROM product_losses WHERE id = ?').get(lossId);

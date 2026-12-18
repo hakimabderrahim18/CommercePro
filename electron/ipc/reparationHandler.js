@@ -1,6 +1,7 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
 const { logAudit } = require('./authHandler');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 
 function generateReparationNumber() {
   const db = getDB();
@@ -444,6 +445,17 @@ function registerReparationHandlers(mainWindow) {
         reference: current.numeroReparation,
         caisse,
         details: `Statut: ${statut}, MO: ${coutMainOeuvre} DA, Technicien: ${reparateurNom || 'Non assigné'}`
+      });
+
+      logModification(db, {
+        entite: 'SAV',
+        reference: current.numeroReparation || `REP-${id}`,
+        tiers: current.clientNom || 'Client SAV',
+        montant: totalTTC,
+        verse: montantPaye,
+        reste: montantReste,
+        caisse: caisse || '',
+        details: `Modification réparation (Statut: ${statut}, Total: ${totalTTC} DA)`
       });
 
       const updated = db.prepare('SELECT * FROM reparations WHERE id = ?').get(id);
@@ -902,6 +914,16 @@ function registerReparationHandlers(mainWindow) {
           module: 'REPARATION',
           reference: rep.numeroReparation,
           details: `Suppression de la fiche ${rep.numeroReparation} (${rep.clientNom})`
+        });
+
+        logDeletion(db, {
+          entite: 'SAV',
+          reference: rep.numeroReparation || `REP-${id}`,
+          tiers: rep.clientNom || 'Client SAV',
+          montant: Number(rep.prixTotal || rep.prixEstime || 0),
+          verse: Number(rep.montantPaye || 0),
+          caisse: rep.caisse || '',
+          details: `Suppression réparation (${rep.appareil || ''} • ${rep.panne || ''})`
         });
       });
 

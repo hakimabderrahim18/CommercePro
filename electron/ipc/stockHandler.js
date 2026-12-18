@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 const { generateProductBarcode, decodeAzertyBarcode } = require('../utils/barcodeGenerator');
 const { exportStockToExcel, importStockFromExcel, exportStockMovementsToExcel } = require('../utils/excelService');
 
@@ -333,6 +334,13 @@ function registerStockHandlers(mainWindow) {
       );
 
       const updated = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+      logModification(db, {
+        entite: nextIsPack ? 'PACK' : 'PRODUIT',
+        reference: updated.reference || updated.codeBarre || `PROD-${productId}`,
+        tiers: updated.nom || 'Produit',
+        montant: Number(updated.prixVente || 0),
+        details: `Modification ${nextIsPack ? 'pack' : 'produit'} (PV: ${updated.prixVente} DA, Stock: ${updated.quantite} ${updated.unite || 'pcs'})`
+      });
       return { success: true, data: normalizeProduct(updated) };
     } catch (error) {
       return { success: false, error: error.message };
@@ -343,7 +351,17 @@ function registerStockHandlers(mainWindow) {
   ipcMain.handle('stock:delete', async (event, id) => {
     try {
       const productId = parseInt(id, 10);
+      const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
       db.prepare('DELETE FROM products WHERE id = ?').run(productId);
+      if (prod) {
+        logDeletion(db, {
+          entite: prod.isPack ? 'PACK' : 'PRODUIT',
+          reference: prod.reference || prod.codeBarre || `PROD-${productId}`,
+          tiers: prod.nom || 'Produit',
+          montant: Number(prod.prixVente || 0) * Number(prod.quantite || 0),
+          details: `Suppression ${prod.isPack ? 'pack' : 'produit'} (Stock: ${prod.quantite || 0} ${prod.unite || 'pcs'})`
+        });
+      }
       return { success: true, message: 'Produit supprimé avec succès' };
     } catch (error) {
       return { success: false, error: error.message };

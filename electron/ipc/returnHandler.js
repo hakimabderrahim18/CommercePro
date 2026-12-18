@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { logDeletion } = require('../utils/deletionLogger');
 const { exportReturnsToExcel } = require('../utils/excelService');
 
 function generateSequentialReturnNumber(prefix = 'AVR') {
@@ -742,6 +743,15 @@ function registerReturnHandlers(mainWindow) {
 
         db.prepare('DELETE FROM sale_return_items WHERE return_id = ?').run(retId);
         db.prepare('DELETE FROM sale_returns WHERE id = ?').run(retId);
+
+        logDeletion(db, {
+          entite: 'RETOUR',
+          reference: ret.numeroRetour || `AVR-${retId}`,
+          tiers: ret.clientLibre || 'Client Comptoir',
+          montant: ret.montantTotalRembourse,
+          verse: ret.montantTotalRembourse,
+          details: `Suppression avoir vente (${ret.modeRemboursement || ''})`
+        });
       });
 
       deleteTx();
@@ -798,6 +808,15 @@ function registerReturnHandlers(mainWindow) {
 
         db.prepare('DELETE FROM purchase_return_items WHERE purchase_return_id = ?').run(retId);
         db.prepare('DELETE FROM purchase_returns WHERE id = ?').run(retId);
+
+        logDeletion(db, {
+          entite: 'RETOUR_ACHAT',
+          reference: ret.numeroAvoirAchat || `AVA-${retId}`,
+          tiers: ret.fournisseur || 'Fournisseur',
+          montant: ret.montantTotal,
+          verse: ret.montantTotal,
+          details: `Suppression avoir fournisseur (${ret.modeRemboursement || ''})`
+        });
       });
 
       deleteTx();

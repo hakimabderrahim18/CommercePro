@@ -17,12 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.22';
-const NAME = 'Commerce Pro v1.0.22';
-const BODY = `## Commerce Pro v1.0.22 - Pagination des Bons de Commande & Bons d'Achat dans le Tableau de Bord
+const TAG = 'v1.0.23';
+const NAME = 'Commerce Pro v1.0.23';
+const BODY = `## Commerce Pro v1.0.23 - Journal & Filtres Suppressions et Modifications dans l'Historique
 
 ### Améliorations & Corrections :
-- **Pagination dans le Tableau de Bord :** Ajout de \`<PaginationBar />\` (15 lignes par page) sur les tableaux *Bons de Commande (Ventes)* et *Bons d'Achat (Fournisseurs)* dans \`DashboardView.jsx\`, avec chargement jusqu'à 500 éléments dans \`dashboardHandler.js\`.
+- **Historique complet des Suppressions :** Toutes les suppressions (ventes, achats, caisse, charges, pertes, produits/packs, clients, fournisseurs, réparations, retours) sont enregistrées dans \`deletion_logs\` et filtrables via **Suppressions**.
+- **Historique complet des Modifications :** Toutes les modifications (bons de vente, bons d'achat, produits/packs, pertes, clients, fournisseurs, réparations, caisses) sont enregistrées dans \`modification_logs\` et filtrables via **Modifications**.
 `;
 
 function request(options, data) {

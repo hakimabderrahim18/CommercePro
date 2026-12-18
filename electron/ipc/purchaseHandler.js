@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 const { generateProductBarcode } = require('../utils/barcodeGenerator');
 const { exportPurchasesToExcel } = require('../utils/excelService');
 
@@ -703,6 +704,16 @@ function registerPurchaseHandlers(mainWindow) {
       updateTx();
       const updated = db.prepare('SELECT * FROM purchase_invoices WHERE id = ?').get(pId);
       const updatedItems = db.prepare('SELECT * FROM purchase_items WHERE purchase_id = ?').all(pId);
+      logModification(db, {
+        entite: 'ACHAT',
+        reference: numeroFactureAchat || `ACH-${pId}`,
+        tiers: nomFournisseur || 'Fournisseur',
+        montant: Number(updated?.totalTTC || 0),
+        verse: Number(updated?.montantPaye || 0),
+        reste: Number(updated?.montantReste || 0),
+        caisse: caisse || 'Caisse 1',
+        details: `Modification achat (Ancien: ${Number(existing.totalTTC || 0)} DA -> Nouveau: ${Number(updated?.totalTTC || 0)} DA)`
+      });
       return { success: true, data: { ...updated, _id: updated.id, items: updatedItems } };
     } catch (error) {
       console.error('Erreur purchase:update', error);
@@ -770,6 +781,17 @@ function registerPurchaseHandlers(mainWindow) {
 
         db.prepare('DELETE FROM purchase_items WHERE purchase_id = ?').run(pId);
         db.prepare('DELETE FROM purchase_invoices WHERE id = ?').run(pId);
+
+        logDeletion(db, {
+          entite: 'ACHAT',
+          reference: purchase.numeroFactureAchat || `ACH-${pId}`,
+          tiers: purchase.fournisseur || 'Fournisseur',
+          montant: purchase.totalTTC,
+          verse: purchase.montantPaye,
+          reste: purchase.montantReste,
+          caisse: purchase.caisse || 'Caisse 1',
+          details: `Suppression achat (${items.length} article(s))`
+        });
       });
 
       delTx();

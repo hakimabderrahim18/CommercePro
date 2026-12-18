@@ -12,7 +12,9 @@ import {
   Wallet,
   AlertOctagon,
   ArrowLeftRight,
-  Layers
+  Layers,
+  Trash2,
+  Pencil
 } from 'lucide-react';
 import DateFilter from '../common/DateFilter';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
@@ -28,7 +30,9 @@ const TYPE_OPTIONS = [
   { id: 'SAV', label: 'Réparations SAV', icon: Wrench, color: 'cyan' },
   { id: 'CAISSE', label: 'Caisse & Charges', icon: Wallet, color: 'purple' },
   { id: 'PERTE', label: 'Pertes & Casse', icon: AlertOctagon, color: 'red' },
-  { id: 'STOCK', label: 'Mouvements Stock', icon: ArrowLeftRight, color: 'teal' }
+  { id: 'STOCK', label: 'Mouvements Stock', icon: ArrowLeftRight, color: 'teal' },
+  { id: 'MODIFICATION', label: 'Modifications', icon: Pencil, color: 'amber' },
+  { id: 'SUPPRESSION', label: 'Suppressions', icon: Trash2, color: 'rose' }
 ];
 
 const BADGE_STYLES = {
@@ -40,7 +44,9 @@ const BADGE_STYLES = {
   SAV: 'bg-cyan-100 text-cyan-700 border-cyan-200',
   CAISSE: 'bg-purple-100 text-purple-700 border-purple-200',
   PERTE: 'bg-red-100 text-red-700 border-red-200',
-  STOCK: 'bg-teal-100 text-teal-700 border-teal-200'
+  STOCK: 'bg-teal-100 text-teal-700 border-teal-200',
+  MODIFICATION: 'bg-amber-200 text-amber-900 border-amber-300',
+  SUPPRESSION: 'bg-rose-200 text-rose-900 border-rose-300'
 };
 
 export default function OperationsHistoryView({ isActive = true }) {
@@ -99,9 +105,10 @@ export default function OperationsHistoryView({ isActive = true }) {
     fetchHistory({ ...newFilters, type: selectedType, search });
   };
 
-  const totalMontant = operations.reduce((s, o) => (o.type === 'STOCK' ? s : s + Number(o.montant || 0)), 0);
-  const totalVerse = operations.reduce((s, o) => s + Number(o.verse || 0), 0);
-  const totalReste = operations.reduce((s, o) => (o.type === 'STOCK' ? s : s + Number(o.reste || 0)), 0);
+  const isAuditOp = (o) => selectedType === 'ALL' && (o.type === 'SUPPRESSION' || o.type === 'MODIFICATION');
+  const totalMontant = operations.reduce((s, o) => (o.type === 'STOCK' || isAuditOp(o) ? s : s + Number(o.montant || 0)), 0);
+  const totalVerse = operations.reduce((s, o) => (isAuditOp(o) ? s : s + Number(o.verse || 0)), 0);
+  const totalReste = operations.reduce((s, o) => (o.type === 'STOCK' || isAuditOp(o) ? s : s + Number(o.reste || 0)), 0);
 
   return (
     <div className="p-6 space-y-5">

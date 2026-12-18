@@ -1,5 +1,6 @@
 const { ipcMain } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { ensureDeletionLogsTable, ensureModificationLogsTable } = require('../utils/deletionLogger');
 
 function buildDateCondition(colExpr, period, startDate, endDate, params) {
   if (!period || period === 'all') return '1=1';
@@ -273,6 +274,60 @@ function registerHistoryHandlers() {
             caisse: '-',
             details: `Variation: ${r.quantite > 0 ? '+' : ''}${r.quantite} (${r.quantiteAvant} -> ${r.quantiteApres}) • ${r.motif || ''}`,
             dateOperation: r.dateMouvement || r.created_at
+          });
+        }
+      }
+
+      // 10. Journal des Suppressions
+      if (wants('SUPPRESSION')) {
+        ensureDeletionLogsTable(db);
+        const p = [];
+        const cond = buildDateCondition('dateSuppression', period, startDate, endDate, p);
+        const rows = db.prepare(`
+          SELECT * FROM deletion_logs
+          WHERE ${cond}
+          ORDER BY id DESC LIMIT 500
+        `).all(...p);
+        for (const r of rows) {
+          operations.push({
+            uid: `DEL-${r.id}`,
+            type: 'SUPPRESSION',
+            typeLabel: `SUPPRESSION (${r.entite || 'OP'})`,
+            reference: r.reference || `DEL-${r.id}`,
+            tiers: r.tiers || '-',
+            montant: Number(r.montant || 0),
+            verse: Number(r.verse || 0),
+            reste: Number(r.reste || 0),
+            caisse: r.caisse || '-',
+            details: r.details || 'Élément supprimé',
+            dateOperation: r.dateSuppression || r.created_at
+          });
+        }
+      }
+
+      // 11. Journal des Modifications
+      if (wants('MODIFICATION')) {
+        ensureModificationLogsTable(db);
+        const p = [];
+        const cond = buildDateCondition('dateModification', period, startDate, endDate, p);
+        const rows = db.prepare(`
+          SELECT * FROM modification_logs
+          WHERE ${cond}
+          ORDER BY id DESC LIMIT 500
+        `).all(...p);
+        for (const r of rows) {
+          operations.push({
+            uid: `MOD-${r.id}`,
+            type: 'MODIFICATION',
+            typeLabel: `MODIFICATION (${r.entite || 'OP'})`,
+            reference: r.reference || `MOD-${r.id}`,
+            tiers: r.tiers || '-',
+            montant: Number(r.montant || 0),
+            verse: Number(r.verse || 0),
+            reste: Number(r.reste || 0),
+            caisse: r.caisse || '-',
+            details: r.details || 'Élément modifié',
+            dateOperation: r.dateModification || r.created_at
           });
         }
       }

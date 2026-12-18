@@ -1,5 +1,6 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { logDeletion, logModification } = require('../utils/deletionLogger');
 const { exportCustomersToExcel, importCustomersFromExcel, exportCustomerStatementToExcel } = require('../utils/excelService');
 
 function normalizeCustomer(c) {
@@ -144,6 +145,14 @@ function registerCustomerHandlers(mainWindow) {
       );
 
       const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
+      logModification(db, {
+        entite: 'CLIENT',
+        reference: `CLT-${customerId}`,
+        tiers: updated.nom || 'Client',
+        montant: Number(updated.soldeDette || 0),
+        reste: Number(updated.soldeDette || 0),
+        details: `Modification fiche client${updated.telephone ? ' • ' + updated.telephone : ''}`
+      });
       return { success: true, data: normalizeCustomer(updated) };
     } catch (error) {
       console.error('Erreur customer:update', error);
@@ -276,8 +285,19 @@ function registerCustomerHandlers(mainWindow) {
         };
       }
 
+      const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
       db.prepare('DELETE FROM account_movements WHERE client_id = ?').run(customerId);
       db.prepare('DELETE FROM customers WHERE id = ?').run(customerId);
+      if (cust) {
+        logDeletion(db, {
+          entite: 'CLIENT',
+          reference: `CLT-${customerId}`,
+          tiers: cust.nom || 'Client',
+          montant: Number(cust.soldeDette || 0),
+          reste: Number(cust.soldeDette || 0),
+          details: `Suppression client${cust.telephone ? ' • ' + cust.telephone : ''}`
+        });
+      }
 
       return { success: true, message: 'Client supprimé avec succès' };
     } catch (error) {
@@ -454,6 +474,14 @@ function registerCustomerHandlers(mainWindow) {
       db.transaction(() => {
         db.prepare('UPDATE customers SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newDebt, customerId);
         db.prepare('DELETE FROM account_movements WHERE id = ?').run(mId);
+        logDeletion(db, {
+          entite: 'VERSEMENT_CLIENT',
+          reference: movement.referenceFacture || `MVT-${mId}`,
+          tiers: customer.nom || 'Client',
+          montant,
+          verse: montant,
+          details: `Suppression mouvement client (${movement.type})${movement.motif ? ' • ' + movement.motif : ''}`
+        });
       })();
 
       const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
@@ -498,6 +526,14 @@ function registerCustomerHandlers(mainWindow) {
           SET montant = ?, motif = ?, soldeApres = ?
           WHERE id = ?
         `).run(newMontant, newMotif, newDebt, mId);
+        logModification(db, {
+          entite: 'VERSEMENT_CLIENT',
+          reference: movement.referenceFacture || `MVT-${mId}`,
+          tiers: customer.nom || 'Client',
+          montant: newMontant,
+          verse: newMontant,
+          details: `Modification mouvement client (${oldMontant} -> ${newMontant} DA)`
+        });
       })();
 
       const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
