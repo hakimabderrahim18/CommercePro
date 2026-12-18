@@ -16,7 +16,7 @@ export default function ReturnDetailModal({ isOpen, onClose, returnData }) {
         await printHtmlContent(el.outerHTML, {
           pageSize: 'A4',
           landscape: false,
-          silent: settings.silentPrint !== false
+          silent: true
         });
       }
     } catch (e) {

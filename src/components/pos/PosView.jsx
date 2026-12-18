@@ -1419,7 +1419,7 @@ export default function PosView({
               printerName: settings.receiptPrinter,
               pageSize: { width: (settings.receiptPaperWidth === '58mm' ? 58 : 80) * 1000, height: 297000 },
               landscape: settings.receiptOrientation === 'landscape',
-              silent: settings.silentPrint !== undefined ? settings.silentPrint : true,
+              silent: true,
               margins: { marginType: 'none' }
             });
             if (printRes && printRes.success) {
@@ -1564,7 +1564,7 @@ export default function PosView({
         printerName: '',
         pageSize: 'A4',
         landscape: false,
-        silent: settings.silentPrint !== false
+        silent: true
       });
       if (res.success) {
         showNotification('Facture A4 imprimée avec succès !');

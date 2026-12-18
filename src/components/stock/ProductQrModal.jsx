@@ -204,7 +204,7 @@ export default function ProductQrModal({ isOpen, onClose, product }) {
         printerName: printerSettings.labelPrinter,
         pageSize: { width: customWidth * 1000, height: customHeight * 1000 },
         landscape: false, // Toujours portrait pour alimentation normale du rouleau d'étiquettes
-        silent: printerSettings.silentPrint !== undefined ? printerSettings.silentPrint : true,
+        silent: true,
         copies: 1 // Les copies sont déjà générées dans les pages HTML
       });
 

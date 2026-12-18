@@ -72,7 +72,7 @@ export default function PurchaseDetailModal({ isOpen, onClose, purchase, onOpenP
         printerName: settings.receiptPrinter,
         pageSize: { width: (settings.receiptPaperWidth === '58mm' ? 58 : 80) * 1000, height: 297000 },
         landscape: settings.receiptOrientation === 'landscape',
-        silent: settings.silentPrint !== undefined ? settings.silentPrint : true
+        silent: true
       });
       if (res.success) {
         setPrintNotice('✅ Bon de Commande Achat imprimé sur SPRT 80 !');

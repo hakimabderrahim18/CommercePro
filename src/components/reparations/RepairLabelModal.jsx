@@ -164,7 +164,7 @@ export default function RepairLabelModal({ isOpen, onClose, reparation }) {
         printerName: printerSettings.labelPrinter,
         pageSize: { width: Math.round(customWidth * 1000), height: Math.round(customHeight * 1000) },
         landscape: false,
-        silent: false,
+        silent: true,
         copies
       });
 

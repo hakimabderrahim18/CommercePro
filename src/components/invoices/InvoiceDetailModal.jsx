@@ -25,7 +25,7 @@ export default function InvoiceDetailModal({ isOpen, onClose, invoice, onOpenRet
         printerName: isTicketDoc ? settings.receiptPrinter : '',
         pageSize: isTicketDoc ? { width: (settings.receiptPaperWidth === '58mm' ? 58 : 80) * 1000, height: 297000 } : 'A4',
         landscape: false,
-        silent: settings.silentPrint !== false, // Impression directe sans pop-up
+        silent: true, // Impression directe sans pop-up
         margins: isTicketDoc ? { marginType: 'none' } : undefined
       });
 

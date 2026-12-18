@@ -17,16 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.18';
-const NAME = 'Commerce Pro v1.0.18';
-const BODY = `## Commerce Pro v1.0.18 - Double Moteur POS (Produits/Packs), Imprimante Caisse, Suppression & Impression Directe
+const TAG = 'v1.0.19';
+const NAME = 'Commerce Pro v1.0.19';
+const BODY = `## Commerce Pro v1.0.19 - Vente Produits/Packs & Impression Directe sans Dialogue
 
 ### Améliorations & Corrections :
-- **Détection complète de l'imprimante de caisse :** Fusion avec \`Get-Printer\` Windows pour lister et utiliser toutes les imprimantes installées (\`caisse\`, \`POS-80\`, \`Xprinter\`, etc.).
-- **Moteur de recherche POS Produits + Packs :** Deux barres de recherche dédiées (Produits normaux et Packs), activable/désactivable dans les Paramètres, avec support AZERTY et composants.
-- **Actualisation du Tableau de Bord sur suppression :** Suppression de factures, transactions, charges et pertes actualise immédiatement les KPI.
-- **Impression directe sans dialogue de confirmation :** Impression directe silencieuse pour les étiquettes.
-- **Pagination du Catalogue Photos POS :** Ajout de la barre de pagination sur la grille d'images des produits.
+- **Vente produits en rupture vs Packs à 0 :** Les produits normaux en rupture restent vendables, le scan de packs (`stock:getByRefOrId`) calcule la disponibilité réelle depuis les composants, et les packs à 0 restent bloqués.
+- **Impression directe sans dialogue Windows :** Impression silencieuse forcée (\`silent: true\`) sur la caisse POS, les étiquettes, les factures et les bons pour ne plus afficher le dialogue d'impression système.
 `;
 
 function request(options, data) {

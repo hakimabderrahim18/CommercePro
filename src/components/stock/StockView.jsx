@@ -370,7 +370,7 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
       await printHtmlContent(html, {
         pageSize: 'A4',
         landscape: true,
-        silent: false
+        silent: true
       });
     } catch (e) {
       showToast(`Erreur impression: ${e.message}`, 'error');

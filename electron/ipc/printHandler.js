@@ -156,7 +156,7 @@ function registerPrintHandlers(mainWindow) {
       const targetPrinter = await resolvePrinter(win, options.printerName);
 
       const printOptions = {
-        silent: options.silent || false,
+        silent: options.silent !== undefined ? Boolean(options.silent) : true,
         printBackground: true,
         pageSize: options.pageSize || 'A4',
         landscape: options.landscape !== undefined ? options.landscape : false

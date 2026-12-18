@@ -97,8 +97,8 @@ export default function CreateInvoiceModal({ isOpen, onClose, onInvoiceCreated }
 
   // Add to cart
   const addToCart = (product) => {
-    if (product.quantite <= 0) {
-      setError(`L'article "${product.nom}" est en rupture de stock.`);
+    if (product.isPack && Number(product.quantite || 0) <= 0) {
+      setError(`Le pack "${product.nom}" est indisponible (stock à 0).`);
       return;
     }
 
@@ -112,8 +112,8 @@ export default function CreateInvoiceModal({ isOpen, onClose, onInvoiceCreated }
     const existingIndex = cart.findIndex((item) => item.productId === product._id);
     if (existingIndex > -1) {
       const currentItem = cart[existingIndex];
-      if (currentItem.quantite + 1 > product.quantite) {
-        setError(`Quantité maximale en stock atteinte (${product.quantite} ${product.unite}).`);
+      if (product.isPack && currentItem.quantite + 1 > Number(product.quantite || 0)) {
+        setError(`Quantité maximale de packs disponible atteinte (${product.quantite}).`);
         return;
       }
       const updated = [...cart];

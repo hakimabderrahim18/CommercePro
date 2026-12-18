@@ -177,7 +177,16 @@ function registerStockHandlers(mainWindow) {
         return { success: false, error: `Produit non trouvé pour : ${cleanRef}` };
       }
 
-      return { success: true, data: normalizeProduct(row) };
+      const normalized = normalizeProduct(row);
+      if (normalized && normalized.isPack) {
+        const stockByIdMap = new Map();
+        db.prepare('SELECT id, quantite FROM products').all().forEach(r => {
+          stockByIdMap.set(Number(r.id), Number(r.quantite || 0));
+        });
+        normalized.quantite = computePackAvailability(normalized.packItems, stockByIdMap);
+      }
+
+      return { success: true, data: normalized };
     } catch (error) {
       return { success: false, error: error.message };
     }
