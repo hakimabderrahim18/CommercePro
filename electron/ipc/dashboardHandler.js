@@ -374,7 +374,7 @@ function registerDashboardHandlers(mainWindow) {
         FROM purchase_invoices p
         LEFT JOIN suppliers s ON p.supplier_id = s.id
         ORDER BY p.id DESC
-        LIMIT 15
+        LIMIT 500
       `).all().map(p => ({
         ...p,
         _id: p.id,
@@ -419,7 +419,7 @@ function registerDashboardHandlers(mainWindow) {
         },
         dailyResteBreakdown,
         chargesParCategorie,
-        recentInvoices: invoices.slice(0, 15),
+        recentInvoices: invoices.slice(0, 500),
         recentReparations: deliveredReparations.slice(0, 15),
         recentPurchases,
         lowStockProducts: lowStockProducts.slice(0, 10),

@@ -17,13 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.21';
-const NAME = 'Commerce Pro v1.0.21';
-const BODY = `## Commerce Pro v1.0.21 - Ré-intégration complète du stock sur les Retours (Produits, Packs, Séries)
+const TAG = 'v1.0.22';
+const NAME = 'Commerce Pro v1.0.22';
+const BODY = `## Commerce Pro v1.0.22 - Pagination des Bons de Commande & Bons d'Achat dans le Tableau de Bord
 
 ### Améliorations & Corrections :
-- **Ajout automatique au stock sur retour :** \`returnHandler.js\` ré-incrémente désormais le stock des produits (recherche par ID, référence ou nom), des composants de Packs (\`packItems\`) et des Séries (\`isSerie\`), avec enregistrement des mouvements \`RETOUR_VENTE\`.
-- **Actualisation temps réel :** Déclenchement de \`stock-updated\`, \`customer-updated\` et \`app:refresh-data\` après validation d'un retour.
+- **Pagination dans le Tableau de Bord :** Ajout de \`<PaginationBar />\` (15 lignes par page) sur les tableaux *Bons de Commande (Ventes)* et *Bons d'Achat (Fournisseurs)* dans \`DashboardView.jsx\`, avec chargement jusqu'à 500 éléments dans \`dashboardHandler.js\`.
 `;
 
 function request(options, data) {

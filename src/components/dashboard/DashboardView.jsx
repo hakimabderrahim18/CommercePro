@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import StatCard from '../common/StatCard';
 import DateFilter from '../common/DateFilter';
+import PaginationBar, { usePagination } from '../common/PaginationBar';
 import PurchaseDetailModal from '../purchases/PurchaseDetailModal';
 import { api } from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
@@ -137,6 +138,9 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
     const query = partyFilter.toLowerCase().trim();
     return suppName.includes(query) || pNum.includes(query);
   });
+
+  const invoicesPagination = usePagination(filteredInvoices, 15);
+  const purchasesPagination = usePagination(filteredPurchases, 15);
 
   return (
     <div className="p-6 space-y-6">
@@ -368,7 +372,7 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {filteredInvoices.map((inv) => (
+                    {invoicesPagination.paginatedItems.map((inv) => (
                       <tr 
                         key={inv._id} 
                         onClick={() => onViewInvoice && onViewInvoice(inv)}
@@ -440,7 +444,7 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {filteredPurchases.map((p) => (
+                    {purchasesPagination.paginatedItems.map((p) => (
                       <tr 
                         key={p._id} 
                         onClick={() => {
@@ -500,6 +504,16 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
               )
             )}
           </div>
+          {orderTab === 'ventes' && filteredInvoices.length > 0 && (
+            <div className="px-4 py-2 border-t border-slate-100">
+              <PaginationBar {...invoicesPagination} onPageChange={invoicesPagination.setPage} />
+            </div>
+          )}
+          {orderTab === 'achats' && filteredPurchases.length > 0 && (
+            <div className="px-4 py-2 border-t border-slate-100">
+              <PaginationBar {...purchasesPagination} onPageChange={purchasesPagination.setPage} />
+            </div>
+          )}
         </div>
 
         {/* Right 1 Col: Top Products */}
