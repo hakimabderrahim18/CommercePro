@@ -318,7 +318,7 @@ function registerDashboardHandlers(mainWindow) {
 
       // 7. Alertes Stock & Valeur totale du stock
       const allProducts = db.prepare('SELECT * FROM products').all();
-      const lowStockProducts = allProducts.filter(p => Number(p.quantite || 0) <= Number(p.seuilAlerte || 5));
+      const lowStockProducts = allProducts.filter(p => Number(p.quantite || 0) <= Number(p.seuilAlerte ?? 0));
       const totalStockValue = round2(
         allProducts.reduce((sum, p) => sum + (Math.max(0, Number(p.quantite || 0)) * Number(p.prixVente || 0)), 0)
       );

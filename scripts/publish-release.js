@@ -17,12 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.25';
-const NAME = 'Commerce Pro v1.0.25';
-const BODY = `## Commerce Pro v1.0.25 - Nettoyage automatique des écritures de caisse orphelines
+const TAG = 'v1.0.26';
+const NAME = 'Commerce Pro v1.0.26';
+const BODY = `## Commerce Pro v1.0.26 - Quantité et Seuil d'alerte initiaux à 0
 
 ### Améliorations & Corrections :
-- **Nettoyage automatique au démarrage (\`sqlite.js\`) :** Suppression des anciennes écritures de caisse (\`cash_transactions\`) orphelines liées à des bons/factures (\`BC-\`, \`FAC-\`, \`TCK-\`, \`BL-\`) supprimés avant la v1.0.20, afin d'aligner **Argent en caisse** avec les bons réels.
+- **Création de produit (\`ProductModal.jsx\`) :** Valeurs initiales par défaut fixées à \`0\` pour la quantité et \`0\` pour le seuil d'alerte (au lieu de \`10\` et \`5\`).
+- **Respect de la valeur \`0\` (\`stockHandler.js\`, \`StockView.jsx\`, \`dashboardHandler.js\`) :** Utilisation de \`?? 0\` pour que \`seuilAlerte = 0\` ne soit plus remplacé par \`5\`.
 `;
 
 function request(options, data) {

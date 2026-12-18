@@ -211,7 +211,7 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
       const qty = Number(p.quantite) || 0;
       const pa = Number(p.prixAchat) || 0;
       const pv = Number(p.prixVente) || 0;
-      const seuil = Number(p.seuilAlerte) || 5;
+      const seuil = Number(p.seuilAlerte ?? 0);
 
       qtySum += qty;
       purchaseSum += qty * pa;
@@ -248,7 +248,7 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
 
     const list = safeProducts.filter((p) => {
       const qty = Number(p.quantite) || 0;
-      const seuil = Number(p.seuilAlerte) || 5;
+      const seuil = Number(p.seuilAlerte ?? 0);
       const pv = Number(p.prixVente) || 0;
 
       if (stockLevelFilter === 'EN_STOCK' && qty <= seuil) return false;
@@ -745,7 +745,7 @@ export default function StockView({ isActive = true, onNewProductTrigger }) {
             <tbody className="divide-y divide-slate-100">
               {displayedProducts.length > 0 ? (
                 displayedProducts.map((p) => {
-                  const isLow = (p.quantite || 0) <= (p.seuilAlerte || 5);
+                  const isLow = (p.quantite || 0) <= (p.seuilAlerte ?? 0);
                   return (
                     <tr key={p._id} className="hover:bg-slate-50/80 transition">
                       <td className="px-5 py-3.5">

@@ -61,7 +61,7 @@ function normalizeProduct(p) {
     piecesParSerie: Number(p.piecesParSerie || 1),
     image: p.image || '',
     quantite: Number(p.quantite || 0),
-    seuilAlerte: Number(p.seuilAlerte || 5),
+    seuilAlerte: p.seuilAlerte !== undefined && p.seuilAlerte !== null ? Number(p.seuilAlerte) : 0,
     createdAt: p.created_at || p.createdAt || new Date().toISOString()
   };
 }
@@ -116,7 +116,7 @@ function registerStockHandlers(mainWindow) {
       });
 
       if (filters.lowStockOnly) {
-        rows = rows.filter((p) => p.quantite <= (p.seuilAlerte || 5));
+        rows = rows.filter((p) => p.quantite <= (p.seuilAlerte ?? 0));
       }
 
       const categories = db.prepare('SELECT DISTINCT categorie FROM products WHERE categorie IS NOT NULL AND TRIM(categorie) != ""').all().map(r => String(r.categorie).trim());
@@ -237,7 +237,7 @@ function registerStockHandlers(mainWindow) {
         Number(productData.piecesParSerie) || 1,
         Number(productData.quantite) || 0,
         productData.unite || 'pcs',
-        Number(productData.seuilAlerte) || 5,
+        productData.seuilAlerte !== undefined && productData.seuilAlerte !== null && productData.seuilAlerte !== '' ? Number(productData.seuilAlerte) : 0,
         productData.fournisseur || '',
         barcodeData || '',
         barcodeImage || '',
