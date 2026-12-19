@@ -1,20 +1,29 @@
 const { ipcMain } = require('electron');
 const { getDB } = require('../database/sqlite');
 const { ensureDeletionLogsTable, ensureModificationLogsTable } = require('../utils/deletionLogger');
+const { getAppDateSql, getAppMonthStartSql } = require('../utils/appClock');
 
 function buildDateCondition(colExpr, period, startDate, endDate, params) {
   if (!period || period === 'all') return '1=1';
   if (period === 'today') {
-    return `(date(${colExpr}, 'localtime') = date('now', 'localtime') OR substr(${colExpr}, 1, 10) = date('now', 'localtime'))`;
+    const d = getAppDateSql(0);
+    params.push(d, d);
+    return `(date(${colExpr}, 'localtime') = ? OR substr(${colExpr}, 1, 10) = ?)`;
   }
   if (period === 'yesterday') {
-    return `(date(${colExpr}, 'localtime') = date('now', '-1 day', 'localtime') OR substr(${colExpr}, 1, 10) = date('now', '-1 day', 'localtime'))`;
+    const d = getAppDateSql(-1);
+    params.push(d, d);
+    return `(date(${colExpr}, 'localtime') = ? OR substr(${colExpr}, 1, 10) = ?)`;
   }
   if (period === 'week') {
-    return `(date(${colExpr}, 'localtime') >= date('now', '-7 days', 'localtime') OR substr(${colExpr}, 1, 10) >= date('now', '-7 days', 'localtime'))`;
+    const d = getAppDateSql(-7);
+    params.push(d, d);
+    return `(date(${colExpr}, 'localtime') >= ? OR substr(${colExpr}, 1, 10) >= ?)`;
   }
   if (period === 'month') {
-    return `(date(${colExpr}, 'localtime') >= date('now', 'start of month', 'localtime') OR substr(${colExpr}, 1, 10) >= date('now', 'start of month', 'localtime'))`;
+    const d = getAppMonthStartSql();
+    params.push(d, d);
+    return `(date(${colExpr}, 'localtime') >= ? OR substr(${colExpr}, 1, 10) >= ?)`;
   }
   if (period === 'custom' && startDate && endDate) {
     params.push(startDate, endDate);

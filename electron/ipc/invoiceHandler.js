@@ -1,6 +1,7 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
 const { logDeletion, logModification } = require('../utils/deletionLogger');
+const { getAppNowIso, getAppDateSql, getAppMonthStartSql } = require('../utils/appClock');
 const { generateInvoiceQRCode } = require('../utils/qrGenerator');
 const { exportSalesToExcel } = require('../utils/excelService');
 const { decodeAzertyBarcode } = require('../utils/barcodeGenerator');
@@ -231,7 +232,7 @@ function registerInvoiceHandlers(mainWindow) {
       else if (typeDocument === 'BON_LIVRAISON') prefix = 'BL';
 
       const numeroFacture = generateSequentialNumber(prefix);
-      const nowIso = new Date().toISOString();
+      const nowIso = getAppNowIso();
 
       // 3. Générer le QR Code
       const { qrData, qrImage } = await generateInvoiceQRCode({
@@ -503,13 +504,17 @@ function registerInvoiceHandlers(mainWindow) {
 
       if (filters.period && filters.period !== 'all') {
         if (filters.period === 'today') {
-          query += " AND date(i.dateFacture, 'localtime') = date('now', 'localtime')";
+          query += " AND date(i.dateFacture, 'localtime') = ?";
+          params.push(getAppDateSql(0));
         } else if (filters.period === 'yesterday') {
-          query += " AND date(i.dateFacture, 'localtime') = date('now', '-1 day', 'localtime')";
+          query += " AND date(i.dateFacture, 'localtime') = ?";
+          params.push(getAppDateSql(-1));
         } else if (filters.period === 'week') {
-          query += " AND date(i.dateFacture, 'localtime') >= date('now', '-7 days', 'localtime')";
+          query += " AND date(i.dateFacture, 'localtime') >= ?";
+          params.push(getAppDateSql(-7));
         } else if (filters.period === 'month') {
-          query += " AND date(i.dateFacture, 'localtime') >= date('now', 'start of month', 'localtime')";
+          query += " AND date(i.dateFacture, 'localtime') >= ?";
+          params.push(getAppMonthStartSql());
         } else if (filters.period === 'custom' && filters.startDate && filters.endDate) {
           query += " AND date(i.dateFacture, 'localtime') BETWEEN ? AND ?";
           params.push(filters.startDate, filters.endDate);

@@ -1,5 +1,6 @@
 const { ipcMain } = require('electron');
 const { getDB } = require('../database/sqlite');
+const { getAppDateSql, getAppMonthStartSql, getAppYearStartSql } = require('../utils/appClock');
 
 function round2(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
@@ -14,22 +15,22 @@ function buildDateFilter(columnExpr, period, startDate, endDate) {
     case 'all':
       return { sql: '1=1', params: [] };
     case 'today':
-      return { sql: `${localDate} = date('now', 'localtime')`, params: [] };
+      return { sql: `${localDate} = ?`, params: [getAppDateSql(0)] };
     case 'yesterday':
-      return { sql: `${localDate} = date('now', '-1 day', 'localtime')`, params: [] };
+      return { sql: `${localDate} = ?`, params: [getAppDateSql(-1)] };
     case 'week':
-      return { sql: `${localDate} >= date('now', '-6 days', 'localtime')`, params: [] };
+      return { sql: `${localDate} >= ?`, params: [getAppDateSql(-6)] };
     case 'month':
-      return { sql: `${localDate} >= date('now', 'start of month', 'localtime')`, params: [] };
+      return { sql: `${localDate} >= ?`, params: [getAppMonthStartSql()] };
     case 'year':
-      return { sql: `${localDate} >= date('now', 'start of year', 'localtime')`, params: [] };
+      return { sql: `${localDate} >= ?`, params: [getAppYearStartSql()] };
     case 'custom':
       if (startDate && endDate) {
         return { sql: `${localDate} BETWEEN ? AND ?`, params: [startDate, endDate] };
       }
-      return { sql: `${localDate} = date('now', 'localtime')`, params: [] };
+      return { sql: `${localDate} = ?`, params: [getAppDateSql(0)] };
     default:
-      return { sql: `${localDate} = date('now', 'localtime')`, params: [] };
+      return { sql: `${localDate} = ?`, params: [getAppDateSql(0)] };
   }
 }
 

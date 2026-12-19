@@ -125,6 +125,12 @@ contextBridge.exposeInMainWorld('api', {
     getAll: (filters) => ipcRenderer.invoke('history:getAll', filters)
   },
 
+  // Horloge interne du logiciel
+  app: {
+    getTimeOffset: () => ipcRenderer.invoke('app:getTimeOffset'),
+    setTimeOffset: (offsetMs) => ipcRenderer.invoke('app:setTimeOffset', offsetMs)
+  },
+
   // Impression
   print: {
     direct: (options) => ipcRenderer.invoke('print:direct', options),

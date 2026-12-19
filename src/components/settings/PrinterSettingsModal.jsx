@@ -33,7 +33,15 @@ import {
 import { api } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
-import { getTimeFormat, setTimeFormat as saveAppTimeFormat } from '../../utils/formatters';
+import {
+  getTimeFormat,
+  setTimeFormat as saveAppTimeFormat,
+  getTimeOffsetMs,
+  getAppNow,
+  toDateTimeLocalValue,
+  setAppDateTime,
+  resetAppDateTime
+} from '../../utils/formatters';
 import { 
   getPrinterSettings, 
   savePrinterSettings, 
@@ -69,6 +77,8 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
     }
   });
   const [timeFormat, setTimeFormatState] = useState(() => getTimeFormat());
+  const [appDateTimeDraft, setAppDateTimeDraft] = useState(() => toDateTimeLocalValue(getAppNow()));
+  const [hasCustomClock, setHasCustomClock] = useState(() => getTimeOffsetMs() !== 0);
   const [activeTab, setActiveTab] = useState('printers'); // 'printers' | 'repair_print' | 'activity' | 'appearance' | 'security'
   const [printers, setPrinters] = useState([]);
   const [loadingPrinters, setLoadingPrinters] = useState(false);
@@ -2105,9 +2115,9 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
               </div>
             </div>
 
-            {/* Option Format de l'heure (24h vs 12h AM/PM) */}
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Option Format de l'heure (24h vs 12h AM/PM) & Date/Heure du logiciel */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
                     <Clock className="w-5 h-5" />
@@ -2117,12 +2127,12 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                       Format d'affichage de l'heure (AM / PM ou 24h)
                     </h4>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Choisissez entre le format 24h (ex: 19:35) ou 12h AM/PM (ex: 07:35 PM) dans tout le logiciel et les impressions.
+                      Format 24h (19:35) ou 12h AM/PM (07:35 PM) dans le logiciel et les impressions.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start">
                   <button
                     type="button"
                     onClick={() => {
@@ -2154,6 +2164,62 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                     }`}
                   >
                     12h AM / PM
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2.5 rounded-xl ${hasCustomClock ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-xs text-slate-900">
+                        Date & Heure du logiciel
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {hasCustomClock ? 'Horloge personnalisée active' : 'Synchronisée sur l’heure du PC'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="datetime-local"
+                    value={appDateTimeDraft}
+                    onChange={(e) => setAppDateTimeDraft(e.target.value)}
+                    className="flex-1 min-w-[180px] px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:bg-white focus:outline-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!appDateTimeDraft) return;
+                      const offset = setAppDateTime(new Date(appDateTimeDraft));
+                      await api.app.setTimeOffset(offset);
+                      setHasCustomClock(true);
+                      setSaveStatus('📅 Date & heure du logiciel mises à jour.');
+                      setTimeout(() => setSaveStatus(null), 3500);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer"
+                  >
+                    Appliquer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      resetAppDateTime();
+                      await api.app.setTimeOffset(0);
+                      setHasCustomClock(false);
+                      setAppDateTimeDraft(toDateTimeLocalValue(new Date()));
+                      setSaveStatus('🔄 Horloge réinitialisée sur l’heure du PC.');
+                      setTimeout(() => setSaveStatus(null), 3500);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition cursor-pointer"
+                    title="Revenir à l'heure du PC"
+                  >
+                    Heure PC
                   </button>
                 </div>
               </div>

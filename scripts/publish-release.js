@@ -17,13 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.27';
-const NAME = 'Commerce Pro v1.0.27';
-const BODY = `## Commerce Pro v1.0.27 - Modification Date/Heure des Bons & Format d'Heure 24h / AM-PM
+const TAG = 'v1.0.28';
+const NAME = 'Commerce Pro v1.0.28';
+const BODY = `## Commerce Pro v1.0.28 - Réglage Date & Heure du logiciel dans les Paramètres
 
 ### Améliorations & Corrections :
-- **Modification de la Date & Heure sur les Bons (\`EditInvoiceModal.jsx\` & \`invoiceHandler.js\`) :** Ajout du champ Date & Heure lors de l'édition d'un bon/facture avec synchronisation automatique de \`dateFacture\` et des écritures de caisse liées.
-- **Format de l'heure dans les Paramètres (\`24h\` ou \`12h AM / PM\`) :** Option activable dans les Paramètres et appliquée dans l'interface et les impressions.
+- **Date & Heure du logiciel (\`PrinterSettingsModal.jsx\`, \`appClock.js\`) :** Ajout d'un champ Date & Heure à côté du format d'affichage (24h / AM-PM) pour définir l'horloge interne du logiciel (avec persistance SQLite et bouton **Heure PC** pour réinitialiser).
+- **Synchronisation des ventes et filtres :** Les nouvelles ventes/bons et les filtres *Aujourd'hui* / *Hier* / *Semaine* / *Mois* du Tableau de Bord, des Bons et de l'Historique utilisent l'horloge du logiciel.
 `;
 
 function request(options, data) {

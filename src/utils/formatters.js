@@ -25,6 +25,55 @@ export function formatPrice(amount, decimals = 3) {
 }
 
 export const TIME_FORMAT_STORAGE_KEY = 'commercepost_time_format';
+export const TIME_OFFSET_STORAGE_KEY = 'commercepost_time_offset_ms';
+
+export function getTimeOffsetMs() {
+  try {
+    return Number(localStorage.getItem(TIME_OFFSET_STORAGE_KEY)) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+export function getAppNow() {
+  return new Date(Date.now() + getTimeOffsetMs());
+}
+
+export function getAppNowIso() {
+  return getAppNow().toISOString();
+}
+
+export function toDateTimeLocalValue(dateInput = getAppNow()) {
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function setAppDateTime(targetDate) {
+  const target = targetDate instanceof Date ? targetDate : new Date(targetDate);
+  if (Number.isNaN(target.getTime())) return 0;
+  const offsetMs = target.getTime() - Date.now();
+  try {
+    localStorage.setItem(TIME_OFFSET_STORAGE_KEY, String(offsetMs));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app:time-format-updated', { detail: { offsetMs } }));
+      window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'clock-updated' } }));
+    }
+  } catch (e) {}
+  return offsetMs;
+}
+
+export function resetAppDateTime() {
+  try {
+    localStorage.setItem(TIME_OFFSET_STORAGE_KEY, '0');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app:time-format-updated', { detail: { offsetMs: 0 } }));
+      window.dispatchEvent(new CustomEvent('app:refresh-data', { detail: { type: 'clock-updated' } }));
+    }
+  } catch (e) {}
+  return 0;
+}
 
 export function getTimeFormat() {
   try {

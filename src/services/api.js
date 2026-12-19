@@ -119,6 +119,10 @@ const mockFallback = {
   history: {
     getAll: async (filters) => (isElectron ? window.api.history.getAll(filters) : { success: true, data: [] })
   },
+  app: {
+    getTimeOffset: async () => (isElectron && window.api.app ? window.api.app.getTimeOffset() : { success: true, offsetMs: 0 }),
+    setTimeOffset: async (offsetMs) => (isElectron && window.api.app ? window.api.app.setTimeOffset(offsetMs) : { success: true, offsetMs })
+  },
   print: {
     direct: async () => ({ success: false }),
     html: async () => ({ success: false }),
