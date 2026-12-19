@@ -27,11 +27,13 @@ import {
   Layers,
   Lock,
   Unlock,
-  ShieldCheck
+  ShieldCheck,
+  Clock
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { getTimeFormat, setTimeFormat as saveAppTimeFormat } from '../../utils/formatters';
 import { 
   getPrinterSettings, 
   savePrinterSettings, 
@@ -66,6 +68,7 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
       return true;
     }
   });
+  const [timeFormat, setTimeFormatState] = useState(() => getTimeFormat());
   const [activeTab, setActiveTab] = useState('printers'); // 'printers' | 'repair_print' | 'activity' | 'appearance' | 'security'
   const [printers, setPrinters] = useState([]);
   const [loadingPrinters, setLoadingPrinters] = useState(false);
@@ -2099,6 +2102,60 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                   />
                   <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
                 </label>
+              </div>
+            </div>
+
+            {/* Option Format de l'heure (24h vs 12h AM/PM) */}
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-900">
+                      Format d'affichage de l'heure (AM / PM ou 24h)
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Choisissez entre le format 24h (ex: 19:35) ou 12h AM/PM (ex: 07:35 PM) dans tout le logiciel et les impressions.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveAppTimeFormat('24h');
+                      setTimeFormatState('24h');
+                      setSaveStatus('🕒 Format de l’heure réglé sur 24h (ex: 19:35).');
+                      setTimeout(() => setSaveStatus(null), 3000);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      timeFormat === '24h'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-white'
+                    }`}
+                  >
+                    24h (19:35)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveAppTimeFormat('12h');
+                      setTimeFormatState('12h');
+                      setSaveStatus('🕒 Format de l’heure réglé sur 12h AM / PM (ex: 07:35 PM).');
+                      setTimeout(() => setSaveStatus(null), 3000);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      timeFormat === '12h'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-white'
+                    }`}
+                  >
+                    12h AM / PM
+                  </button>
+                </div>
               </div>
             </div>
 

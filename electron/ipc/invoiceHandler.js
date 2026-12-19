@@ -699,7 +699,8 @@ function registerInvoiceHandlers(mainWindow) {
         tauxTva = existing.tauxTva || 0,
         montantPaye = existing.montantPaye || 0,
         modePaiement = existing.modePaiement || 'ESPECES',
-        notes = existing.notes || ''
+        notes = existing.notes || '',
+        dateFacture = existing.dateFacture
       } = data;
 
       if (!items || items.length === 0) {
@@ -780,6 +781,7 @@ function registerInvoiceHandlers(mainWindow) {
         }
 
         const nowIso = new Date().toISOString();
+        const effectiveDateFacture = dateFacture || existing.dateFacture || nowIso;
 
         // 5. Mettre à jour la facture
         db.prepare(`
@@ -797,6 +799,7 @@ function registerInvoiceHandlers(mainWindow) {
             modePaiement = ?,
             statutPaiement = ?,
             notes = ?,
+            dateFacture = ?,
             updated_at = ?
           WHERE id = ?
         `).run(
@@ -813,9 +816,15 @@ function registerInvoiceHandlers(mainWindow) {
           modePaiement,
           statutPaiement,
           notes,
+          effectiveDateFacture,
           nowIso,
           invId
         );
+
+        if (dateFacture && dateFacture !== existing.dateFacture) {
+          db.prepare('UPDATE cash_transactions SET dateTransaction = ? WHERE referenceDocument = ?')
+            .run(effectiveDateFacture, existing.numeroFacture);
+        }
 
         // 6. Remplacer les lignes d'articles
         db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(invId);

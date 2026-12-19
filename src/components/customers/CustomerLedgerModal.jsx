@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../common/Modal';
 import { api } from '../../services/api';
+import { formatDateTime } from '../../utils/formatters';
 import { 
   Plus, 
   ArrowDownLeft, 
@@ -672,13 +673,7 @@ export default function CustomerLedgerModal({ isOpen, onClose, customer, onPayme
                         return (
                           <tr key={m._id} className="hover:bg-slate-50/50">
                             <td className="px-4 py-3 text-slate-500">
-                              {new Date(m.createdAt).toLocaleString('fr-FR', {
-                                day: '2-digit',
-                                month: '2-digit',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
+                              {formatDateTime(m.createdAt)}
                             </td>
                             <td className="px-4 py-3">
                               <span

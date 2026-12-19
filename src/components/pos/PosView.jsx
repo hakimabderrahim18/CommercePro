@@ -41,6 +41,7 @@ import CustomerModal from '../customers/CustomerModal';
 import CustomerLedgerModal from '../customers/CustomerLedgerModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { formatTime } from '../../utils/formatters';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { 
   getPrinterSettings, 
@@ -3162,7 +3163,7 @@ export default function PosView({
                     <div>
                       <span className="font-bold text-xs text-slate-800 font-mono block">{inv.numeroFacture}</span>
                       <span className="text-[10px] text-slate-400">
-                        {new Date(inv.dateFacture || inv.createdAt).toLocaleTimeString(isRTL ? 'ar-DZ' : 'fr-FR', { hour: '2-digit', minute: '2-digit' })} • {inv.client?.nom || inv.nomClientLibre || inv.clientLibre || t('pos_counterClient')}
+                        {formatTime(inv.dateFacture || inv.createdAt)} • {inv.client?.nom || inv.nomClientLibre || inv.clientLibre || t('pos_counterClient')}
                       </span>
                     </div>
 

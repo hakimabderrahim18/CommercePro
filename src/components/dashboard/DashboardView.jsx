@@ -21,6 +21,7 @@ import PaginationBar, { usePagination } from '../common/PaginationBar';
 import PurchaseDetailModal from '../purchases/PurchaseDetailModal';
 import { api } from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatDateTime } from '../../utils/formatters';
 
 export default function DashboardView({ isActive = true, onNavigateToStock, onNavigateToInvoices, onNavigateToCustomers, onViewInvoice }) {
   const { t, isRTL } = useLanguage();
@@ -382,12 +383,7 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
                           {inv.numeroFacture}
                         </td>
                         <td className="px-4 py-3 text-slate-500">
-                          {new Date(inv.dateFacture).toLocaleDateString('fr-FR', {
-                            day: '2-digit',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                          {formatDateTime(inv.dateFacture, 'fr-FR', { day: '2-digit', month: 'short' })}
                         </td>
                         <td className="px-4 py-3 font-semibold text-slate-700">
                           {inv.client?.nom || inv.clientLibre || t('pos_counterClient')}

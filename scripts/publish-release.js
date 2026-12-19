@@ -17,13 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.26';
-const NAME = 'Commerce Pro v1.0.26';
-const BODY = `## Commerce Pro v1.0.26 - Quantité et Seuil d'alerte initiaux à 0
+const TAG = 'v1.0.27';
+const NAME = 'Commerce Pro v1.0.27';
+const BODY = `## Commerce Pro v1.0.27 - Modification Date/Heure des Bons & Format d'Heure 24h / AM-PM
 
 ### Améliorations & Corrections :
-- **Création de produit (\`ProductModal.jsx\`) :** Valeurs initiales par défaut fixées à \`0\` pour la quantité et \`0\` pour le seuil d'alerte (au lieu de \`10\` et \`5\`).
-- **Respect de la valeur \`0\` (\`stockHandler.js\`, \`StockView.jsx\`, \`dashboardHandler.js\`) :** Utilisation de \`?? 0\` pour que \`seuilAlerte = 0\` ne soit plus remplacé par \`5\`.
+- **Modification de la Date & Heure sur les Bons (\`EditInvoiceModal.jsx\` & \`invoiceHandler.js\`) :** Ajout du champ Date & Heure lors de l'édition d'un bon/facture avec synchronisation automatique de \`dateFacture\` et des écritures de caisse liées.
+- **Format de l'heure dans les Paramètres (\`24h\` ou \`12h AM / PM\`) :** Option activable dans les Paramètres et appliquée dans l'interface et les impressions.
 `;
 
 function request(options, data) {

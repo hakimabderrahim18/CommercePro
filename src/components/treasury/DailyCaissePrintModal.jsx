@@ -2,6 +2,7 @@ import React from 'react';
 import Modal from '../common/Modal';
 import { Printer, Calendar, Wallet, ArrowDownLeft, ArrowUpRight, Building2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatTime } from '../../utils/formatters';
 
 export default function DailyCaissePrintModal({ 
   isOpen, 
@@ -169,7 +170,7 @@ export default function DailyCaissePrintModal({
                   return (
                     <tr key={t._id || idx} className="border-b border-slate-300">
                       <td className="border border-black px-2 py-1 text-[11px] font-mono">
-                        {new Date(t.dateTransaction || t.created_at).toLocaleTimeString('fr-DZ', { hour: '2-digit', minute: '2-digit' })}
+                        {formatTime(t.dateTransaction || t.created_at)}
                       </td>
                       <td className="border border-black px-2 py-1 font-bold">
                         {isIn ? 'RECETTE (+)' : 'DÉPENSE (-)'}

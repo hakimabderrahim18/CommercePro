@@ -28,6 +28,7 @@ export default function EditInvoiceModal({ isOpen, onClose, invoice, onInvoiceUp
   const [modePaiement, setModePaiement] = useState('ESPECES');
   const [montantPaye, setMontantPaye] = useState(0);
   const [notes, setNotes] = useState('');
+  const [dateFacture, setDateFacture] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -67,6 +68,17 @@ export default function EditInvoiceModal({ isOpen, onClose, invoice, onInvoiceUp
     setModePaiement(inv.modePaiement || 'ESPECES');
     setMontantPaye(Number(inv.montantPaye) || 0);
     setNotes(inv.notes || '');
+    try {
+      const d = new Date(inv.dateFacture || inv.createdAt || Date.now());
+      if (!Number.isNaN(d.getTime())) {
+        const pad = (n) => String(n).padStart(2, '0');
+        setDateFacture(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
+      } else {
+        setDateFacture('');
+      }
+    } catch (e) {
+      setDateFacture('');
+    }
     setError('');
 
     const initialCart = (inv.items || []).map((it) => ({
@@ -178,7 +190,8 @@ export default function EditInvoiceModal({ isOpen, onClose, invoice, onInvoiceUp
         tauxTva,
         montantPaye: Number(montantPaye),
         modePaiement,
-        notes
+        notes,
+        dateFacture: dateFacture ? new Date(dateFacture).toISOString() : undefined
       });
 
       if (res.success) {
@@ -223,8 +236,8 @@ export default function EditInvoiceModal({ isOpen, onClose, invoice, onInvoiceUp
           </div>
         )}
 
-        {/* Top bar: Type, Caisse, Client */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+        {/* Top bar: Type, Caisse, Client, Date & Heure */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">Type de Pièce</label>
             <select
@@ -266,6 +279,16 @@ export default function EditInvoiceModal({ isOpen, onClose, invoice, onInvoiceUp
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">Date & Heure du Bon</label>
+            <input
+              type="datetime-local"
+              value={dateFacture}
+              onChange={(e) => setDateFacture(e.target.value)}
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:ring-2 focus:ring-blue-500"
+            />
           </div>
         </div>
 

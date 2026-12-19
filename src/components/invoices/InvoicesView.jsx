@@ -23,6 +23,7 @@ import InvoicePaymentModal from './InvoicePaymentModal';
 import PurchasesTab from './PurchasesTab';
 import ExportColumnsModal from '../common/ExportColumnsModal';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatDateTime } from '../../utils/formatters';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { exportInvoiceToPdf } from '../../utils/printerHelper';
 
@@ -363,13 +364,7 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
                       {inv.numeroFacture}
                     </td>
                     <td className="px-5 py-3.5 text-slate-500">
-                      {new Date(inv.createdAt).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
+                      {formatDateTime(inv.dateFacture || inv.createdAt)}
                     </td>
                     <td className="px-5 py-3.5 font-medium text-slate-800">
                       {inv.client?.nom || inv.nomClientLibre || 'Client Comptoir'}

@@ -1,4 +1,5 @@
 import { api } from '../services/api';
+import { formatTime } from './formatters';
 import bwipjs from 'bwip-js';
 import JsBarcode from 'jsbarcode';
 
@@ -1395,9 +1396,9 @@ export function generateA4InvoiceHtml(invoice, settings = null) {
   const isInvoice = invoice.typeDocument === 'FACTURE';
   const docTitle = isOrder ? 'BON DE COMMANDE' : isInvoice ? 'FACTURE DE VENTE' : 'TICKET DE CAISSE';
 
-  const dateObj = new Date(invoice.createdAt || invoice.dateFacture || Date.now());
-  const dateStr = dateObj.toLocaleDateString('fr-DZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + 
-                  dateObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const dateObj = new Date(invoice.dateFacture || invoice.createdAt || Date.now());
+  const dateStr = dateObj.toLocaleDateString('fr-DZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' +
+                  formatTime(dateObj);
 
   const clientName = invoice.client?.nom || invoice.nomClientLibre || invoice.clientLibre || 'Client Comptoir';
   const clientPhone = invoice.client?.telephone || '';

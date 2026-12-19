@@ -22,6 +22,7 @@ import DateFilter from '../common/DateFilter';
 import Modal from '../common/Modal';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { api } from '../../services/api';
+import { formatDateTime } from '../../utils/formatters';
 
 const TYPE_OPTIONS = [
   { id: 'ALL', label: 'Toutes Opérations', icon: Layers, color: 'slate' },
@@ -262,13 +263,7 @@ export default function OperationsHistoryView({ isActive = true }) {
               {opsPagination.paginatedItems.length > 0 ? (
                 opsPagination.paginatedItems.map((op) => {
                   const dateFormatted = op.dateOperation
-                    ? new Date(op.dateOperation).toLocaleString('fr-DZ', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })
+                    ? formatDateTime(op.dateOperation, 'fr-DZ')
                     : '-';
                   const badgeStyle = BADGE_STYLES[op.type] || 'bg-slate-100 text-slate-700 border-slate-200';
                   return (
@@ -347,7 +342,7 @@ export default function OperationsHistoryView({ isActive = true }) {
               <div>
                 <p className="text-[10px] font-bold uppercase text-slate-400">Date & Heure</p>
                 <p className="font-semibold text-slate-700 mt-1">
-                  {detailOp.dateOperation ? new Date(detailOp.dateOperation).toLocaleString('fr-DZ') : '-'}
+                  {detailOp.dateOperation ? formatDateTime(detailOp.dateOperation, 'fr-DZ') : '-'}
                 </p>
               </div>
               <div>
