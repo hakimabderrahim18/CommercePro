@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
-import { ShoppingCart, PlusCircle, Truck, Globe, Wallet, AlertOctagon, Printer, User, Sliders, CloudDownload } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { ShoppingCart, PlusCircle, Truck, Globe, Wallet, AlertOctagon, Printer, User, Sliders, CloudDownload, Maximize2, Minimize2 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
 import BonSearchBar from './BonSearchBar';
 
 export default function Topbar({ 
@@ -21,6 +22,38 @@ export default function Topbar({
   const { language, toggleLanguage, t } = useLanguage();
   const { currentUser } = useAuth();
   const headerRef = useRef(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    api.app?.isFullscreen?.().then((res) => {
+      if (res && typeof res.isFullScreen === 'boolean') setIsFullscreen(res.isFullScreen);
+    }).catch(() => {});
+
+    const unsub = api.app?.onFullscreenChange?.((val) => {
+      setIsFullscreen(Boolean(val));
+    });
+
+    const handleF11 = (e) => {
+      if (e.key === 'F11') {
+        e.preventDefault();
+        api.app?.toggleFullscreen?.().then((res) => {
+          if (res && typeof res.isFullScreen === 'boolean') setIsFullscreen(res.isFullScreen);
+        }).catch(() => {});
+      }
+    };
+    window.addEventListener('keydown', handleF11);
+    return () => {
+      window.removeEventListener('keydown', handleF11);
+      if (typeof unsub === 'function') unsub();
+    };
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    const res = await api.app?.toggleFullscreen?.();
+    if (res && typeof res.isFullScreen === 'boolean') {
+      setIsFullscreen(res.isFullScreen);
+    }
+  };
 
   const handleWheel = (e) => {
     if (e.deltaY !== 0 && headerRef.current) {
@@ -114,6 +147,21 @@ export default function Topbar({
         >
           <Globe className="w-4 h-4 text-blue-600" />
           <span className="font-black">{language === 'fr' ? 'العربية 🇩🇿' : 'Français 🇫🇷'}</span>
+        </button>
+
+        {/* Fullscreen Button */}
+        <button
+          type="button"
+          onClick={handleToggleFullscreen}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer shadow-2xs shrink-0 whitespace-nowrap ${
+            isFullscreen
+              ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100'
+              : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+          }`}
+          title={isFullscreen ? 'Quitter le plein écran (F11)' : 'Plein écran (F11)'}
+        >
+          {isFullscreen ? <Minimize2 className="w-4 h-4 text-blue-600" /> : <Maximize2 className="w-4 h-4 text-slate-600" />}
+          <span className="hidden xl:inline">{isFullscreen ? 'Réduire' : 'Plein écran'}</span>
         </button>
 
         <div className="h-5 w-px bg-slate-200 shrink-0 mx-0.5" />

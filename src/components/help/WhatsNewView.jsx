@@ -4,10 +4,27 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.32',
+    date: '22/12/2026',
+    title: 'Mode Plein Écran (F11) & Écran de connexion épuré',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Option Plein Écran (F11)',
+        desc: 'Bouton Plein écran dans la barre supérieure et dans les Paramètres, avec support du raccourci clavier F11.'
+      },
+      {
+        type: 'improved',
+        title: 'Écran de connexion simplifié',
+        desc: 'Suppression des mentions et badges en bas de la fenêtre de connexion.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.31',
     date: '22/12/2026',
     title: 'Module SAV & Réparations activable / désactivable',
-    isLatest: true,
     highlights: [
       {
         type: 'new',

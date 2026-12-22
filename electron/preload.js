@@ -125,10 +125,18 @@ contextBridge.exposeInMainWorld('api', {
     getAll: (filters) => ipcRenderer.invoke('history:getAll', filters)
   },
 
-  // Horloge interne du logiciel
+  // Horloge interne du logiciel & Plein écran
   app: {
     getTimeOffset: () => ipcRenderer.invoke('app:getTimeOffset'),
-    setTimeOffset: (offsetMs) => ipcRenderer.invoke('app:setTimeOffset', offsetMs)
+    setTimeOffset: (offsetMs) => ipcRenderer.invoke('app:setTimeOffset', offsetMs),
+    toggleFullscreen: () => ipcRenderer.invoke('app:toggleFullscreen'),
+    setFullscreen: (enabled) => ipcRenderer.invoke('app:setFullscreen', enabled),
+    isFullscreen: () => ipcRenderer.invoke('app:isFullscreen'),
+    onFullscreenChange: (callback) => {
+      const listener = (event, val) => callback(val);
+      ipcRenderer.on('app:fullscreen-changed', listener);
+      return () => ipcRenderer.removeListener('app:fullscreen-changed', listener);
+    }
   },
 
   // Impression

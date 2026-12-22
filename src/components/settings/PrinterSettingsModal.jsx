@@ -28,7 +28,8 @@ import {
   Lock,
   Unlock,
   ShieldCheck,
-  Clock
+  Clock,
+  Maximize2
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
@@ -2155,6 +2156,36 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                   />
                   <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-600"></div>
                 </label>
+              </div>
+            </div>
+
+            {/* Option Plein Écran */}
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
+                    <Maximize2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-900">
+                      Mode Plein Écran (F11)
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Basculer l'application en mode plein écran ou fenêtre normale (raccourci clavier : F11).
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await api.app?.toggleFullscreen?.();
+                    setSaveStatus(res?.isFullScreen ? '🖥️ Mode plein écran activé.' : '🪟 Mode fenêtre normale restauré.');
+                    setTimeout(() => setSaveStatus(null), 3000);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                >
+                  Basculer Plein écran
+                </button>
               </div>
             </div>
 

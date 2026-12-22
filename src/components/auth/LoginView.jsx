@@ -162,20 +162,6 @@ export default function LoginView({ licenseInfo }) {
               </div>
             )}
           </form>
-
-          <div className="mt-6 pt-4 border-t border-slate-800/80 text-center flex flex-col items-center gap-2">
-            <span className="text-[11px] text-slate-500">
-              CommercePost • Accès sécurisé multi-utilisateurs & caisses dédiées
-            </span>
-            {licenseInfo?.isActivated && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-[10px] font-bold text-emerald-400">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>
-                  Licence Validée : {licenseInfo.clientName || 'Poste Authentifié'} ({licenseInfo.type === 'LIFETIME' ? 'À vie' : `${licenseInfo.daysRemaining ?? '0'}j restants`})
-                </span>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>

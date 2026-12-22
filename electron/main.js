@@ -106,6 +106,23 @@ function setupIPC(win) {
   ipcMain.handle('db:reconnect', async () => {
     return await connectDB();
   });
+
+  ipcMain.handle('app:toggleFullscreen', async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { success: false, isFullScreen: false };
+    const next = !mainWindow.isFullScreen();
+    mainWindow.setFullScreen(next);
+    return { success: true, isFullScreen: next };
+  });
+
+  ipcMain.handle('app:setFullscreen', async (event, enabled) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { success: false, isFullScreen: false };
+    mainWindow.setFullScreen(Boolean(enabled));
+    return { success: true, isFullScreen: mainWindow.isFullScreen() };
+  });
+
+  ipcMain.handle('app:isFullscreen', async () => {
+    return { success: true, isFullScreen: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) };
+  });
 }
 
 async function createWindow() {
@@ -147,6 +164,17 @@ async function createWindow() {
   });
 
   setupIPC(mainWindow);
+
+  mainWindow.on('enter-full-screen', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('app:fullscreen-changed', true);
+    }
+  });
+  mainWindow.on('leave-full-screen', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('app:fullscreen-changed', false);
+    }
+  });
 
   const distIndex = path.join(__dirname, '../dist/index.html');
 

@@ -17,12 +17,14 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.31';
-const NAME = 'Commerce Pro v1.0.31';
-const BODY = `## Commerce Pro v1.0.31 - Activation / Désactivation du module SAV & Réparations
+const TAG = 'v1.0.32';
+const NAME = 'Commerce Pro v1.0.32';
+const BODY = `## Commerce Pro v1.0.32 - Mode Plein Écran, Module SAV activable & Écran de connexion épuré
 
 ### Améliorations & Corrections :
-- **Module SAV & Réparations activable / désactivable (\`PrinterSettingsModal.jsx\`, \`Sidebar.jsx\`, \`App.jsx\`) :** Ajout d'un interrupteur dans les Paramètres pour afficher ou masquer complètement le module SAV & Réparations (menu latéral et onglets) sans erreur.
+- **Mode Plein Écran (F11) :** Ajout du bouton **Plein écran** dans la barre supérieure et les Paramètres + raccourci \`F11\`.
+- **Module SAV & Réparations activable / désactivable :** Interrupteur dans les Paramètres pour afficher ou masquer complètement le module SAV & Réparations.
+- **Écran de connexion épuré (\`LoginView.jsx\`) :** Suppression du pied de page *CommercePost* et du badge *Licence Validée*.
 `;
 
 function request(options, data) {

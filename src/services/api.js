@@ -121,7 +121,29 @@ const mockFallback = {
   },
   app: {
     getTimeOffset: async () => (isElectron && window.api.app ? window.api.app.getTimeOffset() : { success: true, offsetMs: 0 }),
-    setTimeOffset: async (offsetMs) => (isElectron && window.api.app ? window.api.app.setTimeOffset(offsetMs) : { success: true, offsetMs })
+    setTimeOffset: async (offsetMs) => (isElectron && window.api.app ? window.api.app.setTimeOffset(offsetMs) : { success: true, offsetMs }),
+    toggleFullscreen: async () => {
+      if (isElectron && window.api.app?.toggleFullscreen) return window.api.app.toggleFullscreen();
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen().catch(() => {});
+        return { success: true, isFullScreen: true };
+      } else {
+        await document.exitFullscreen().catch(() => {});
+        return { success: true, isFullScreen: false };
+      }
+    },
+    setFullscreen: async (enabled) => {
+      if (isElectron && window.api.app?.setFullscreen) return window.api.app.setFullscreen(enabled);
+      return { success: false, isFullScreen: false };
+    },
+    isFullscreen: async () => {
+      if (isElectron && window.api.app?.isFullscreen) return window.api.app.isFullscreen();
+      return { success: true, isFullScreen: Boolean(document.fullscreenElement) };
+    },
+    onFullscreenChange: (cb) => {
+      if (isElectron && window.api.app?.onFullscreenChange) return window.api.app.onFullscreenChange(cb);
+      return () => {};
+    }
   },
   print: {
     direct: async () => ({ success: false }),
