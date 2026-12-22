@@ -17,14 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.32';
-const NAME = 'Commerce Pro v1.0.32';
-const BODY = `## Commerce Pro v1.0.32 - Mode Plein Écran, Module SAV activable & Écran de connexion épuré
+const TAG = 'v1.0.33';
+const NAME = 'Commerce Pro v1.0.33';
+const BODY = `## Commerce Pro v1.0.33 - Correction du décalage d'une heure (UTC / Heure Locale)
 
 ### Améliorations & Corrections :
-- **Mode Plein Écran (F11) :** Ajout du bouton **Plein écran** dans la barre supérieure et les Paramètres + raccourci \`F11\`.
-- **Module SAV & Réparations activable / désactivable :** Interrupteur dans les Paramètres pour afficher ou masquer complètement le module SAV & Réparations.
-- **Écran de connexion épuré (\`LoginView.jsx\`) :** Suppression du pied de page *CommercePost* et du badge *Licence Validée*.
+- **Suppression du décalage d'1h sur les bons (\`formatters.js\`, \`invoiceHandler.js\`, \`printerHelper.js\`, \`PosView.jsx\`) :** Normalisation des dates SQLite \`YYYY-MM-DD HH:MM:SS\` en UTC (\`...T...Z\`) via \`parseAppDate\` et \`normalizeInvoice\`, alignant exactement l'heure des bons et tickets sur l'heure locale.
+- **Inclut également :** Mode Plein Écran (\`F11\`), Module SAV activable/désactivable dans les Paramètres, et écran de connexion épuré.
 `;
 
 function request(options, data) {

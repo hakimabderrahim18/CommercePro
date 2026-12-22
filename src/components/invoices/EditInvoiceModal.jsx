@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../common/Modal';
 import { api } from '../../services/api';
+import { toDateTimeLocalValue, getAppNow } from '../../utils/formatters';
 import { 
   Search, 
   Trash2, 
@@ -68,17 +69,7 @@ export default function EditInvoiceModal({ isOpen, onClose, invoice, onInvoiceUp
     setModePaiement(inv.modePaiement || 'ESPECES');
     setMontantPaye(Number(inv.montantPaye) || 0);
     setNotes(inv.notes || '');
-    try {
-      const d = new Date(inv.dateFacture || inv.createdAt || Date.now());
-      if (!Number.isNaN(d.getTime())) {
-        const pad = (n) => String(n).padStart(2, '0');
-        setDateFacture(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
-      } else {
-        setDateFacture('');
-      }
-    } catch (e) {
-      setDateFacture('');
-    }
+    setDateFacture(toDateTimeLocalValue(inv.dateFacture || inv.createdAt || getAppNow()));
     setError('');
 
     const initialCart = (inv.items || []).map((it) => ({

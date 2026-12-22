@@ -1,5 +1,5 @@
 import { api } from '../services/api';
-import { formatTime } from './formatters';
+import { formatTime, parseAppDate } from './formatters';
 import bwipjs from 'bwip-js';
 import JsBarcode from 'jsbarcode';
 
@@ -652,14 +652,11 @@ export function generateReceiptHtml({
     ? contentWidth 
     : (cfg.receiptContentWidth || 80);
 
-  const dateObj = new Date(invoice.createdAt || invoice.dateFacture || Date.now());
+  const dateObj = parseAppDate(invoice.dateFacture || invoice.createdAt || Date.now());
   const day = String(dateObj.getDate()).padStart(2, '0');
   const month = String(dateObj.getMonth() + 1).padStart(2, '0');
   const year = dateObj.getFullYear();
-  const hours = String(dateObj.getHours()).padStart(2, '0');
-  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-  const seconds = String(dateObj.getSeconds()).padStart(2, '0');
-  const dateFormatted = `${day}/${month}/${year}-${hours}:${minutes}:${seconds}`;
+  const dateFormatted = `${day}/${month}/${year}-${formatTime(dateObj)}`;
 
   const ticketNum = String(invoice.numeroFacture || invoice.numeroTicket || '036009').trim();
   const cleanTicketBarcode = ticketNum.replace(/[^A-Za-z0-9]/g, '') || '036009';
@@ -1396,7 +1393,7 @@ export function generateA4InvoiceHtml(invoice, settings = null) {
   const isInvoice = invoice.typeDocument === 'FACTURE';
   const docTitle = isOrder ? 'BON DE COMMANDE' : isInvoice ? 'FACTURE DE VENTE' : 'TICKET DE CAISSE';
 
-  const dateObj = new Date(invoice.dateFacture || invoice.createdAt || Date.now());
+  const dateObj = parseAppDate(invoice.dateFacture || invoice.createdAt || Date.now());
   const dateStr = dateObj.toLocaleDateString('fr-DZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' +
                   formatTime(dateObj);
 

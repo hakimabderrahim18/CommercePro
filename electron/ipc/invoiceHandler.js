@@ -82,7 +82,10 @@ function normalizeInvoice(inv) {
     if (c) client = { ...c, _id: c.id };
   }
 
-  const dateStr = inv.dateFacture || inv.created_at || new Date().toISOString();
+  const rawDate = inv.dateFacture || inv.created_at || new Date().toISOString();
+  const dateStr = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(String(rawDate).trim())
+    ? String(rawDate).trim().replace(' ', 'T') + 'Z'
+    : rawDate;
   const totalCoutAchat = Math.round(items.reduce((sum, it) => sum + (Number(it.coutTotalLigne) || 0), 0) * 100) / 100;
   const totalTTC = Number(inv.totalTTC || 0);
   const benefice = Math.round((totalTTC - totalCoutAchat) * 100) / 100;

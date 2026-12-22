@@ -41,7 +41,7 @@ import CustomerModal from '../customers/CustomerModal';
 import CustomerLedgerModal from '../customers/CustomerLedgerModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
-import { formatTime } from '../../utils/formatters';
+import { formatTime, parseAppDate, getAppNowIso } from '../../utils/formatters';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { 
   getPrinterSettings, 
@@ -2850,14 +2850,11 @@ export default function PosView({
                 {/* Printable Ticket Area - Conforme au Bon de Commande réel */}
                 {(() => {
                   const cfg = getPrinterSettings();
-                  const dateObj = new Date(activeInvoice.createdAt || activeInvoice.dateFacture || Date.now());
+                  const dateObj = parseAppDate(activeInvoice.dateFacture || activeInvoice.createdAt || Date.now());
                   const day = String(dateObj.getDate()).padStart(2, '0');
                   const month = String(dateObj.getMonth() + 1).padStart(2, '0');
                   const year = dateObj.getFullYear();
-                  const hours = String(dateObj.getHours()).padStart(2, '0');
-                  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-                  const seconds = String(dateObj.getSeconds()).padStart(2, '0');
-                  const dateFormatted = `${day}/${month}/${year}-${hours}:${minutes}:${seconds}`;
+                  const dateFormatted = `${day}/${month}/${year}-${formatTime(dateObj)}`;
 
                   const ticketNum = String(activeInvoice.numeroFacture || activeInvoice.numeroTicket || '036009').trim();
                   const cleanTicketBarcode = ticketNum.replace(/[^A-Za-z0-9]/g, '') || '036009';

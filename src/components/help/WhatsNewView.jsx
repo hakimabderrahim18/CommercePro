@@ -4,10 +4,22 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.33',
+    date: '22/12/2026',
+    title: 'Correction du décalage d’une heure entre les bons et l’heure',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Alignement exact de l’heure des bons & tickets',
+        desc: 'Normalisation des dates SQLite UTC vers l’heure locale sur les bons, les tickets, le Tableau de Bord et l’Historique (suppression du décalage de -1h).'
+      }
+    ]
+  },
+  {
     version: 'v1.0.32',
     date: '22/12/2026',
     title: 'Mode Plein Écran (F11) & Écran de connexion épuré',
-    isLatest: true,
     highlights: [
       {
         type: 'new',

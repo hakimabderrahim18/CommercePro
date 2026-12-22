@@ -43,8 +43,18 @@ export function getAppNowIso() {
   return getAppNow().toISOString();
 }
 
+export function parseAppDate(dateInput) {
+  if (!dateInput) return new Date(NaN);
+  if (dateInput instanceof Date) return dateInput;
+  const str = String(dateInput).trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(str)) {
+    return new Date(str.replace(' ', 'T') + 'Z');
+  }
+  return new Date(str);
+}
+
 export function toDateTimeLocalValue(dateInput = getAppNow()) {
-  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  const d = parseAppDate(dateInput);
   if (Number.isNaN(d.getTime())) return '';
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -96,7 +106,7 @@ export function setTimeFormat(format) {
 
 export function formatTime(dateInput) {
   if (!dateInput) return '-';
-  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  const d = parseAppDate(dateInput);
   if (Number.isNaN(d.getTime())) return '-';
   const fmt = getTimeFormat();
   const mins = String(d.getMinutes()).padStart(2, '0');
@@ -111,7 +121,7 @@ export function formatTime(dateInput) {
 
 export function formatDateTime(dateInput, locale = 'fr-FR', dateOptions = { day: '2-digit', month: '2-digit', year: 'numeric' }) {
   if (!dateInput) return '-';
-  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  const d = parseAppDate(dateInput);
   if (Number.isNaN(d.getTime())) return '-';
   return `${d.toLocaleDateString(locale, dateOptions)} ${formatTime(d)}`;
 }
