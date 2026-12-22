@@ -76,6 +76,13 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
       return true;
     }
   });
+  const [savModuleEnabled, setSavModuleEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('commercepost_enable_sav_module') !== 'false';
+    } catch (e) {
+      return true;
+    }
+  });
   const [timeFormat, setTimeFormatState] = useState(() => getTimeFormat());
   const [appDateTimeDraft, setAppDateTimeDraft] = useState(() => toDateTimeLocalValue(getAppNow()));
   const [hasCustomClock, setHasCustomClock] = useState(() => getTimeOffsetMs() !== 0);
@@ -2111,6 +2118,42 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                     className="sr-only peer"
                   />
                   <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+              </div>
+            </div>
+
+            {/* Option Activation / Désactivation Module SAV & Réparations */}
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className={`p-2.5 rounded-xl ${savModuleEnabled ? 'bg-cyan-50 text-cyan-600' : 'bg-slate-100 text-slate-500'}`}>
+                    <Wrench className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-900">
+                      Module SAV & Réparations
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Activez ou désactivez l'affichage du module SAV & Réparations dans le menu latéral et les onglets.
+                    </p>
+                  </div>
+                </div>
+
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={savModuleEnabled}
+                    onChange={(e) => {
+                      const val = e.target.checked;
+                      setSavModuleEnabled(val);
+                      localStorage.setItem('commercepost_enable_sav_module', String(val));
+                      window.dispatchEvent(new CustomEvent('app:sav-module-updated', { detail: { enabled: val } }));
+                      setSaveStatus(val ? '🔧 Module SAV & Réparations activé.' : '🚫 Module SAV & Réparations désactivé.');
+                      setTimeout(() => setSaveStatus(null), 3500);
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-600"></div>
                 </label>
               </div>
             </div>

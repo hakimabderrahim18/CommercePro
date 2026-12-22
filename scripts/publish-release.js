@@ -17,12 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.30';
-const NAME = 'Commerce Pro v1.0.30';
-const BODY = `## Commerce Pro v1.0.30 - Amélioration des couleurs & lisibilité (Nouveautés & Documentation)
+const TAG = 'v1.0.31';
+const NAME = 'Commerce Pro v1.0.31';
+const BODY = `## Commerce Pro v1.0.31 - Activation / Désactivation du module SAV & Réparations
 
 ### Améliorations & Corrections :
-- **Couleurs & Contraste (\`WhatsNewView.jsx\`, \`DocumentationView.jsx\`) :** En-têtes blancs nets avec texte sombre haute lisibilité, badges contrastés et boutons bleus/émeraude harmonisés avec le thème du logiciel.
+- **Module SAV & Réparations activable / désactivable (\`PrinterSettingsModal.jsx\`, \`Sidebar.jsx\`, \`App.jsx\`) :** Ajout d'un interrupteur dans les Paramètres pour afficher ou masquer complètement le module SAV & Réparations (menu latéral et onglets) sans erreur.
 `;
 
 function request(options, data) {

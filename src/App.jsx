@@ -135,8 +135,19 @@ function AppContent() {
   const [updateInfo, setUpdateInfo] = useState(null);
   const [hasUpdate, setHasUpdate] = useState(false);
 
+  const [savEnabled, setSavEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('commercepost_enable_sav_module') !== 'false';
+    } catch (e) {
+      return true;
+    }
+  });
+
   // Multi-Tab Workspaces State (Support multi-POS simultanés + autres onglets)
   const [tabs, setTabs] = useState(() => {
+    const isSavOn = (() => {
+      try { return localStorage.getItem('commercepost_enable_sav_module') !== 'false'; } catch (e) { return true; }
+    })();
     if (currentUser?.role === 'REPARATEUR') {
       return [
         { id: 'reparations', type: 'reparations', title: 'SAV & Réparations', closable: false },
@@ -148,11 +159,14 @@ function AppContent() {
         { id: 'pos-1', type: 'pos', title: 'POS 1', closable: false }
       ];
     }
-    return [
+    const baseTabs = [
       { id: 'dashboard', type: 'dashboard', title: 'Tableau de Bord', closable: false },
-      { id: 'pos-1', type: 'pos', title: 'POS 1', closable: true },
-      { id: 'reparations', type: 'reparations', title: 'SAV & Réparations', closable: true }
+      { id: 'pos-1', type: 'pos', title: 'POS 1', closable: true }
     ];
+    if (isSavOn) {
+      baseTabs.push({ id: 'reparations', type: 'reparations', title: 'SAV & Réparations', closable: true });
+    }
+    return baseTabs;
   });
 
   const [activeTab, setActiveTab] = useState(() => {
@@ -178,6 +192,21 @@ function AppContent() {
       setActiveTab('pos-1');
     }
   }, [currentUser?.id, currentUser?.role]);
+
+  useEffect(() => {
+    const handleSavToggle = (e) => {
+      const enabled = e?.detail?.enabled !== undefined
+        ? Boolean(e.detail.enabled)
+        : (localStorage.getItem('commercepost_enable_sav_module') !== 'false');
+      setSavEnabled(enabled);
+      if (!enabled) {
+        setTabs((prev) => prev.filter((t) => t.type !== 'reparations'));
+        setActiveTab((cur) => (cur === 'reparations' ? 'dashboard' : cur));
+      }
+    };
+    window.addEventListener('app:sav-module-updated', handleSavToggle);
+    return () => window.removeEventListener('app:sav-module-updated', handleSavToggle);
+  }, []);
 
   const [dbStatus, setDbStatus] = useState({ connected: true });
   const [lowStockCount, setLowStockCount] = useState(0);
@@ -361,6 +390,8 @@ function AppContent() {
         return;
       }
     }
+
+    if (type === 'reparations' && !savEnabled) return;
 
     setTabs((prev) => {
       const existing = prev.find(t => t.id === type);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, 
   Package, 
@@ -74,12 +74,33 @@ export default function Sidebar({
     { id: 'movements', label: t('nav_movements'), icon: ArrowLeftRight, roles: ['ADMIN'] },
     { id: 'history', label: 'Historique Opérations', icon: History, roles: ['ADMIN'] },
     { id: 'users', label: t('nav_users'), icon: ShieldCheck, roles: ['ADMIN'] },
-    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.30', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.31', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
     { id: 'docs', label: 'Documentation', icon: BookOpen, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] }
   ];
 
-  // Filtrer les éléments de menu selon le rôle de l'utilisateur
+  const [savEnabled, setSavEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('commercepost_enable_sav_module') !== 'false';
+    } catch (e) {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    const onSavToggle = (e) => {
+      if (e?.detail?.enabled !== undefined) {
+        setSavEnabled(Boolean(e.detail.enabled));
+      } else {
+        setSavEnabled(localStorage.getItem('commercepost_enable_sav_module') !== 'false');
+      }
+    };
+    window.addEventListener('app:sav-module-updated', onSavToggle);
+    return () => window.removeEventListener('app:sav-module-updated', onSavToggle);
+  }, []);
+
+  // Filtrer les éléments de menu selon le rôle de l'utilisateur et les modules activés
   const menuItems = allMenuItems.filter(item => {
+    if (item.id === 'reparations' && !savEnabled) return false;
     if (!currentUser?.role) return true;
     return item.roles.includes(currentUser.role);
   });

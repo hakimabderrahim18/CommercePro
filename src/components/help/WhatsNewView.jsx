@@ -4,10 +4,22 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.31',
+    date: '22/12/2026',
+    title: 'Module SAV & Réparations activable / désactivable',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Activation / Désactivation du module SAV & Réparations',
+        desc: 'Nouvel interrupteur dans les Paramètres permettant de masquer ou d’afficher le module SAV & Réparations dans le menu latéral et les onglets.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.30',
     date: '22/12/2026',
     title: 'Amélioration visuelle des sections Nouveautés & Documentation',
-    isLatest: true,
     highlights: [
       {
         type: 'improved',
