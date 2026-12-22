@@ -4,10 +4,22 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.34',
+    date: '22/12/2026',
+    title: 'Essai gratuit automatique de 3 jours pour les nouveaux utilisateurs',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Activation automatique d’un essai gratuit de 3 jours',
+        desc: 'Tout nouvel utilisateur qui télécharge et installe CommercePro bénéficie immédiatement de 3 jours d’essai gratuit complet, sans affecter les licences déjà activées.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.33',
     date: '22/12/2026',
     title: 'Correction du décalage d’une heure entre les bons et l’heure',
-    isLatest: true,
     highlights: [
       {
         type: 'fix',

@@ -153,8 +153,16 @@ export default function ActivationModal({ isOpen, licenseInfo, onActivated, onCl
                 <span className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-amber-400" /> Type de Licence :
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-900/60 text-emerald-300 border border-emerald-700/60">
-                  {licenseInfo.type === 'LIFETIME' ? 'À VIE (Illimitée)' : 'TEMPORAIRE'}
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border ${
+                  licenseInfo.isTrial
+                    ? 'bg-amber-900/60 text-amber-300 border-amber-700/60'
+                    : 'bg-emerald-900/60 text-emerald-300 border-emerald-700/60'
+                }`}>
+                  {licenseInfo.type === 'LIFETIME'
+                    ? 'À VIE (Illimitée)'
+                    : licenseInfo.isTrial
+                    ? 'ESSAI GRATUIT (3 Jours)'
+                    : 'TEMPORAIRE'}
                 </span>
               </div>
 

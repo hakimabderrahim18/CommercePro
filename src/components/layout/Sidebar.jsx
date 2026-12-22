@@ -74,7 +74,7 @@ export default function Sidebar({
     { id: 'movements', label: t('nav_movements'), icon: ArrowLeftRight, roles: ['ADMIN'] },
     { id: 'history', label: 'Historique Opérations', icon: History, roles: ['ADMIN'] },
     { id: 'users', label: t('nav_users'), icon: ShieldCheck, roles: ['ADMIN'] },
-    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.33', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.34', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
     { id: 'docs', label: 'Documentation', icon: BookOpen, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] }
   ];
 
@@ -304,17 +304,25 @@ export default function Sidebar({
           title="Gestionnaire de licence logicielle"
         >
           <div className="flex items-center gap-1.5 min-w-0">
-            <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${licenseInfo?.isActivated ? 'text-emerald-400' : 'text-amber-400'}`} />
+            <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${licenseInfo?.isTrial ? 'text-amber-400' : licenseInfo?.isActivated ? 'text-emerald-400' : 'text-amber-400'}`} />
             <span className="text-[10px] font-bold text-slate-200 truncate">
-              {licenseInfo?.type === 'LIFETIME' ? 'Licence Illimitée' : licenseInfo?.daysRemaining != null ? `${licenseInfo.daysRemaining}j restants` : 'Licence Active'}
+              {licenseInfo?.type === 'LIFETIME'
+                ? 'Licence Illimitée'
+                : licenseInfo?.isTrial && licenseInfo?.daysRemaining != null
+                ? `Essai Gratuit (${licenseInfo.daysRemaining}j)`
+                : licenseInfo?.daysRemaining != null
+                ? `${licenseInfo.daysRemaining}j restants`
+                : 'Licence Active'}
             </span>
           </div>
           <span className={`text-[8.5px] font-bold px-1 py-0.2 rounded shrink-0 ${
-            licenseInfo?.isActivated
+            licenseInfo?.isTrial
+              ? 'bg-amber-950/60 border border-amber-800/60 text-amber-300'
+              : licenseInfo?.isActivated
               ? 'bg-emerald-950/60 border border-emerald-800/60 text-emerald-400'
               : 'bg-amber-950/60 border border-amber-800/60 text-amber-400'
           }`}>
-            {licenseInfo?.isActivated ? 'Active' : 'Alerte'}
+            {licenseInfo?.isTrial ? 'Essai' : licenseInfo?.isActivated ? 'Active' : 'Alerte'}
           </span>
         </button>
 

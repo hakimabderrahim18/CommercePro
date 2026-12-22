@@ -62,6 +62,73 @@ function getLicenseCandidatePaths() {
 }
 
 /**
+ * Retourne la liste ordonnée des emplacements de marqueur d'essai gratuit (anti-réinitialisation)
+ */
+function getTrialMarkerCandidatePaths() {
+  const paths = [];
+  try {
+    if (app && app.getPath) {
+      paths.push(path.join(app.getPath('userData'), 'trial_claimed.dat'));
+    }
+  } catch (e) {}
+
+  if (process.env.APPDATA) {
+    paths.push(path.join(process.env.APPDATA, 'commercepro', 'trial_claimed.dat'));
+    paths.push(path.join(process.env.APPDATA, 'commercepost', 'trial_claimed.dat'));
+  }
+  if (process.env.LOCALAPPDATA) {
+    paths.push(path.join(process.env.LOCALAPPDATA, 'commercepro', 'trial_claimed.dat'));
+    paths.push(path.join(process.env.LOCALAPPDATA, 'commercepost', 'trial_claimed.dat'));
+  }
+  const progData = process.env.ProgramData || 'C:\\ProgramData';
+  paths.push(path.join(progData, 'CommercePro', 'trial_claimed.dat'));
+  paths.push(path.join(progData, 'CommercePost', 'trial_claimed.dat'));
+
+  return [...new Set(paths.filter(Boolean))];
+}
+
+/**
+ * Vérifie si l'essai gratuit a déjà été consommé sur cette machine
+ */
+function hasClaimedTrialOnMachine(machineId) {
+  const markerFiles = getTrialMarkerCandidatePaths();
+  for (const f of markerFiles) {
+    try {
+      if (fs.existsSync(f)) {
+        const content = fs.readFileSync(f, 'utf8').trim();
+        if (content.startsWith('TRIAL-')) {
+          return true;
+        }
+      }
+    } catch (e) {}
+  }
+  return false;
+}
+
+/**
+ * Enregistre de façon redondante que cette machine a déjà consommé/reçu une licence ou un essai
+ */
+function markTrialClaimedOnMachine(machineId) {
+  const sig = crypto
+    .createHmac('sha256', MASTER_SECRET)
+    .update(`TRIAL_CLAIMED|${machineId}`)
+    .digest('hex');
+  const markerContent = `TRIAL-${machineId}.${sig}`;
+  const markerFiles = getTrialMarkerCandidatePaths();
+  for (const f of markerFiles) {
+    try {
+      const dir = path.dirname(f);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      if (!fs.existsSync(f)) {
+        fs.writeFileSync(f, markerContent, 'utf8');
+      }
+    } catch (e) {}
+  }
+}
+
+/**
  * Sauvegarde le Machine ID dans tous les emplacements de redondance sur disque
  */
 function saveMachineIdToDisk(id) {
@@ -145,7 +212,7 @@ function getLicenseFilePath() {
 /**
  * Génère une clé de licence pour un client et une machine donnés
  */
-function generateLicenseKey({ clientName, machineId, type = 'LIFETIME', durationDays = 365, customExpiry = null }) {
+function generateLicenseKey({ clientName, machineId, type = 'LIFETIME', durationDays = 365, customExpiry = null, isTrial = false }) {
   const issuedAt = new Date().toISOString();
   let expiry = null;
 
@@ -164,7 +231,8 @@ function generateLicenseKey({ clientName, machineId, type = 'LIFETIME', duration
     machineId: machineId.trim().toUpperCase(),
     type: type, // 'LIFETIME' | 'TIME_LIMITED'
     expiry,
-    issuedAt
+    issuedAt,
+    ...(isTrial ? { isTrial: true } : {})
   };
 
   const payloadStr = JSON.stringify(payload);
@@ -249,8 +317,13 @@ function verifyLicenseKey(licenseKeyString, currentMachineId) {
   }
 }
 
+const FREE_TRIAL_DAYS = 3;
+
 /**
  * Récupère l'état actuel de la licence sur ce PC
+ * - Si une licence existe déjà (offre payante, à vie ou temporaire), elle reste intacte.
+ * - Si aucune licence n'existe et que cet ordinateur n'a jamais bénéficié d'un essai,
+ *   active automatiquement un essai gratuit de 3 jours.
  */
 function getLicenseStatus() {
   const machineId = getMachineId();
@@ -270,12 +343,31 @@ function getLicenseStatus() {
   }
 
   if (!foundRawKey) {
-    return {
-      isActivated: false,
-      machineId,
-      status: 'NOT_ACTIVATED',
-      message: 'Application non activée. Veuillez entrer une clé de licence.'
-    };
+    if (!hasClaimedTrialOnMachine(machineId)) {
+      const trialKey = generateLicenseKey({
+        clientName: 'Essai Gratuit (3 Jours)',
+        machineId,
+        type: 'TIME_LIMITED',
+        durationDays: FREE_TRIAL_DAYS,
+        isTrial: true
+      });
+      for (const f of licFiles) {
+        try {
+          const dir = path.dirname(f);
+          if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(f, trialKey, 'utf8');
+        } catch (e) {}
+      }
+      markTrialClaimedOnMachine(machineId);
+      foundRawKey = trialKey;
+    } else {
+      return {
+        isActivated: false,
+        machineId,
+        status: 'NOT_ACTIVATED',
+        message: 'Application non activée. Veuillez entrer une clé de licence.'
+      };
+    }
   }
 
   const verification = verifyLicenseKey(foundRawKey, machineId);
@@ -299,6 +391,7 @@ function getLicenseStatus() {
       }
     } catch (e) {}
   }
+  markTrialClaimedOnMachine(machineId);
 
   return {
     isActivated: true,
@@ -306,6 +399,7 @@ function getLicenseStatus() {
     status: 'ACTIVE',
     clientName: verification.payload.client,
     type: verification.payload.type,
+    isTrial: Boolean(verification.payload.isTrial),
     daysRemaining: verification.daysRemaining,
     expiryDate: verification.expiryDate,
     issuedAt: verification.payload.issuedAt
@@ -337,12 +431,14 @@ function activateLicense(licenseKeyString) {
       console.warn(`[Licence] Avertissement écriture sur ${f}:`, e.message);
     }
   }
+  markTrialClaimedOnMachine(machineId);
 
   return {
     success: true,
     message: 'Application activée avec succès et enregistrée de manière permanente sur ce PC !',
     clientName: verification.payload.client,
     type: verification.payload.type,
+    isTrial: Boolean(verification.payload.isTrial),
     daysRemaining: verification.daysRemaining,
     expiryDate: verification.expiryDate
   };
@@ -352,6 +448,7 @@ function activateLicense(licenseKeyString) {
  * Supprime la licence active de tous les emplacements
  */
 function deactivateLicense() {
+  markTrialClaimedOnMachine(getMachineId());
   const licFiles = getLicenseCandidatePaths();
   for (const f of licFiles) {
     try {
@@ -370,6 +467,14 @@ function resetLicenseSystem() {
   cachedMachineId = null;
   const licFiles = getLicenseCandidatePaths();
   for (const f of licFiles) {
+    try {
+      if (fs.existsSync(f)) {
+        fs.unlinkSync(f);
+      }
+    } catch (e) {}
+  }
+  const trialFiles = getTrialMarkerCandidatePaths();
+  for (const f of trialFiles) {
     try {
       if (fs.existsSync(f)) {
         fs.unlinkSync(f);

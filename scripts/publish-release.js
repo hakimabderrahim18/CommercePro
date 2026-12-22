@@ -17,7 +17,7 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.33';
+const TAG = 'v1.0.34';
 const NAME = 'Commerce Pro v1.0.33';
 const BODY = `## Commerce Pro v1.0.33 - Correction du décalage d'une heure (UTC / Heure Locale)
 
