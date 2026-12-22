@@ -24,7 +24,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   CloudDownload,
-  History
+  History,
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
@@ -71,7 +73,9 @@ export default function Sidebar({
     { id: 'losses', label: t('nav_losses'), icon: AlertOctagon, roles: ['ADMIN'] },
     { id: 'movements', label: t('nav_movements'), icon: ArrowLeftRight, roles: ['ADMIN'] },
     { id: 'history', label: 'Historique Opérations', icon: History, roles: ['ADMIN'] },
-    { id: 'users', label: t('nav_users'), icon: ShieldCheck, roles: ['ADMIN'] }
+    { id: 'users', label: t('nav_users'), icon: ShieldCheck, roles: ['ADMIN'] },
+    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.29', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'docs', label: 'Documentation', icon: BookOpen, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] }
   ];
 
   // Filtrer les éléments de menu selon le rôle de l'utilisateur

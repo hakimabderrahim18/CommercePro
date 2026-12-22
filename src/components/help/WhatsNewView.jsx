@@ -1,0 +1,315 @@
+import React, { useState, useEffect } from 'react';
+import { Sparkles, CheckCircle2, Wrench, Zap, Search, Tag, Calendar, ArrowUpCircle } from 'lucide-react';
+import { api } from '../../services/api';
+
+const RELEASES = [
+  {
+    version: 'v1.0.29',
+    date: '22/12/2026',
+    title: 'Nouvelles sections Nouveautés & Documentation complète',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Section Nouveautés dans le menu latéral',
+        desc: 'Consultez à tout moment les changements de la dernière version, l’historique des mises à jour et lancez la vérification en 1 clic.'
+      },
+      {
+        type: 'new',
+        title: 'Documentation & Guide d’utilisation complet',
+        desc: 'Mode d’emploi détaillé étape par étape pour chaque module (POS, Tableau de Bord, Bons, Stock & Packs, Fournisseurs, Clients, Retours, SAV, Caisse, Historique, Paramètres) avec recherche rapide.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.28',
+    date: '19/12/2026',
+    title: 'Horloge interne du logiciel & Paramètres avancés',
+    highlights: [
+      {
+        type: 'new',
+        title: 'Réglage Date & Heure du logiciel dans les Paramètres',
+        desc: 'Nouveau champ Date & Heure à côté du format d’affichage (24h / AM-PM) pour définir l’horloge interne de CommercePro (avec persistance SQLite et bouton « Heure PC » pour réinitialiser).'
+      },
+      {
+        type: 'improved',
+        title: 'Synchronisation des ventes et des filtres temporels',
+        desc: 'Les nouvelles ventes/bons et les filtres Aujourd’hui / Hier / Semaine / Mois du Tableau de Bord, des Bons et de l’Historique utilisent l’horloge configurée.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.27',
+    date: '19/12/2026',
+    title: 'Modification Date/Heure des Bons & Format 24h / AM-PM',
+    highlights: [
+      {
+        type: 'new',
+        title: 'Modification de la Date & Heure sur les Bons',
+        desc: 'Champ Date & Heure du Bon lors de l’édition d’un bon de commande ou d’une facture, avec mise à jour automatique des écritures de caisse liées.'
+      },
+      {
+        type: 'new',
+        title: 'Format de l’heure 24h ou 12h AM/PM',
+        desc: 'Option dans les Paramètres pour choisir l’affichage 24h (19:35) ou 12h AM/PM (07:35 PM) dans tout le logiciel et les impressions.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.26',
+    date: '18/12/2026',
+    title: 'Création de produit : Quantité & Seuil d’alerte initiaux à 0',
+    highlights: [
+      {
+        type: 'improved',
+        title: 'Valeurs par défaut à 0',
+        desc: 'Lors de la création d’un nouveau produit, la quantité initiale et le seuil d’alerte démarrent à 0 (au lieu de 10 et 5) et la valeur 0 est strictement respectée.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.25',
+    date: '18/12/2026',
+    title: 'Nettoyage automatique des écritures de caisse orphelines',
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Alignement Argent en caisse & Bons supprimés',
+        desc: 'Nettoyage automatique au démarrage des anciennes écritures de caisse liées à des bons supprimés avant la v1.0.20.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.24',
+    date: '18/12/2026',
+    title: 'Détails Max dans l’Historique & Correction modification document',
+    highlights: [
+      {
+        type: 'new',
+        title: 'Bouton Détails dans l’Historique des Opérations',
+        desc: 'Chaque ligne dispose d’un bouton Détails ouvrant une fenêtre complète avec articles, prix, vendeur, mode de règlement, caisse et motif complet.'
+      },
+      {
+        type: 'fix',
+        title: 'Correction erreur lors de la modification d’un bon',
+        desc: 'Résolution de l’erreur « tiersNom is not defined » lors de l’enregistrement des modifications d’un bon de commande.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.23',
+    date: '18/12/2026',
+    title: 'Journal & Filtres Suppressions et Modifications',
+    highlights: [
+      {
+        type: 'new',
+        title: 'Traçabilité complète des Suppressions & Modifications',
+        desc: 'Chaque suppression et chaque modification (ventes, achats, produits, clients, fournisseurs, SAV, caisse, pertes) est enregistrée et filtrable dans Historique Opérations.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.22',
+    date: '18/12/2026',
+    title: 'Pagination dans le Tableau de Bord',
+    highlights: [
+      {
+        type: 'improved',
+        title: 'Pagination des Bons de Commande & Bons d’Achat',
+        desc: 'Navigation par pages (15 lignes par page, jusqu’à 500 documents) directement dans le Tableau de Bord.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.21',
+    date: '18/12/2026',
+    title: 'Ré-intégration complète du stock sur les Retours',
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Stock mis à jour sur retour (Produits, Packs & Séries)',
+        desc: 'Les retours ré-incrémentent automatiquement le stock des produits simples, des composants de Packs et des Séries, et actualisent le Tableau de Bord.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.20',
+    date: '18/12/2026',
+    title: 'Suppression d’opérations (hier & toutes dates)',
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Mise à jour complète du Tableau de Bord & Caisse après suppression',
+        desc: 'La suppression d’un bon supprime aussi ses écritures de caisse et ré-incrémente les composants de Packs quelle que soit la date.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.19',
+    date: '18/12/2026',
+    title: 'Vente produits en rupture vs Packs à 0 & Impression directe',
+    highlights: [
+      {
+        type: 'improved',
+        title: 'Règles de vente Produits / Packs',
+        desc: 'Les produits normaux en rupture restent vendables, tandis que les Packs à 0 sont bloqués.'
+      },
+      {
+        type: 'fix',
+        title: 'Suppression du dialogue d’impression Windows',
+        desc: 'Impression directe silencieuse forcée sur le POS, les étiquettes et les documents.'
+      }
+    ]
+  },
+  {
+    version: 'v1.0.18',
+    date: '18/12/2026',
+    title: 'Double moteur POS (Produits/Packs), Imprimante caisse & Catalogue Photos',
+    highlights: [
+      {
+        type: 'new',
+        title: 'Deux barres de recherche POS (Produits & Packs)',
+        desc: 'Recherche dédiée pour les produits normaux et pour les Packs (activable/désactivable dans les Paramètres) + pagination du Catalogue Photos.'
+      },
+      {
+        type: 'fix',
+        title: 'Détection complète de l’imprimante de caisse',
+        desc: 'Fusion avec Get-Printer Windows pour détecter toutes les imprimantes thermiques installées.'
+      }
+    ]
+  }
+];
+
+const BADGE_MAP = {
+  new: { label: 'Nouveau', icon: Sparkles, cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+  improved: { label: 'Amélioration', icon: Zap, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  fix: { label: 'Correction', icon: Wrench, cls: 'bg-amber-50 text-amber-800 border-amber-200' }
+};
+
+export default function WhatsNewView() {
+  const [search, setSearch] = useState('');
+  const [installedVersion, setInstalledVersion] = useState('');
+
+  useEffect(() => {
+    if (api.update?.getVersion) {
+      api.update.getVersion().then((res) => {
+        if (res?.version) setInstalledVersion(res.version);
+      }).catch(() => {});
+    }
+  }, []);
+
+  const filtered = RELEASES.filter((rel) => {
+    if (!search.trim()) return true;
+    const q = search.trim().toLowerCase();
+    return (
+      rel.version.toLowerCase().includes(q) ||
+      rel.title.toLowerCase().includes(q) ||
+      rel.highlights.some((h) => h.title.toLowerCase().includes(q) || h.desc.toLowerCase().includes(q))
+    );
+  });
+
+  return (
+    <div className="p-6 max-w-5xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div className="p-3 bg-white/15 rounded-2xl shrink-0">
+            <Sparkles className="w-7 h-7 text-white" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-xl font-black tracking-tight">Nouveautés & Mises à jour</h2>
+              {installedVersion && (
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-black">
+                  Version installée : v{installedVersion}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-blue-100 mt-1">
+              Découvrez toutes les dernières améliorations, nouvelles fonctionnalités et corrections de CommercePro.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('app:open-update-modal'))}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-xs font-black shadow-sm transition cursor-pointer shrink-0"
+        >
+          <ArrowUpCircle className="w-4 h-4" />
+          <span>Vérifier les mises à jour</span>
+        </button>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Rechercher une nouveauté, une version (ex: v1.0.28, pack, horloge, impression)..."
+          className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-blue-500 shadow-2xs"
+        />
+      </div>
+
+      {/* Releases list */}
+      <div className="space-y-4">
+        {filtered.map((rel) => (
+          <div
+            key={rel.version}
+            className={`bg-white rounded-2xl border p-5 shadow-2xs space-y-4 ${
+              rel.isLatest ? 'border-blue-300 ring-2 ring-blue-500/10' : 'border-slate-200'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black ${
+                  rel.isLatest ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-800'
+                }`}>
+                  <Tag className="w-3.5 h-3.5" />
+                  {rel.version}
+                </span>
+                {rel.isLatest && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase">
+                    Dernière version
+                  </span>
+                )}
+                <h3 className="text-sm font-black text-slate-800">{rel.title}</h3>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400">
+                <Calendar className="w-3.5 h-3.5" />
+                {rel.date}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              {rel.highlights.map((item, idx) => {
+                const badge = BADGE_MAP[item.type] || BADGE_MAP.new;
+                const Icon = badge.icon;
+                return (
+                  <div key={idx} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black border shrink-0 mt-0.5 ${badge.cls}`}>
+                      <Icon className="w-3 h-3" />
+                      {badge.label}
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">{item.title}</p>
+                      <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">{item.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        {filtered.length === 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-xs font-semibold">
+            Aucune nouveauté ne correspond à votre recherche.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

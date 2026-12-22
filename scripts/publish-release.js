@@ -17,13 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.28';
-const NAME = 'Commerce Pro v1.0.28';
-const BODY = `## Commerce Pro v1.0.28 - Réglage Date & Heure du logiciel dans les Paramètres
+const TAG = 'v1.0.29';
+const NAME = 'Commerce Pro v1.0.29';
+const BODY = `## Commerce Pro v1.0.29 - Nouvelles sections Nouveautés & Documentation
 
 ### Améliorations & Corrections :
-- **Date & Heure du logiciel (\`PrinterSettingsModal.jsx\`, \`appClock.js\`) :** Ajout d'un champ Date & Heure à côté du format d'affichage (24h / AM-PM) pour définir l'horloge interne du logiciel (avec persistance SQLite et bouton **Heure PC** pour réinitialiser).
-- **Synchronisation des ventes et filtres :** Les nouvelles ventes/bons et les filtres *Aujourd'hui* / *Hier* / *Semaine* / *Mois* du Tableau de Bord, des Bons et de l'Historique utilisent l'horloge du logiciel.
+- **Section Nouveautés (\`WhatsNewView.jsx\`) :** Présentation détaillée de la dernière version, historique complet des mises à jour (\`v1.0.18\` à \`v1.0.29\`), recherche et bouton de vérification des mises à jour.
+- **Section Documentation (\`DocumentationView.jsx\`) :** Guide d'utilisation complet étape par étape pour tous les modules de CommercePro (POS, Tableau de Bord, Bons, Stock & Packs, Achats, Clients, Retours, SAV, Caisse, Historique, Paramètres) avec recherche rapide.
 `;
 
 function request(options, data) {

@@ -15,6 +15,8 @@ import PosView from './components/pos/PosView';
 import ReparationsView from './components/reparations/ReparationsView';
 import UsersManagementView from './components/users/UsersManagementView';
 import OperationsHistoryView from './components/history/OperationsHistoryView';
+import WhatsNewView from './components/help/WhatsNewView';
+import DocumentationView from './components/help/DocumentationView';
 import LoginView from './components/auth/LoginView';
 
 import CreateInvoiceModal from './components/invoices/CreateInvoiceModal';
@@ -50,7 +52,9 @@ import {
   ShieldCheck,
   History,
   Lock,
-  Truck
+  Truck,
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -122,6 +126,12 @@ function AppContent() {
   const [isLicenseModalOpen, setIsLicenseModalOpen] = useState(false);
   const [isPrinterSettingsOpen, setIsPrinterSettingsOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+
+  useEffect(() => {
+    const openUpdate = () => setIsUpdateModalOpen(true);
+    window.addEventListener('app:open-update-modal', openUpdate);
+    return () => window.removeEventListener('app:open-update-modal', openUpdate);
+  }, []);
   const [updateInfo, setUpdateInfo] = useState(null);
   const [hasUpdate, setHasUpdate] = useState(false);
 
@@ -268,6 +278,8 @@ function AppContent() {
       case 'purchase_create': return 'Nouvelle Facture d\'Achat';
       case 'reparations': return 'SAV & Réparations';
       case 'users': return 'Comptes, Caisses & Audit';
+      case 'changelog': return 'Nouveautés';
+      case 'docs': return 'Documentation';
       default: return type;
     }
   };
@@ -289,6 +301,8 @@ function AppContent() {
       case 'purchase_create': return Truck;
       case 'reparations': return Wrench;
       case 'users': return ShieldCheck;
+      case 'changelog': return Sparkles;
+      case 'docs': return BookOpen;
       default: return ShoppingBag;
     }
   };
@@ -470,6 +484,10 @@ function AppContent() {
         return <MovementsView isActive={isTabActive} />;
       case 'history':
         return <OperationsHistoryView isActive={isTabActive} />;
+      case 'changelog':
+        return <WhatsNewView />;
+      case 'docs':
+        return <DocumentationView />;
       case 'purchase_create':
         return (
           <CreatePurchaseModal
