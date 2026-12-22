@@ -4,10 +4,22 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.30',
+    date: '22/12/2026',
+    title: 'Amélioration visuelle des sections Nouveautés & Documentation',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'improved',
+        title: 'Couleurs et contraste haute lisibilité',
+        desc: 'En-têtes harmonisés avec le thème CommercePro (cartes blanches, texte sombre net, icônes et badges contrastés).'
+      }
+    ]
+  },
+  {
     version: 'v1.0.29',
     date: '22/12/2026',
     title: 'Nouvelles sections Nouveautés & Documentation complète',
-    isLatest: true,
     highlights: [
       {
         type: 'new',
@@ -211,21 +223,21 @@ export default function WhatsNewView() {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-white/15 rounded-2xl shrink-0">
-            <Sparkles className="w-7 h-7 text-white" />
+          <div className="p-3 bg-blue-600 text-white rounded-2xl shadow-sm shrink-0">
+            <Sparkles className="w-7 h-7" />
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl font-black tracking-tight">Nouveautés & Mises à jour</h2>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">Nouveautés & Mises à jour</h2>
               {installedVersion && (
-                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-black">
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-black">
                   Version installée : v{installedVersion}
                 </span>
               )}
             </div>
-            <p className="text-xs text-blue-100 mt-1">
+            <p className="text-xs text-slate-600 font-medium mt-1">
               Découvrez toutes les dernières améliorations, nouvelles fonctionnalités et corrections de CommercePro.
             </p>
           </div>
@@ -234,7 +246,7 @@ export default function WhatsNewView() {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('app:open-update-modal'))}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-xs font-black shadow-sm transition cursor-pointer shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-sm transition cursor-pointer shrink-0"
         >
           <ArrowUpCircle className="w-4 h-4" />
           <span>Vérifier les mises à jour</span>

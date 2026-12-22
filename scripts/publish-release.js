@@ -17,13 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.29';
-const NAME = 'Commerce Pro v1.0.29';
-const BODY = `## Commerce Pro v1.0.29 - Nouvelles sections Nouveautés & Documentation
+const TAG = 'v1.0.30';
+const NAME = 'Commerce Pro v1.0.30';
+const BODY = `## Commerce Pro v1.0.30 - Amélioration des couleurs & lisibilité (Nouveautés & Documentation)
 
 ### Améliorations & Corrections :
-- **Section Nouveautés (\`WhatsNewView.jsx\`) :** Présentation détaillée de la dernière version, historique complet des mises à jour (\`v1.0.18\` à \`v1.0.29\`), recherche et bouton de vérification des mises à jour.
-- **Section Documentation (\`DocumentationView.jsx\`) :** Guide d'utilisation complet étape par étape pour tous les modules de CommercePro (POS, Tableau de Bord, Bons, Stock & Packs, Achats, Clients, Retours, SAV, Caisse, Historique, Paramètres) avec recherche rapide.
+- **Couleurs & Contraste (\`WhatsNewView.jsx\`, \`DocumentationView.jsx\`) :** En-têtes blancs nets avec texte sombre haute lisibilité, badges contrastés et boutons bleus/émeraude harmonisés avec le thème du logiciel.
 `;
 
 function request(options, data) {

@@ -297,19 +297,19 @@ export default function DocumentationView() {
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-emerald-500/20 border border-emerald-400/30 rounded-2xl shrink-0">
-            <BookOpen className="w-7 h-7 text-emerald-400" />
+          <div className="p-3 bg-emerald-600 text-white rounded-2xl shadow-sm shrink-0">
+            <BookOpen className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-xl font-black tracking-tight">Documentation & Guide d’Utilisation</h2>
-            <p className="text-xs text-slate-300 mt-1">
+            <h2 className="text-xl font-black text-slate-900 tracking-tight">Documentation & Guide d’Utilisation</h2>
+            <p className="text-xs text-slate-600 font-medium mt-1">
               Mode d’emploi complet de chaque section de CommercePro et réponses étape par étape à toutes vos opérations.
             </p>
           </div>
         </div>
-        <span className="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-slate-200 shrink-0">
+        <span className="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black shrink-0">
           {DOC_SECTIONS.length} modules documentés
         </span>
       </div>
