@@ -74,7 +74,7 @@ export default function Sidebar({
     { id: 'movements', label: t('nav_movements'), icon: ArrowLeftRight, roles: ['ADMIN'] },
     { id: 'history', label: 'Historique Opérations', icon: History, roles: ['ADMIN'] },
     { id: 'users', label: t('nav_users'), icon: ShieldCheck, roles: ['ADMIN'] },
-    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.34', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.35', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
     { id: 'docs', label: 'Documentation', icon: BookOpen, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] }
   ];
 

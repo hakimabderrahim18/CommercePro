@@ -4,10 +4,22 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.35',
+    date: '23/12/2026',
+    title: 'Correction d’affichage et alignement de la caisse POS',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Suppression du chevauchement des boutons dans le POS',
+        desc: 'Alignement propre des sélecteurs Tarifs / Client Comptoir et des boutons d’impression (SPRT 80, Facture A4, Exporter PDF, Imprimer) dans le panneau de détail.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.34',
     date: '22/12/2026',
     title: 'Essai gratuit automatique de 3 jours pour les nouveaux utilisateurs',
-    isLatest: true,
     highlights: [
       {
         type: 'new',
