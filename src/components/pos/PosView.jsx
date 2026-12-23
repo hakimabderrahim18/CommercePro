@@ -2011,9 +2011,9 @@ export default function PosView({
         )}
 
         {/* Document Format, Caisse, Tariff and Customer Selection (Compact 13" optimized) */}
-        <div className="p-2 px-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div className="p-2 px-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 min-w-0">
           {/* Group 1: Document type & Caisse & Tarifs */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
             {/* Type Document */}
             <div className="flex bg-slate-200/80 p-0.5 rounded-lg gap-0.5 shrink-0">
               <button
@@ -2125,7 +2125,7 @@ export default function PosView({
           </div>
 
           {/* Group 2: Client & Counter Client */}
-          <div className="flex items-center gap-1.5 flex-1 min-w-[280px] justify-end">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
             <select
               value={selectedCustomerId}
               onChange={(e) => {
@@ -2136,7 +2136,7 @@ export default function PosView({
                   if (found) setNomClientLibre(found.nom);
                 }
               }}
-              className="max-w-[200px] flex-1 px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:outline-blue-500 truncate"
+              className="w-44 max-w-full min-w-0 px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:outline-blue-500 truncate"
             >
               <option value="">-- {t('pos_counterClient')} --</option>
               {customers.map((c) => (
@@ -2778,13 +2778,13 @@ export default function PosView({
             {activeInvoice ? (
               <>
                 {/* Print button top bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 no-print bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 no-print bg-slate-50 p-2.5 rounded-xl border border-slate-200 min-w-0">
                   <span className="text-xs font-bold text-slate-700 font-mono">{activeInvoice.numeroFacture}</span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <button
                       type="button"
                       onClick={() => handleOpenEditModal(activeInvoice)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition cursor-pointer whitespace-nowrap"
                       title="Modifier ce bon de commande (F3)"
                     >
                       <Pencil className="w-3 h-3" />
@@ -2793,7 +2793,7 @@ export default function PosView({
                     <button
                       type="button"
                       onClick={() => handleOpenReturnModal(activeInvoice)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition cursor-pointer whitespace-nowrap"
                       title="Retour / Avoir sur ce bon (F4)"
                     >
                       <RotateCcw className="w-3 h-3" />
@@ -2802,7 +2802,7 @@ export default function PosView({
                     <button
                       type="button"
                       onClick={() => setPosReceiptRotation((r) => (r + 90) % 360)}
-                      className="inline-flex items-center gap-1 px-1.5 py-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-1.5 py-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition cursor-pointer whitespace-nowrap"
                       title="Changer l'angle de rotation (0°, 90°, 180°, 270°)"
                     >
                       <RotateCw className="w-3.5 h-3.5" />
@@ -2811,7 +2811,7 @@ export default function PosView({
                     <button
                       type="button"
                       onClick={() => handlePrintSprt80(activeInvoice)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg transition shadow-2xs cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-lg transition shadow-2xs cursor-pointer whitespace-nowrap"
                       title="Imprimer directement sur SPRT 80 (Thermique 80mm)"
                     >
                       <Receipt className="w-3.5 h-3.5 text-emerald-700" />
@@ -2820,7 +2820,7 @@ export default function PosView({
                     <button
                       type="button"
                       onClick={() => handlePrintA4(activeInvoice)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-800 bg-blue-100 hover:bg-blue-200 border border-blue-300 rounded-lg transition shadow-2xs cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-blue-800 bg-blue-100 hover:bg-blue-200 border border-blue-300 rounded-lg transition shadow-2xs cursor-pointer whitespace-nowrap"
                       title="Imprimer directement en pleine page format A4"
                     >
                       <Printer className="w-3.5 h-3.5 text-blue-700" />
@@ -2829,7 +2829,7 @@ export default function PosView({
                     <button
                       type="button"
                       onClick={() => handleExportPdf(activeInvoice)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg transition shadow-2xs cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg transition shadow-2xs cursor-pointer whitespace-nowrap"
                       title="Exporter ce bon au format PDF officiel"
                     >
                       <FileDown className="w-3.5 h-3.5 text-rose-600" />
@@ -2838,7 +2838,7 @@ export default function PosView({
                     <button
                       type="button"
                       onClick={() => handlePrintActiveInvoice(activeInvoice)}
-                      className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition shadow-xs cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition shadow-xs cursor-pointer whitespace-nowrap"
                       title="Impression directe du bon de commande"
                     >
                       <Printer className="w-3.5 h-3.5" />
