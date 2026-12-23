@@ -18,7 +18,7 @@ import { formatDateTime } from '../../utils/formatters';
 
 const formatCurrency = (v) => `${Number(v || 0).toLocaleString('fr-DZ')} DA`;
 
-export default function SavClientsPanel({ currentUser, caisses = [], onNotify }) {
+export default function SavClientsPanel({ currentUser, caisses = [], onNotify, onSelectClient = null }) {
   const [clients, setClients] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -235,6 +235,17 @@ export default function SavClientsPanel({ currentUser, caisses = [], onNotify })
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
+                        {onSelectClient && (
+                          <button
+                            type="button"
+                            onClick={() => onSelectClient(c)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition cursor-pointer"
+                            title="Sélectionner ce client pour la réparation"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Choisir</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openHistory(c)}
@@ -605,6 +616,42 @@ export default function SavClientsPanel({ currentUser, caisses = [], onNotify })
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+export function SavClientsModal({ isOpen, onClose, currentUser, caisses = [], onNotify, onSelectClient }) {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-slate-50 rounded-3xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-blue-400" />
+            <h3 className="font-black text-sm">
+              Clients de Réparation (SAV) — Soldes, Dettes & Gestion
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-5 overflow-y-auto flex-1">
+          <SavClientsPanel
+            currentUser={currentUser}
+            caisses={caisses}
+            onNotify={onNotify}
+            onSelectClient={(client) => {
+              if (onSelectClient) onSelectClient(client);
+              onClose();
+            }}
+          />
+        </div>
+      </div>
     </div>
   );
 }

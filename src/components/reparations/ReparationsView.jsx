@@ -33,6 +33,10 @@ import TechniciansAccountsModal from './TechniciansAccountsModal';
 import PieceSearchAutocomplete from './PieceSearchAutocomplete';
 import RepairExitModal from './RepairExitModal';
 import PatternLockInput from './PatternLockInput';
+import { SavClientsModal } from './SavClientsPanel';
+import DevicePhotosField from './DevicePhotosField';
+import { sendSavWhatsappNotification, getSavWhatsappSettings } from '../../utils/savWhatsappHelper';
+import { MessageCircle, Users } from 'lucide-react';
 import { printHtmlContent, getPrinterSettings, savePrinterSettings } from '../../utils/printerHelper';
 import { 
   generateRepairLabelHtml, 
@@ -75,6 +79,7 @@ export default function ReparationsView() {
   const [caisses, setCaisses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [isSavClientsModalOpen, setIsSavClientsModalOpen] = useState(false);
 
   // Filtres
   const [search, setSearch] = useState('');
@@ -91,6 +96,7 @@ export default function ReparationsView() {
     numeroSerie: '',
     motDePasseAppareil: '',
     schemaVerrouillage: '',
+    photos: [],
     accessoires: 'Sans accessoire',
     panneDeclaree: '',
     estimationDevis: '',
@@ -566,7 +572,18 @@ export default function ReparationsView() {
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Nom du client *</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-bold text-slate-700">Nom du client *</label>
+                      <button
+                        type="button"
+                        onClick={() => setIsSavClientsModalOpen(true)}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-lg border border-indigo-200 transition cursor-pointer"
+                        title="Voir tous les clients SAV, leurs soldes/dettes, ajouter, modifier ou supprimer"
+                      >
+                        <Users className="w-3 h-3" />
+                        <span>Clients SAV</span>
+                      </button>
+                    </div>
                     <input
                       type="text"
                       required
@@ -583,7 +600,7 @@ export default function ReparationsView() {
                             client_id: match._id || match.id
                           });
                         } else {
-                          setNewRepForm({ ...newRepForm, clientNom: val, client_id: '' });
+                          setNewRepForm({ ...newRepForm, clientNom: val, client_id: '', sav_client_id: '' });
                         }
                       }}
                       placeholder="Ex: Mohamed Benali"
@@ -711,6 +728,13 @@ export default function ReparationsView() {
                     />
                   </div>
                 )}
+                <div className="mt-3">
+                  <DevicePhotosField
+                    photos={newRepForm.photos || []}
+                    onChange={(nextPhotos) => setNewRepForm({ ...newRepForm, photos: nextPhotos })}
+                    label="Photos de l’appareil en panne (Optionnel)"
+                  />
+                </div>
               </div>
 
               {/* Panne & Estimation */}
@@ -1185,6 +1209,24 @@ export default function ReparationsView() {
                     />
                   </div>
                 )}
+              </div>
+
+              <div className="pt-2 border-t border-slate-200/60">
+                <DevicePhotosField
+                  photos={selectedRep.photos || []}
+                  onChange={async (nextPhotos) => {
+                    const res = await api.reparation.update({
+                      id: selectedRep.id,
+                      updates: { photos: nextPhotos }
+                    }, currentUser);
+                    if (res.success) {
+                      setSelectedRep(res.data);
+                      loadData();
+                      showNotification('Photos de l’appareil mises à jour.');
+                    }
+                  }}
+                  label="Photos de l’appareil en panne"
+                />
               </div>
 
               <div className="pt-2 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-3">
@@ -1732,6 +1774,22 @@ export default function ReparationsView() {
         onClose={() => setIsTechAccountsModalOpen(false)}
         currentUser={currentUser}
         onUpdated={loadData}
+      />
+      <SavClientsModal
+        isOpen={isSavClientsModalOpen}
+        onClose={() => setIsSavClientsModalOpen(false)}
+        currentUser={currentUser}
+        caisses={caisses}
+        onNotify={(msg, isErr) => showNotification(msg, isErr ? 'error' : 'success')}
+        onSelectClient={(client) => {
+          setNewRepForm((prev) => ({
+            ...prev,
+            sav_client_id: client.id,
+            clientNom: client.nom,
+            clientTelephone: client.telephone || '',
+            client_id: '',
+          }));
+        }}
       />
     </div>
   );

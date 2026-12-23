@@ -995,6 +995,7 @@ function initTables(database) {
       numeroSerie TEXT DEFAULT '',
       motDePasseAppareil TEXT DEFAULT '',
       schemaVerrouillage TEXT DEFAULT '',
+      photos TEXT DEFAULT '[]',
       accessoires TEXT DEFAULT '',
       panneDeclaree TEXT NOT NULL,
       constatTechnique TEXT DEFAULT '',
@@ -1126,6 +1127,9 @@ function initTables(database) {
   } catch (e) {}
   try {
     database.exec("ALTER TABLE reparations ADD COLUMN sav_client_id INTEGER;");
+  } catch (e) {}
+  try {
+    database.exec("ALTER TABLE reparations ADD COLUMN photos TEXT DEFAULT '[]';");
   } catch (e) {}
   try {
     database.exec(`

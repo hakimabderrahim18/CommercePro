@@ -41,7 +41,8 @@ import {
 } from 'lucide-react';
 import { getSavWhatsappSettings, sendSavWhatsappNotification } from '../../utils/savWhatsappHelper';
 import PatternLockInput from './PatternLockInput';
-import SavClientsPanel from './SavClientsPanel';
+import SavClientsPanel, { SavClientsModal } from './SavClientsPanel';
+import DevicePhotosField from './DevicePhotosField';
 import Modal from '../common/Modal';
 import RepairLabelModal from './RepairLabelModal';
 import TechniciansAccountsModal from './TechniciansAccountsModal';
@@ -123,6 +124,7 @@ export default function DinateckRepairView({
 
   // Modal Nouvel Ordre de Réparation & Sortie
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [isSavClientsModalOpen, setIsSavClientsModalOpen] = useState(false);
   const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
   const [isTechAccountsModalOpen, setIsTechAccountsModalOpen] = useState(false);
   const [exitModalRep, setExitModalRep] = useState(null);
@@ -137,6 +139,7 @@ export default function DinateckRepairView({
     numeroSerie: '',
     motDePasseAppareil: '',
     schemaVerrouillage: '',
+    photos: [],
     accessoires: 'Sans accessoire',
     panneDeclaree: '',
     estimationDevis: '',
@@ -261,6 +264,13 @@ export default function DinateckRepairView({
       if (res.success) {
         showNotification(`Statut mis à jour vers : ${newStatus}`);
         doRefresh();
+        if (newStatus === 'REPARE') {
+          const waCfg = getSavWhatsappSettings();
+          const targetRep = res.data || (reparations || []).find(r => r.id === repId);
+          if (waCfg.enabled && waCfg.autoOpenOnRepaired && targetRep?.clientTelephone) {
+            sendSavWhatsappNotification({ ...targetRep, statut: 'REPARE' }, waCfg);
+          }
+        }
       } else {
         showNotification(res.error || 'Erreur changement statut', 'error');
       }
@@ -1522,6 +1532,13 @@ export default function DinateckRepairView({
                           />
                         </div>
                       )}
+                      <div className="pt-2 border-t border-slate-200/70">
+                        <DevicePhotosField
+                          photos={editForm.photos || []}
+                          onChange={(nextPhotos) => setEditForm({ ...editForm, photos: nextPhotos })}
+                          label="Photos de l’appareil en panne"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -2058,7 +2075,18 @@ export default function DinateckRepairView({
               )}
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Client *</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-slate-700">Client *</label>
+                  <button
+                    type="button"
+                    onClick={() => setIsSavClientsModalOpen(true)}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-lg border border-indigo-200 transition cursor-pointer"
+                    title="Afficher tous les clients SAV, soldes, dettes, ajouter/modifier/supprimer"
+                  >
+                    <Users className="w-3 h-3" />
+                    <span>Gérer / Choisir Client SAV</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
@@ -2124,6 +2152,14 @@ export default function DinateckRepairView({
                   />
                 </div>
               )}
+
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                <DevicePhotosField
+                  photos={newOrderForm.photos || []}
+                  onChange={(nextPhotos) => setNewOrderForm({ ...newOrderForm, photos: nextPhotos })}
+                  label="Photos de l’appareil en panne (Optionnel)"
+                />
+              </div>
             </div>
           </div>
 
@@ -2312,6 +2348,25 @@ export default function DinateckRepairView({
             setSelectedRep(updatedRep);
             setEditForm(updatedRep);
           }
+        }}
+      />
+      {/* Modal Clients SAV (Sélection, Soldes, Dettes, Ajout/Modif/Suppression) */}
+      <SavClientsModal
+        isOpen={isSavClientsModalOpen}
+        onClose={() => {
+          setIsSavClientsModalOpen(false);
+          loadSavClients();
+        }}
+        currentUser={currentUser}
+        caisses={caisses}
+        onNotify={(msg, isErr) => showNotification(msg, isErr ? 'error' : 'success')}
+        onSelectClient={(client) => {
+          setNewOrderForm((prev) => ({
+            ...prev,
+            sav_client_id: client.id,
+            clientNom: client.nom,
+            clientTelephone: client.telephone || '',
+          }));
         }}
       />
     </div>

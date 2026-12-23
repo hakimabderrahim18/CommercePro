@@ -17,13 +17,15 @@ import {
   Building,
   CreditCard,
   Eye,
-  Clock
+  Clock,
+  Wrench
 } from 'lucide-react';
 import { api } from '../../services/api';
 import CustomerModal from './CustomerModal';
 import CustomerLedgerModal from './CustomerLedgerModal';
 import CreateTransactionModal from '../treasury/CreateTransactionModal';
 import SuppliersTab from '../suppliers/SuppliersTab';
+import SavClientsPanel from '../reparations/SavClientsPanel';
 import { useLanguage } from '../../context/LanguageContext';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
 
@@ -156,8 +158,8 @@ export default function CustomersView({ isActive = true }) {
         </div>
       )}
 
-      {/* Tab Switcher: Clients & Dettes vs Fournisseurs & Situation */}
-      <div className="flex bg-slate-200/70 p-1.5 rounded-2xl w-fit">
+      {/* Tab Switcher: Clients de Vente vs Clients de Réparation (SAV) vs Fournisseurs */}
+      <div className="flex flex-wrap bg-slate-200/70 p-1.5 rounded-2xl w-fit gap-1">
         <button
           type="button"
           onClick={() => setActiveTab('clients')}
@@ -166,7 +168,17 @@ export default function CustomersView({ isActive = true }) {
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>{t('nav_customers') || 'Clients & Dettes'}</span>
+          <span>Clients de Vente (POS)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('clients_sav')}
+          className={`px-5 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-2 ${
+            activeTab === 'clients_sav' ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Wrench className="w-4 h-4" />
+          <span>Clients de Réparation (SAV)</span>
         </button>
         <button
           type="button"
@@ -182,6 +194,10 @@ export default function CustomersView({ isActive = true }) {
 
       {activeTab === 'fournisseurs' ? (
         <SuppliersTab />
+      ) : activeTab === 'clients_sav' ? (
+        <SavClientsPanel
+          onNotify={(msg, isErr) => showToast(msg, isErr ? 'error' : 'success')}
+        />
       ) : (
         <>
           {/* Top Header */}

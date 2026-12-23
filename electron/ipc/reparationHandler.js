@@ -11,10 +11,22 @@ function normalizeUtcTimestamp(val) {
   return val;
 }
 
+function parsePhotos(val) {
+  if (Array.isArray(val)) return val;
+  if (!val) return [];
+  try {
+    const parsed = JSON.parse(val);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 function normalizeReparation(rep) {
   if (!rep) return rep;
   return {
     ...rep,
+    photos: parsePhotos(rep.photos),
     dateReception: normalizeUtcTimestamp(rep.dateReception),
     dateDiagnostic: normalizeUtcTimestamp(rep.dateDiagnostic),
     dateReparation: normalizeUtcTimestamp(rep.dateReparation),
@@ -330,6 +342,7 @@ function registerReparationHandlers(mainWindow) {
         numeroSerie = '',
         motDePasseAppareil = '',
         schemaVerrouillage = '',
+        photos = [],
         accessoires = '',
         panneDeclaree,
         estimationDevis = 0,
@@ -380,20 +393,20 @@ function registerReparationHandlers(mainWindow) {
         const res = db.prepare(`
           INSERT INTO reparations (
             numeroReparation, client_id, sav_client_id, clientNom, clientTelephone, appareilType,
-            marque, modele, numeroSerie, motDePasseAppareil, schemaVerrouillage, accessoires,
+            marque, modele, numeroSerie, motDePasseAppareil, schemaVerrouillage, photos, accessoires,
             panneDeclaree, statut, estimationDevis, coutMainOeuvre, coutPieces,
             totalTTC, acomptePaye, montantPaye, montantReste, modePaiement,
             reparateur_id, reparateurNom, caisse, notes, dateReception, created_at, updated_at
           ) VALUES (
             ?, ?, ?, ?, ?, ?,
-            ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?, ?,
             ?, 'RECEPTIONNE', ?, 0, 0,
             ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?, ?, ?
           )
         `).run(
           numRep, client_id || null, resolvedSavClientId, clientNom.trim(), clientTelephone.trim(), appareilType.trim(),
-          marque.trim(), modele.trim(), numeroSerie.trim(), motDePasseAppareil.trim(), String(schemaVerrouillage || '').trim(), accessoires.trim(),
+          marque.trim(), modele.trim(), numeroSerie.trim(), motDePasseAppareil.trim(), String(schemaVerrouillage || '').trim(), JSON.stringify(parsePhotos(photos)), accessoires.trim(),
           panneDeclaree.trim(), devis,
           devis, acompte, acompte, initialReste, modePaiement,
           reparateur_id || null, reparateurNom || '', caisse, notes.trim(), nowIso, nowIso, nowIso
@@ -479,6 +492,7 @@ function registerReparationHandlers(mainWindow) {
       const numeroSerie = updates.numeroSerie !== undefined ? updates.numeroSerie : current.numeroSerie;
       const motDePasseAppareil = updates.motDePasseAppareil !== undefined ? updates.motDePasseAppareil : current.motDePasseAppareil;
       const schemaVerrouillage = updates.schemaVerrouillage !== undefined ? updates.schemaVerrouillage : (current.schemaVerrouillage || '');
+      const photosJson = updates.photos !== undefined ? JSON.stringify(parsePhotos(updates.photos)) : (current.photos || '[]');
       const accessoires = updates.accessoires !== undefined ? updates.accessoires : current.accessoires;
       const panneDeclaree = updates.panneDeclaree !== undefined ? updates.panneDeclaree : current.panneDeclaree;
       const estimationDevis = updates.estimationDevis !== undefined ? Number(updates.estimationDevis) : current.estimationDevis;
@@ -508,7 +522,7 @@ function registerReparationHandlers(mainWindow) {
       db.prepare(`
         UPDATE reparations 
         SET statut = ?, clientNom = ?, clientTelephone = ?, appareilType = ?,
-            marque = ?, modele = ?, numeroSerie = ?, motDePasseAppareil = ?, schemaVerrouillage = ?,
+            marque = ?, modele = ?, numeroSerie = ?, motDePasseAppareil = ?, schemaVerrouillage = ?, photos = ?,
             accessoires = ?, panneDeclaree = ?, estimationDevis = ?, acomptePaye = ?,
             constatTechnique = ?, coutMainOeuvre = ?, totalTTC = ?,
             montantPaye = ?, montantReste = ?, reparateur_id = ?, reparateurNom = ?,
@@ -517,7 +531,7 @@ function registerReparationHandlers(mainWindow) {
         WHERE id = ?
       `).run(
         statut, clientNom, clientTelephone, appareilType,
-        marque, modele, numeroSerie, motDePasseAppareil, schemaVerrouillage,
+        marque, modele, numeroSerie, motDePasseAppareil, schemaVerrouillage, photosJson,
         accessoires, panneDeclaree, estimationDevis, acomptePaye,
         constatTechnique, coutMainOeuvre, totalTTC,
         montantPaye, montantReste, reparateur_id, reparateurNom,
