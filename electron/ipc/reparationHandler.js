@@ -1,6 +1,28 @@
 const { ipcMain, dialog } = require('electron');
 const { getDB } = require('../database/sqlite');
 const { logAudit } = require('./authHandler');
+
+function normalizeUtcTimestamp(val) {
+  if (!val) return val;
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(str)) {
+    return str.replace(' ', 'T') + 'Z';
+  }
+  return val;
+}
+
+function normalizeReparation(rep) {
+  if (!rep) return rep;
+  return {
+    ...rep,
+    dateReception: normalizeUtcTimestamp(rep.dateReception),
+    dateDiagnostic: normalizeUtcTimestamp(rep.dateDiagnostic),
+    dateReparation: normalizeUtcTimestamp(rep.dateReparation),
+    dateLivraison: normalizeUtcTimestamp(rep.dateLivraison),
+    created_at: normalizeUtcTimestamp(rep.created_at),
+    updated_at: normalizeUtcTimestamp(rep.updated_at)
+  };
+}
 const { logDeletion, logModification } = require('../utils/deletionLogger');
 
 function generateReparationNumber() {
@@ -154,6 +176,7 @@ function processReparationExit(db, repId, options = {}, currentUser = null) {
   }
 
   // 3. MISE A JOUR DU STATUT LIVRE & DATE DE LIVRAISON (Prise en compte dans le chiffre d'affaires total)
+  const nowIso = new Date().toISOString();
   db.prepare(`
     UPDATE reparations 
     SET statut = 'LIVRE',
@@ -167,15 +190,15 @@ function processReparationExit(db, repId, options = {}, currentUser = null) {
         reparateur_id = ?,
         reparateurNom = ?,
         technicienCredite = ?,
-        dateLivraison = COALESCE(dateLivraison, CURRENT_TIMESTAMP),
-        updated_at = CURRENT_TIMESTAMP
+        dateLivraison = COALESCE(dateLivraison, ?),
+        updated_at = ?
     WHERE id = ?
   `).run(
     coutPieces, coutMainOeuvre, totalTTC,
     nouveauMontantPaye, nouveauMontantReste,
     activeMode, activeCaisse,
     reparateur_id, reparateurNom,
-    techCredite, repId
+    techCredite, nowIso, nowIso, repId
   );
 
   logAudit(db, {
@@ -190,7 +213,7 @@ function processReparationExit(db, repId, options = {}, currentUser = null) {
 
   const updated = db.prepare('SELECT * FROM reparations WHERE id = ?').get(repId);
   const pieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ? ORDER BY id ASC').all(repId);
-  return { ...updated, pieces };
+  return { ...normalizeReparation(updated), pieces };
 }
 
 function registerReparationHandlers(mainWindow) {
@@ -244,7 +267,7 @@ function registerReparationHandlers(mainWindow) {
       const stmtPieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ? ORDER BY id ASC');
       const enriched = list.map(rep => {
         const pieces = stmtPieces.all(rep.id);
-        return { ...rep, pieces };
+        return { ...normalizeReparation(rep), pieces };
       });
 
       return { success: true, data: enriched };
@@ -262,7 +285,7 @@ function registerReparationHandlers(mainWindow) {
       if (!rep) return { success: false, error: 'Réparation introuvable' };
 
       const pieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ? ORDER BY id ASC').all(id);
-      return { success: true, data: { ...rep, pieces } };
+      return { success: true, data: { ...normalizeReparation(rep), pieces } };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -302,6 +325,7 @@ function registerReparationHandlers(mainWindow) {
       const acompte = Math.max(0, Number(acomptePaye) || 0);
       const devis = Math.max(0, Number(estimationDevis) || 0);
 
+      const nowIso = new Date().toISOString();
       const createTx = db.transaction(() => {
         const res = db.prepare(`
           INSERT INTO reparations (
@@ -309,20 +333,20 @@ function registerReparationHandlers(mainWindow) {
             marque, modele, numeroSerie, motDePasseAppareil, accessoires,
             panneDeclaree, statut, estimationDevis, coutMainOeuvre, coutPieces,
             totalTTC, acomptePaye, montantPaye, montantReste, modePaiement,
-            reparateur_id, reparateurNom, caisse, notes, dateReception
+            reparateur_id, reparateurNom, caisse, notes, dateReception, created_at, updated_at
           ) VALUES (
             ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?,
             ?, 'RECEPTIONNE', ?, 0, 0,
             ?, ?, ?, ?, ?,
-            ?, ?, ?, ?, CURRENT_TIMESTAMP
+            ?, ?, ?, ?, ?, ?, ?
           )
         `).run(
           numRep, client_id || null, clientNom.trim(), clientTelephone.trim(), appareilType.trim(),
           marque.trim(), modele.trim(), numeroSerie.trim(), motDePasseAppareil.trim(), accessoires.trim(),
           panneDeclaree.trim(), devis,
           devis, acompte, acompte, Math.max(0, devis - acompte), modePaiement,
-          reparateur_id || null, reparateurNom || '', caisse, notes.trim()
+          reparateur_id || null, reparateurNom || '', caisse, notes.trim(), nowIso, nowIso, nowIso
         );
 
         const repId = res.lastInsertRowid;
@@ -360,7 +384,7 @@ function registerReparationHandlers(mainWindow) {
       const newId = createTx();
       const created = db.prepare('SELECT * FROM reparations WHERE id = ?').get(newId);
 
-      return { success: true, data: { ...created, pieces: [] } };
+      return { success: true, data: { ...normalizeReparation(created), pieces: [] } };
     } catch (error) {
       console.error('Erreur reparation:create', error);
       return { success: false, error: error.message };
@@ -461,7 +485,7 @@ function registerReparationHandlers(mainWindow) {
       const updated = db.prepare('SELECT * FROM reparations WHERE id = ?').get(id);
       const pieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ?').all(id);
 
-      return { success: true, data: { ...updated, pieces } };
+      return { success: true, data: { ...normalizeReparation(updated), pieces } };
     } catch (error) {
       console.error('Erreur reparation:update', error);
       return { success: false, error: error.message };
@@ -505,7 +529,7 @@ function registerReparationHandlers(mainWindow) {
 
       const updated = db.prepare('SELECT * FROM reparations WHERE id = ?').get(id);
       const pieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ? ORDER BY id ASC').all(id);
-      return { success: true, data: { ...updated, pieces } };
+      return { success: true, data: { ...normalizeReparation(updated), pieces } };
     } catch (error) {
       console.error('Erreur reparation:updateStatus', error);
       return { success: false, error: error.message };
@@ -601,7 +625,7 @@ function registerReparationHandlers(mainWindow) {
       const updated = db.prepare('SELECT * FROM reparations WHERE id = ?').get(reparationId);
       const pieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ? ORDER BY id ASC').all(reparationId);
 
-      return { success: true, data: { ...updated, pieces }, message: 'Pièce ajoutée et déduite du stock.' };
+      return { success: true, data: { ...normalizeReparation(updated), pieces }, message: 'Pièce ajoutée et déduite du stock.' };
     } catch (error) {
       console.error('Erreur reparation:addPiece', error);
       return { success: false, error: error.message };
@@ -675,7 +699,7 @@ function registerReparationHandlers(mainWindow) {
       const updated = db.prepare('SELECT * FROM reparations WHERE id = ?').get(reparationId);
       const pieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ? ORDER BY id ASC').all(reparationId);
 
-      return { success: true, data: { ...updated, pieces } };
+      return { success: true, data: { ...normalizeReparation(updated), pieces } };
     } catch (error) {
       console.error('Erreur reparation:removePiece', error);
       return { success: false, error: error.message };
@@ -832,7 +856,7 @@ function registerReparationHandlers(mainWindow) {
       const updated = db.prepare('SELECT * FROM reparations WHERE id = ?').get(id);
       const updatedPieces = db.prepare('SELECT * FROM reparation_pieces WHERE reparation_id = ? ORDER BY id ASC').all(id);
 
-      return { success: true, data: { ...updated, pieces: updatedPieces }, message: 'Bon de retour SAV enregistré.' };
+      return { success: true, data: { ...normalizeReparation(updated), pieces: updatedPieces }, message: 'Bon de retour SAV enregistré.' };
     } catch (error) {
       console.error('Erreur reparation:createReturn', error);
       return { success: false, error: error.message };

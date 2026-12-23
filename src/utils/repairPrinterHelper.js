@@ -6,6 +6,7 @@ import {
   LABEL_FORMATS, 
   printHtmlContent 
 } from './printerHelper';
+import { parseAppDate, formatTime } from './formatters';
 
 /**
  * Génère le code HTML pour l'étiquette produit thermique (à coller sur l'appareil à réparer)
@@ -36,7 +37,7 @@ export function generateRepairLabelHtml(rep, options = {}) {
   const pin = (rep?.motDePasseAppareil || '').trim();
   const sn = (rep?.numeroSerie || '').trim();
   const panne = (rep?.panneDeclaree || 'Diagnostic requis').trim();
-  const dateStr = new Date(rep?.dateReception || Date.now()).toLocaleDateString('fr-DZ', {
+  const dateStr = parseAppDate(rep?.dateReception || Date.now()).toLocaleDateString('fr-DZ', {
     day: '2-digit', month: '2-digit', year: 'numeric'
   });
 
@@ -312,7 +313,7 @@ export function generateRepairReceiptHtml(rep, settings = null) {
     : `TEL:${rawPhone}`;
 
   // Date format exact comme la photo : 17/11/2026 10:20:21 AM
-  const dateObj = new Date(rep?.dateReception || Date.now());
+  const dateObj = parseAppDate(rep?.dateReception || Date.now());
   const day = String(dateObj.getDate()).padStart(2, '0');
   const month = String(dateObj.getMonth() + 1).padStart(2, '0');
   const year = dateObj.getFullYear();
@@ -589,13 +590,11 @@ export function generateRepairReceiptHtml(rep, settings = null) {
 export function generateRepairDeliveryHtml(rep, isReturn = false, settings = null) {
   const cfg = settings || getPrinterSettings();
   const barcodeUrl = createBarcodeDataUrl(rep.numeroReparation || 'REP-0001', { width: 2, height: 40 });
-  const dateObj = new Date(rep.dateLivraison || Date.now());
+  const dateObj = parseAppDate(rep.dateLivraison || Date.now());
   const day = String(dateObj.getDate()).padStart(2, '0');
   const month = String(dateObj.getMonth() + 1).padStart(2, '0');
   const year = dateObj.getFullYear();
-  const hours = String(dateObj.getHours()).padStart(2, '0');
-  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-  const dateStr = `${day}/${month}/${year} à ${hours}:${minutes}`;
+  const dateStr = `${day}/${month}/${year} à ${formatTime(dateObj)}`;
 
   let userStoredName = '';
   try {
@@ -841,7 +840,7 @@ export function generateRepairDeliveryHtml(rep, isReturn = false, settings = nul
 export function generateRepairEstimateHtml(rep, settings = null) {
   const cfg = settings || getPrinterSettings();
   const barcodeUrl = createBarcodeDataUrl(rep.numeroReparation || 'REP-0001', { width: 2, height: 40 });
-  const dateStr = new Date(rep.dateReception || Date.now()).toLocaleDateString('fr-DZ');
+  const dateStr = parseAppDate(rep.dateReception || Date.now()).toLocaleDateString('fr-DZ');
   const pieces = Array.isArray(rep.pieces) ? rep.pieces : [];
   const coutPieces = Number(rep.coutPieces || 0);
   const coutMO = Number(rep.coutMainOeuvre || 0);
@@ -969,7 +968,7 @@ export function generateRepairWorkshopSheetHtml(rep, settings = null) {
           </div>
           <div style="text-align: right;">
             <div style="font-size: 18px; font-weight: 900;">${rep.numeroReparation}</div>
-            <div>Date : ${new Date(rep.dateReception || Date.now()).toLocaleDateString('fr-DZ')}</div>
+            <div>Date : ${parseAppDate(rep.dateReception || Date.now()).toLocaleDateString('fr-DZ')}</div>
             ${barcodeUrl ? `<img src="${barcodeUrl}" style="height: 35px; margin-top: 4px;" />` : ''}
           </div>
         </div>

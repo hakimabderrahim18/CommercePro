@@ -17,13 +17,15 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.34';
-const NAME = 'Commerce Pro v1.0.33';
-const BODY = `## Commerce Pro v1.0.33 - Correction du décalage d'une heure (UTC / Heure Locale)
+const TAG = 'v1.0.35';
+const NAME = 'Commerce Pro v1.0.35 (Bug Fix)';
+const BODY = `## Commerce Pro v1.0.35 - Correctif (Bug Fix)
 
-### Améliorations & Corrections :
-- **Suppression du décalage d'1h sur les bons (\`formatters.js\`, \`invoiceHandler.js\`, \`printerHelper.js\`, \`PosView.jsx\`) :** Normalisation des dates SQLite \`YYYY-MM-DD HH:MM:SS\` en UTC (\`...T...Z\`) via \`parseAppDate\` et \`normalizeInvoice\`, alignant exactement l'heure des bons et tickets sur l'heure locale.
-- **Inclut également :** Mode Plein Écran (\`F11\`), Module SAV activable/désactivable dans les Paramètres, et écran de connexion épuré.
+### Corrections apportées :
+- **Correction du décalage horaire (1 heure) sur les bons de réparation :**
+  - Enregistrement des dates de réception et de livraison au format ISO UTC (\`new Date().toISOString()\`) dans \`reparationHandler.js\`.
+  - Normalisation automatique des anciens enregistrements SQLite (\`YYYY-MM-DD HH:MM:SS\` → UTC \`Z\`) via \`normalizeReparation\` et \`parseAppDate\`.
+  - Alignement exact de l'heure locale sur les bons de réception, bons de livraison, devis, fiches atelier et étiquettes SAV.
 `;
 
 function request(options, data) {

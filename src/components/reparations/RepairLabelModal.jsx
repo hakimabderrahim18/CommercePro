@@ -23,6 +23,7 @@ import {
   printHtmlContent
 } from '../../utils/printerHelper';
 import { generateRepairLabelHtml, printRepairLabel } from '../../utils/repairPrinterHelper';
+import { parseAppDate } from '../../utils/formatters';
 
 export default function RepairLabelModal({ isOpen, onClose, reparation }) {
   if (!reparation) return null;
@@ -96,7 +97,7 @@ export default function RepairLabelModal({ isOpen, onClose, reparation }) {
   const pin = (reparation.motDePasseAppareil || '').trim();
   const sn = (reparation.numeroSerie || '').trim();
   const panne = (reparation.panneDeclaree || 'Diagnostic requis').trim();
-  const dateStr = new Date(reparation.dateReception || Date.now()).toLocaleDateString('fr-DZ', {
+  const dateStr = parseAppDate(reparation.dateReception || Date.now()).toLocaleDateString('fr-DZ', {
     day: '2-digit', month: '2-digit', year: 'numeric'
   });
 

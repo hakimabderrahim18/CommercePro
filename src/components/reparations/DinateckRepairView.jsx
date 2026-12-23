@@ -45,6 +45,7 @@ import RepairExitModal from './RepairExitModal';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
 import { api } from '../../services/api';
 import { printHtmlContent, getPrinterSettings, formatCurrencyDz } from '../../utils/printerHelper';
+import { parseAppDate } from '../../utils/formatters';
 import { 
   generateRepairLabelHtml, 
   printRepairLabel,
@@ -143,14 +144,14 @@ export default function DinateckRepairView({
 
   const getAgeInDays = (dateStr) => {
     if (!dateStr) return 0;
-    const diff = Date.now() - new Date(dateStr).getTime();
+    const diff = Date.now() - parseAppDate(dateStr).getTime();
     return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
   };
 
   const formatDateDisplay = (dateStr) => {
     if (!dateStr) return '-';
     try {
-      const d = new Date(dateStr);
+      const d = parseAppDate(dateStr);
       return d.toLocaleDateString('fr-DZ', { day: '2-digit', month: 'short', year: 'numeric' });
     } catch (e) {
       return dateStr;
