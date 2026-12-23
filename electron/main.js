@@ -129,17 +129,17 @@ async function createWindow() {
   let winIcon = null;
   try {
     const exeDir = path.dirname(app.getPath('exe'));
-    const diskIco = path.join(exeDir, 'icon.ico');
-    const diskPng = path.join(exeDir, 'icon.png');
-    const bundledIco = path.join(__dirname, '../assets/icon.ico');
-    const bundledPng = path.join(__dirname, '../assets/icon.png');
-
-    let iconFile = null;
-    if (fs.existsSync(diskIco)) iconFile = diskIco;
-    else if (fs.existsSync(diskPng)) iconFile = diskPng;
-    else if (fs.existsSync(bundledIco)) iconFile = bundledIco;
-    else if (fs.existsSync(bundledPng)) iconFile = bundledPng;
-
+    const candidates = [
+      path.join(exeDir, 'icon.ico'),
+      path.join(exeDir, 'icon.png'),
+      path.join(__dirname, 'assets/icon.ico'),
+      path.join(__dirname, 'assets/icon.png'),
+      path.join(__dirname, '../assets/icon.ico'),
+      path.join(__dirname, '../assets/icon.png'),
+      path.join(process.resourcesPath || '', 'assets/icon.ico'),
+      path.join(process.resourcesPath || '', 'assets/icon.png')
+    ];
+    const iconFile = candidates.find((p) => p && fs.existsSync(p));
     if (iconFile) {
       winIcon = nativeImage.createFromPath(iconFile);
     }
@@ -151,7 +151,7 @@ async function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: 'Commerce Pro - Gestion Commerciale, Stock & SAV',
-    icon: winIcon,
+    icon: winIcon || undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -163,7 +163,19 @@ async function createWindow() {
     backgroundColor: '#f8fafc'
   });
 
+  if (winIcon && !winIcon.isEmpty()) {
+    try { mainWindow.setIcon(winIcon); } catch (e) {}
+  }
+
   setupIPC(mainWindow);
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url && (url.startsWith('https://wa.me') || url.startsWith('https://api.whatsapp.com') || url.startsWith('whatsapp:'))) {
+      require('electron').shell.openExternal(url);
+      return { action: 'deny' };
+    }
+    return { action: 'allow' };
+  });
 
   mainWindow.on('enter-full-screen', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {

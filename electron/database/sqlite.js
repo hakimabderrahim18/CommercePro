@@ -986,6 +986,7 @@ function initTables(database) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       numeroReparation TEXT UNIQUE NOT NULL,
       client_id INTEGER,
+      sav_client_id INTEGER,
       clientNom TEXT NOT NULL,
       clientTelephone TEXT DEFAULT '',
       appareilType TEXT NOT NULL DEFAULT 'Smartphone',
@@ -993,6 +994,7 @@ function initTables(database) {
       modele TEXT NOT NULL,
       numeroSerie TEXT DEFAULT '',
       motDePasseAppareil TEXT DEFAULT '',
+      schemaVerrouillage TEXT DEFAULT '',
       accessoires TEXT DEFAULT '',
       panneDeclaree TEXT NOT NULL,
       constatTechnique TEXT DEFAULT '',
@@ -1047,6 +1049,34 @@ function initTables(database) {
       dateMouvement DATETIME DEFAULT CURRENT_TIMESTAMP,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 22. Table dédiée aux Clients de Réparation (SAV) — séparée des clients de vente
+    CREATE TABLE IF NOT EXISTS sav_clients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nom TEXT NOT NULL,
+      telephone TEXT DEFAULT '',
+      adresse TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      soldeDette REAL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- 23. Table des Opérations & Historique de Solde des Clients SAV
+    CREATE TABLE IF NOT EXISTS sav_client_movements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sav_client_id INTEGER NOT NULL,
+      reparation_id INTEGER,
+      type TEXT NOT NULL,
+      montant REAL NOT NULL DEFAULT 0,
+      soldeAvant REAL DEFAULT 0,
+      soldeApres REAL DEFAULT 0,
+      modePaiement TEXT DEFAULT 'ESPECES',
+      caisse TEXT DEFAULT 'Caisse 1 (Magasin)',
+      referenceDocument TEXT DEFAULT '',
+      motif TEXT DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Migrations légères pour colonnes optionnelles & nouvelles fonctionnalités
@@ -1090,6 +1120,40 @@ function initTables(database) {
   } catch (e) {}
   try {
     database.exec("ALTER TABLE reparations ADD COLUMN technicienCredite INTEGER DEFAULT 0;");
+  } catch (e) {}
+  try {
+    database.exec("ALTER TABLE reparations ADD COLUMN schemaVerrouillage TEXT DEFAULT '';");
+  } catch (e) {}
+  try {
+    database.exec("ALTER TABLE reparations ADD COLUMN sav_client_id INTEGER;");
+  } catch (e) {}
+  try {
+    database.exec(`
+      CREATE TABLE IF NOT EXISTS sav_clients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nom TEXT NOT NULL,
+        telephone TEXT DEFAULT '',
+        adresse TEXT DEFAULT '',
+        notes TEXT DEFAULT '',
+        soldeDette REAL DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE IF NOT EXISTS sav_client_movements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sav_client_id INTEGER NOT NULL,
+        reparation_id INTEGER,
+        type TEXT NOT NULL,
+        montant REAL NOT NULL DEFAULT 0,
+        soldeAvant REAL DEFAULT 0,
+        soldeApres REAL DEFAULT 0,
+        modePaiement TEXT DEFAULT 'ESPECES',
+        caisse TEXT DEFAULT 'Caisse 1 (Magasin)',
+        referenceDocument TEXT DEFAULT '',
+        motif TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
   } catch (e) {}
   try {
     database.exec(`

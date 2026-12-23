@@ -182,7 +182,13 @@ contextBridge.exposeInMainWorld('api', {
     removePiece: (data, currentUser) => ipcRenderer.invoke('reparation:removePiece', data, currentUser),
     deliver: (data, currentUser) => ipcRenderer.invoke('reparation:deliver', data, currentUser),
     createReturn: (data, currentUser) => ipcRenderer.invoke('reparation:createReturn', data, currentUser),
-    delete: (id, currentUser) => ipcRenderer.invoke('reparation:delete', id, currentUser)
+    delete: (id, currentUser) => ipcRenderer.invoke('reparation:delete', id, currentUser),
+    getSavClients: (filters) => ipcRenderer.invoke('reparation:getSavClients', filters),
+    getSavClientHistory: (id) => ipcRenderer.invoke('reparation:getSavClientHistory', id),
+    createSavClient: (data, currentUser) => ipcRenderer.invoke('reparation:createSavClient', data, currentUser),
+    updateSavClient: (data, currentUser) => ipcRenderer.invoke('reparation:updateSavClient', data, currentUser),
+    deleteSavClient: (id, currentUser) => ipcRenderer.invoke('reparation:deleteSavClient', id, currentUser),
+    addSavClientPayment: (data, currentUser) => ipcRenderer.invoke('reparation:addSavClientPayment', data, currentUser)
   },
 
   // Comptes & Règlements des Techniciens

@@ -179,7 +179,13 @@ const mockFallback = {
     removePiece: async (data, currentUser) => (isElectron ? window.api.reparation.removePiece(data, currentUser) : { success: true, data }),
     deliver: async (data, currentUser) => (isElectron ? window.api.reparation.deliver(data, currentUser) : { success: true, data }),
     createReturn: async (data, currentUser) => (isElectron ? window.api.reparation.createReturn(data, currentUser) : { success: true, data }),
-    delete: async (id, currentUser) => (isElectron ? window.api.reparation.delete(id, currentUser) : { success: true })
+    delete: async (id, currentUser) => (isElectron ? window.api.reparation.delete(id, currentUser) : { success: true }),
+    getSavClients: async (filters) => (isElectron && window.api.reparation?.getSavClients ? window.api.reparation.getSavClients(filters) : { success: true, data: [] }),
+    getSavClientHistory: async (id) => (isElectron && window.api.reparation?.getSavClientHistory ? window.api.reparation.getSavClientHistory(id) : { success: true, data: null }),
+    createSavClient: async (data, currentUser) => (isElectron && window.api.reparation?.createSavClient ? window.api.reparation.createSavClient(data, currentUser) : { success: true, data }),
+    updateSavClient: async (data, currentUser) => (isElectron && window.api.reparation?.updateSavClient ? window.api.reparation.updateSavClient(data, currentUser) : { success: true, data }),
+    deleteSavClient: async (id, currentUser) => (isElectron && window.api.reparation?.deleteSavClient ? window.api.reparation.deleteSavClient(id, currentUser) : { success: true }),
+    addSavClientPayment: async (data, currentUser) => (isElectron && window.api.reparation?.addSavClientPayment ? window.api.reparation.addSavClientPayment(data, currentUser) : { success: true })
   },
   technician: {
     getAccounts: async () => (isElectron && window.api.technician ? window.api.technician.getAccounts() : { success: true, data: [] }),

@@ -4,10 +4,32 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.36',
+    date: '23/12/2026',
+    title: 'SAV : Schéma 3×3, Clients SAV dédiés, WhatsApp auto & Icône barre des tâches',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Schéma de déverrouillage & Clients SAV dédiés',
+        desc: 'Ajout du schéma 3×3 optionnel sur les réparations et d’une base Clients SAV séparée avec historique des réparations, soldes et versements.'
+      },
+      {
+        type: 'new',
+        title: 'Notification WhatsApp SAV configurable',
+        desc: 'Modèle de message et localisation configurables dans les Paramètres, avec ouverture WhatsApp automatique lorsque la réparation passe à « Réparé ».'
+      },
+      {
+        type: 'fix',
+        title: 'Correctifs Invalid Date & Icône barre des tâches',
+        desc: 'Correction des dates sur les Bons d’Achat du Tableau de Bord et injection de l’icône CommercePro dans la barre des tâches Windows.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.35',
     date: '23/12/2026',
     title: 'Correction d’affichage et alignement de la caisse POS',
-    isLatest: true,
     highlights: [
       {
         type: 'fix',

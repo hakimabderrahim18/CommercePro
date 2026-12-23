@@ -86,6 +86,31 @@ function processReparationExit(db, repId, options = {}, currentUser = null) {
   const nouveauMontantPaye = Math.round((montantPayeExistant + payeMaintenant) * 100) / 100;
   const nouveauMontantReste = Math.max(0, Math.round((totalTTC - nouveauMontantPaye) * 100) / 100);
 
+  // Synchroniser le solde du client SAV si lié
+  if (rep.sav_client_id) {
+    const savClient = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(rep.sav_client_id);
+    if (savClient) {
+      const oldReste = Math.max(0, Number(rep.montantReste || 0));
+      const delta = Math.round((nouveauMontantReste - oldReste) * 100) / 100;
+      const soldeAvant = Number(savClient.soldeDette || 0);
+      const soldeApres = Math.max(0, Math.round((soldeAvant + delta) * 100) / 100);
+      if (delta !== 0 || payeMaintenant > 0) {
+        db.prepare('UPDATE sav_clients SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(soldeApres, savClient.id);
+        db.prepare(`
+          INSERT INTO sav_client_movements (
+            sav_client_id, reparation_id, type, montant, soldeAvant, soldeApres,
+            modePaiement, caisse, referenceDocument, motif
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          savClient.id, repId, payeMaintenant > 0 ? 'VERSEMENT' : 'MODIFICATION',
+          payeMaintenant > 0 ? payeMaintenant : Math.abs(delta),
+          soldeAvant, soldeApres, activeMode, activeCaisse, rep.numeroReparation,
+          `Livraison réparation ${rep.numeroReparation}`
+        );
+      }
+    }
+  }
+
   // 1. FLUX FINANCIER VERS LA CAISSE (cash_transactions)
   if (payeMaintenant > 0) {
     const txNum = `ENC-SAV-${Date.now().toString().slice(-6)}`;
@@ -296,6 +321,7 @@ function registerReparationHandlers(mainWindow) {
     try {
       const {
         client_id,
+        sav_client_id,
         clientNom,
         clientTelephone = '',
         appareilType = 'Smartphone',
@@ -303,6 +329,7 @@ function registerReparationHandlers(mainWindow) {
         modele = '',
         numeroSerie = '',
         motDePasseAppareil = '',
+        schemaVerrouillage = '',
         accessoires = '',
         panneDeclaree,
         estimationDevis = 0,
@@ -324,32 +351,77 @@ function registerReparationHandlers(mainWindow) {
       const numRep = generateReparationNumber();
       const acompte = Math.max(0, Number(acomptePaye) || 0);
       const devis = Math.max(0, Number(estimationDevis) || 0);
+      const initialReste = Math.max(0, Math.round((devis - acompte) * 100) / 100);
 
       const nowIso = new Date().toISOString();
       const createTx = db.transaction(() => {
+        // Résoudre ou créer le client SAV dédié (séparé des clients de vente)
+        let resolvedSavClientId = sav_client_id ? Number(sav_client_id) : null;
+        if (!resolvedSavClientId) {
+          const cleanTel = clientTelephone.trim();
+          const cleanNom = clientNom.trim();
+          let existingSav = null;
+          if (cleanTel) {
+            existingSav = db.prepare('SELECT * FROM sav_clients WHERE telephone = ? AND LOWER(nom) = LOWER(?)').get(cleanTel, cleanNom);
+          } else {
+            existingSav = db.prepare('SELECT * FROM sav_clients WHERE LOWER(nom) = LOWER(?)').get(cleanNom);
+          }
+          if (existingSav) {
+            resolvedSavClientId = existingSav.id;
+          } else {
+            const insSav = db.prepare(`
+              INSERT INTO sav_clients (nom, telephone, soldeDette, created_at, updated_at)
+              VALUES (?, ?, 0, ?, ?)
+            `).run(cleanNom, cleanTel, nowIso, nowIso);
+            resolvedSavClientId = insSav.lastInsertRowid;
+          }
+        }
+
         const res = db.prepare(`
           INSERT INTO reparations (
-            numeroReparation, client_id, clientNom, clientTelephone, appareilType,
-            marque, modele, numeroSerie, motDePasseAppareil, accessoires,
+            numeroReparation, client_id, sav_client_id, clientNom, clientTelephone, appareilType,
+            marque, modele, numeroSerie, motDePasseAppareil, schemaVerrouillage, accessoires,
             panneDeclaree, statut, estimationDevis, coutMainOeuvre, coutPieces,
             totalTTC, acomptePaye, montantPaye, montantReste, modePaiement,
             reparateur_id, reparateurNom, caisse, notes, dateReception, created_at, updated_at
           ) VALUES (
-            ?, ?, ?, ?, ?,
-            ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?, ?, ?,
             ?, 'RECEPTIONNE', ?, 0, 0,
             ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?, ?, ?
           )
         `).run(
-          numRep, client_id || null, clientNom.trim(), clientTelephone.trim(), appareilType.trim(),
-          marque.trim(), modele.trim(), numeroSerie.trim(), motDePasseAppareil.trim(), accessoires.trim(),
+          numRep, client_id || null, resolvedSavClientId, clientNom.trim(), clientTelephone.trim(), appareilType.trim(),
+          marque.trim(), modele.trim(), numeroSerie.trim(), motDePasseAppareil.trim(), String(schemaVerrouillage || '').trim(), accessoires.trim(),
           panneDeclaree.trim(), devis,
-          devis, acompte, acompte, Math.max(0, devis - acompte), modePaiement,
+          devis, acompte, acompte, initialReste, modePaiement,
           reparateur_id || null, reparateurNom || '', caisse, notes.trim(), nowIso, nowIso, nowIso
         );
 
         const repId = res.lastInsertRowid;
+
+        // Mettre à jour le solde & historique du client SAV
+        if (resolvedSavClientId) {
+          const savClient = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(resolvedSavClientId);
+          if (savClient) {
+            const soldeAvant = Number(savClient.soldeDette || 0);
+            const soldeApres = Math.max(0, Math.round((soldeAvant + initialReste) * 100) / 100);
+            if (initialReste > 0) {
+              db.prepare('UPDATE sav_clients SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(soldeApres, resolvedSavClientId);
+            }
+            db.prepare(`
+              INSERT INTO sav_client_movements (
+                sav_client_id, reparation_id, type, montant, soldeAvant, soldeApres,
+                modePaiement, caisse, referenceDocument, motif
+              ) VALUES (?, ?, 'REPARATION', ?, ?, ?, ?, ?, ?, ?)
+            `).run(
+              resolvedSavClientId, repId, devis, soldeAvant, soldeApres,
+              modePaiement, caisse, numRep,
+              `Réception ${appareilType} ${marque} ${modele} (Acompte: ${acompte} DA)`
+            );
+          }
+        }
 
         // Si un acompte est versé, enregistrer immédiatement dans la caisse correspondante
         if (acompte > 0) {
@@ -406,6 +478,7 @@ function registerReparationHandlers(mainWindow) {
       const modele = updates.modele !== undefined ? updates.modele : current.modele;
       const numeroSerie = updates.numeroSerie !== undefined ? updates.numeroSerie : current.numeroSerie;
       const motDePasseAppareil = updates.motDePasseAppareil !== undefined ? updates.motDePasseAppareil : current.motDePasseAppareil;
+      const schemaVerrouillage = updates.schemaVerrouillage !== undefined ? updates.schemaVerrouillage : (current.schemaVerrouillage || '');
       const accessoires = updates.accessoires !== undefined ? updates.accessoires : current.accessoires;
       const panneDeclaree = updates.panneDeclaree !== undefined ? updates.panneDeclaree : current.panneDeclaree;
       const estimationDevis = updates.estimationDevis !== undefined ? Number(updates.estimationDevis) : current.estimationDevis;
@@ -435,7 +508,7 @@ function registerReparationHandlers(mainWindow) {
       db.prepare(`
         UPDATE reparations 
         SET statut = ?, clientNom = ?, clientTelephone = ?, appareilType = ?,
-            marque = ?, modele = ?, numeroSerie = ?, motDePasseAppareil = ?,
+            marque = ?, modele = ?, numeroSerie = ?, motDePasseAppareil = ?, schemaVerrouillage = ?,
             accessoires = ?, panneDeclaree = ?, estimationDevis = ?, acomptePaye = ?,
             constatTechnique = ?, coutMainOeuvre = ?, totalTTC = ?,
             montantPaye = ?, montantReste = ?, reparateur_id = ?, reparateurNom = ?,
@@ -444,12 +517,35 @@ function registerReparationHandlers(mainWindow) {
         WHERE id = ?
       `).run(
         statut, clientNom, clientTelephone, appareilType,
-        marque, modele, numeroSerie, motDePasseAppareil,
+        marque, modele, numeroSerie, motDePasseAppareil, schemaVerrouillage,
         accessoires, panneDeclaree, estimationDevis, acomptePaye,
         constatTechnique, coutMainOeuvre, totalTTC,
         montantPaye, montantReste, reparateur_id, reparateurNom,
         notes, caisse, dateDiag, dateRep, id
       );
+
+      // Synchroniser le delta de reste à payer sur le client SAV si lié (hors livraison gérée par processReparationExit)
+      if (current.sav_client_id && !(statut === 'LIVRE' && current.statut !== 'LIVRE')) {
+        const deltaReste = Math.round((montantReste - Number(current.montantReste || 0)) * 100) / 100;
+        if (deltaReste !== 0) {
+          const savClient = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(current.sav_client_id);
+          if (savClient) {
+            const soldeAvant = Number(savClient.soldeDette || 0);
+            const soldeApres = Math.max(0, Math.round((soldeAvant + deltaReste) * 100) / 100);
+            db.prepare('UPDATE sav_clients SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(soldeApres, savClient.id);
+            db.prepare(`
+              INSERT INTO sav_client_movements (
+                sav_client_id, reparation_id, type, montant, soldeAvant, soldeApres,
+                caisse, referenceDocument, motif
+              ) VALUES (?, ?, 'MODIFICATION', ?, ?, ?, ?, ?, ?)
+            `).run(
+              savClient.id, id, Math.abs(deltaReste), soldeAvant, soldeApres,
+              caisse, current.numeroReparation,
+              `Modification fiche ${current.numeroReparation} (Reste: ${current.montantReste} → ${montantReste} DA)`
+            );
+          }
+        }
+      }
 
       // Si le statut passe à LIVRE (sortie d'atelier), traiter immédiatement le flux financier et technicien
       if (statut === 'LIVRE' && current.statut !== 'LIVRE') {
@@ -1084,6 +1180,247 @@ function registerReparationHandlers(mainWindow) {
     } catch (err) {
       console.error('Erreur technician:payWithdrawal', err);
       return { success: false, error: err.message };
+    }
+  });
+
+  // ============================================================================
+  // CLIENTS DÉDIÉS AU MODULE RÉPARATION (SAV) — SÉPARÉS DES CLIENTS DE VENTE
+  // ============================================================================
+
+  ipcMain.handle('reparation:getSavClients', async (event, { search = '' } = {}) => {
+    try {
+      let query = `
+        SELECT sc.*,
+          (SELECT COUNT(*) FROM reparations r WHERE r.sav_client_id = sc.id) as nbReparations,
+          (SELECT COALESCE(SUM(r.totalTTC), 0) FROM reparations r WHERE r.sav_client_id = sc.id) as totalFacture,
+          (SELECT COALESCE(SUM(r.montantPaye), 0) FROM reparations r WHERE r.sav_client_id = sc.id) as totalPaye
+        FROM sav_clients sc
+        WHERE 1=1
+      `;
+      const params = [];
+      if (search && search.trim()) {
+        const s = `%${search.trim()}%`;
+        query += ` AND (sc.nom LIKE ? OR sc.telephone LIKE ? OR sc.adresse LIKE ?)`;
+        params.push(s, s, s);
+      }
+      query += ` ORDER BY sc.updated_at DESC, sc.id DESC`;
+      const rows = db.prepare(query).all(...params).map((r) => ({
+        ...r,
+        created_at: normalizeUtcTimestamp(r.created_at),
+        updated_at: normalizeUtcTimestamp(r.updated_at)
+      }));
+      return { success: true, data: rows };
+    } catch (error) {
+      console.error('Erreur reparation:getSavClients', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('reparation:getSavClientHistory', async (event, savClientId) => {
+    try {
+      if (!savClientId) return { success: false, error: 'ID client SAV requis' };
+      const client = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(savClientId);
+      if (!client) return { success: false, error: 'Client SAV introuvable' };
+
+      const reparations = db
+        .prepare('SELECT * FROM reparations WHERE sav_client_id = ? ORDER BY dateReception DESC, id DESC')
+        .all(savClientId)
+        .map(normalizeReparation);
+
+      const movements = db
+        .prepare('SELECT * FROM sav_client_movements WHERE sav_client_id = ? ORDER BY id DESC')
+        .all(savClientId)
+        .map((m) => ({ ...m, created_at: normalizeUtcTimestamp(m.created_at) }));
+
+      return {
+        success: true,
+        data: {
+          client: {
+            ...client,
+            created_at: normalizeUtcTimestamp(client.created_at),
+            updated_at: normalizeUtcTimestamp(client.updated_at)
+          },
+          reparations,
+          movements
+        }
+      };
+    } catch (error) {
+      console.error('Erreur reparation:getSavClientHistory', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('reparation:createSavClient', async (event, data, currentUser) => {
+    try {
+      const { nom = '', telephone = '', adresse = '', notes = '', soldeDette = 0 } = data || {};
+      if (!nom.trim()) return { success: false, error: 'Le nom du client SAV est obligatoire.' };
+      const initSolde = Math.max(0, Number(soldeDette) || 0);
+      const nowIso = new Date().toISOString();
+
+      const res = db.prepare(`
+        INSERT INTO sav_clients (nom, telephone, adresse, notes, soldeDette, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(nom.trim(), telephone.trim(), adresse.trim(), notes.trim(), initSolde, nowIso, nowIso);
+
+      const newId = res.lastInsertRowid;
+      if (initSolde > 0) {
+        db.prepare(`
+          INSERT INTO sav_client_movements (sav_client_id, type, montant, soldeAvant, soldeApres, referenceDocument, motif)
+          VALUES (?, 'AJUSTEMENT', ?, 0, ?, 'SOLDE-INIT', 'Solde initial client SAV')
+        `).run(newId, initSolde, initSolde);
+      }
+
+      logAudit(db, {
+        userId: currentUser?.id,
+        username: currentUser?.username || 'Utilisateur',
+        action: 'CREATION_CLIENT_SAV',
+        module: 'REPARATION',
+        reference: `SAV-CLI-${newId}`,
+        details: `Nouveau client SAV: ${nom.trim()} (Solde: ${initSolde} DA)`
+      });
+
+      const created = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(newId);
+      return { success: true, data: created };
+    } catch (error) {
+      console.error('Erreur reparation:createSavClient', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('reparation:updateSavClient', async (event, data, currentUser) => {
+    try {
+      const { id, nom, telephone, adresse, notes, soldeDette } = data || {};
+      if (!id) return { success: false, error: 'ID client SAV requis' };
+      const current = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(id);
+      if (!current) return { success: false, error: 'Client SAV introuvable' };
+
+      const newNom = nom !== undefined ? String(nom).trim() : current.nom;
+      if (!newNom) return { success: false, error: 'Le nom du client SAV est obligatoire.' };
+      const newTel = telephone !== undefined ? String(telephone).trim() : current.telephone;
+      const newAdr = adresse !== undefined ? String(adresse).trim() : current.adresse;
+      const newNotes = notes !== undefined ? String(notes).trim() : current.notes;
+      const oldSolde = Number(current.soldeDette || 0);
+      const newSolde = soldeDette !== undefined ? Math.max(0, Math.round(Number(soldeDette) * 100) / 100) : oldSolde;
+
+      db.prepare(`
+        UPDATE sav_clients
+        SET nom = ?, telephone = ?, adresse = ?, notes = ?, soldeDette = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(newNom, newTel, newAdr, newNotes, newSolde, id);
+
+      if (newSolde !== oldSolde) {
+        db.prepare(`
+          INSERT INTO sav_client_movements (sav_client_id, type, montant, soldeAvant, soldeApres, referenceDocument, motif)
+          VALUES (?, 'MODIFICATION', ?, ?, ?, ?, ?)
+        `).run(
+          id,
+          Math.abs(newSolde - oldSolde),
+          oldSolde,
+          newSolde,
+          `MOD-SAV-${id}`,
+          `Modification manuelle du solde (${oldSolde} → ${newSolde} DA)`
+        );
+      }
+
+      logAudit(db, {
+        userId: currentUser?.id,
+        username: currentUser?.username || 'Utilisateur',
+        action: 'MODIFICATION_CLIENT_SAV',
+        module: 'REPARATION',
+        reference: `SAV-CLI-${id}`,
+        details: `Modification client SAV ${newNom} (Solde: ${oldSolde} → ${newSolde} DA)`
+      });
+
+      const updated = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(id);
+      return { success: true, data: updated };
+    } catch (error) {
+      console.error('Erreur reparation:updateSavClient', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('reparation:deleteSavClient', async (event, id, currentUser) => {
+    try {
+      if (!id) return { success: false, error: 'ID client SAV requis' };
+      const current = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(id);
+      if (!current) return { success: false, error: 'Client SAV introuvable' };
+
+      db.prepare('UPDATE reparations SET sav_client_id = NULL WHERE sav_client_id = ?').run(id);
+      db.prepare('DELETE FROM sav_client_movements WHERE sav_client_id = ?').run(id);
+      db.prepare('DELETE FROM sav_clients WHERE id = ?').run(id);
+
+      logAudit(db, {
+        userId: currentUser?.id,
+        username: currentUser?.username || 'Utilisateur',
+        action: 'SUPPRESSION_CLIENT_SAV',
+        module: 'REPARATION',
+        reference: `SAV-CLI-${id}`,
+        details: `Suppression client SAV: ${current.nom}`
+      });
+
+      return { success: true };
+    } catch (error) {
+      console.error('Erreur reparation:deleteSavClient', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('reparation:addSavClientPayment', async (event, { savClientId, montant, modePaiement = 'ESPECES', caisse = 'Caisse 1 (Magasin)', motif = '' }, currentUser) => {
+    try {
+      if (!savClientId) return { success: false, error: 'ID client SAV requis' };
+      const val = Math.round(Number(montant) * 100) / 100;
+      if (!val || val <= 0) return { success: false, error: 'Le montant du versement doit être supérieur à 0.' };
+
+      const client = db.prepare('SELECT * FROM sav_clients WHERE id = ?').get(savClientId);
+      if (!client) return { success: false, error: 'Client SAV introuvable' };
+
+      const soldeAvant = Number(client.soldeDette || 0);
+      const soldeApres = Math.max(0, Math.round((soldeAvant - val) * 100) / 100);
+      const refDoc = `VER-SAV-${Date.now().toString().slice(-6)}`;
+      const activeCaisse = caisse || currentUser?.caisse || 'Caisse 1 (Magasin)';
+
+      const payTx = db.transaction(() => {
+        db.prepare('UPDATE sav_clients SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(soldeApres, savClientId);
+
+        db.prepare(`
+          INSERT INTO sav_client_movements (
+            sav_client_id, type, montant, soldeAvant, soldeApres,
+            modePaiement, caisse, referenceDocument, motif
+          ) VALUES (?, 'VERSEMENT', ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          savClientId, val, soldeAvant, soldeApres,
+          modePaiement, activeCaisse, refDoc,
+          motif || `Versement client SAV (${client.nom})`
+        );
+
+        db.prepare(`
+          INSERT INTO cash_transactions (
+            numeroTransaction, type, categorie, montant, modePaiement,
+            tiers, referenceDocument, motif, caisse, dateTransaction
+          ) VALUES (?, 'ENCAISSEMENT', 'VERSEMENT_CLIENT_SAV', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        `).run(
+          refDoc, val, modePaiement,
+          client.nom, refDoc,
+          motif || `Versement dette client SAV ${client.nom}`,
+          activeCaisse
+        );
+
+        logAudit(db, {
+          userId: currentUser?.id,
+          username: currentUser?.username || 'Utilisateur',
+          action: 'VERSEMENT_CLIENT_SAV',
+          module: 'REPARATION',
+          reference: refDoc,
+          caisse: activeCaisse,
+          details: `Versement ${val} DA pour ${client.nom} (Solde: ${soldeAvant} → ${soldeApres} DA)`
+        });
+      });
+
+      payTx();
+      return { success: true, data: { soldeAvant, soldeApres, refDoc } };
+    } catch (error) {
+      console.error('Erreur reparation:addSavClientPayment', error);
+      return { success: false, error: error.message };
     }
   });
 }

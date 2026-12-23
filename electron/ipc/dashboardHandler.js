@@ -379,6 +379,7 @@ function registerDashboardHandlers(mainWindow) {
       `).all().map(p => ({
         ...p,
         _id: p.id,
+        dateFacture: p.dateAchat || p.dateFacture || p.created_at,
         totalTTC: Number(p.totalTTC || 0),
         montantPaye: Number(p.montantPaye || 0),
         montantReste: Number(p.montantReste || 0),

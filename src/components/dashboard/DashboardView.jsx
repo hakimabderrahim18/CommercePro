@@ -453,11 +453,13 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
                           {p.numeroFactureAchat}
                         </td>
                         <td className="px-4 py-3 text-slate-500">
-                          {new Date(p.dateFacture).toLocaleDateString('fr-FR', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric'
-                          })}
+                          {(() => {
+                            const raw = p.dateAchat || p.dateFacture || p.created_at;
+                            const d = raw ? parseAppDate(raw) : null;
+                            return d && !Number.isNaN(d.getTime())
+                              ? d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+                              : '-';
+                          })()}
                         </td>
                         <td className="px-4 py-3 font-semibold text-slate-800">
                           {p.fournisseur || p.supplier_nom || 'Fournisseur'}

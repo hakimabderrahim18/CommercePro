@@ -32,6 +32,7 @@ import DinateckRepairView from './DinateckRepairView';
 import TechniciansAccountsModal from './TechniciansAccountsModal';
 import PieceSearchAutocomplete from './PieceSearchAutocomplete';
 import RepairExitModal from './RepairExitModal';
+import PatternLockInput from './PatternLockInput';
 import { printHtmlContent, getPrinterSettings, savePrinterSettings } from '../../utils/printerHelper';
 import { 
   generateRepairLabelHtml, 
@@ -89,6 +90,7 @@ export default function ReparationsView() {
     modele: '',
     numeroSerie: '',
     motDePasseAppareil: '',
+    schemaVerrouillage: '',
     accessoires: 'Sans accessoire',
     panneDeclaree: '',
     estimationDevis: '',
@@ -699,6 +701,16 @@ export default function ReparationsView() {
                     />
                   </div>
                 </div>
+                {localStorage.getItem('commercepro_sav_pattern') !== 'false' && (
+                  <div className="mt-3">
+                    <PatternLockInput
+                      value={newRepForm.schemaVerrouillage}
+                      onChange={(val) => setNewRepForm({ ...newRepForm, schemaVerrouillage: val })}
+                      size={136}
+                      label="Schéma de déverrouillage (Optionnel)"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Panne & Estimation */}
@@ -1161,6 +1173,16 @@ export default function ReparationsView() {
                   <div>
                     <span className="text-[11px] font-bold text-slate-500 uppercase">PIN / Déverrouillage :</span>
                     <div className="font-mono font-black text-blue-700 text-sm">{selectedRep.motDePasseAppareil}</div>
+                  </div>
+                )}
+                {selectedRep.schemaVerrouillage && (
+                  <div>
+                    <PatternLockInput
+                      value={selectedRep.schemaVerrouillage}
+                      readOnly={true}
+                      size={110}
+                      label="Schéma de déverrouillage"
+                    />
                   </div>
                 )}
               </div>
