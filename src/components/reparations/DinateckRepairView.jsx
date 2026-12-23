@@ -832,10 +832,25 @@ export default function DinateckRepairView({
                               <button
                                 type="button"
                                 onClick={() => openFiche(rep)}
-                                className="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg font-bold transition"
+                                className="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg font-bold transition cursor-pointer"
                               >
                                 Fiche
                               </button>
+                              {rep.clientTelephone && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const res = sendSavWhatsappNotification(rep);
+                                    if (!res.success) showNotification(res.error, 'error');
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg font-bold transition cursor-pointer"
+                                  title="Envoyer un message WhatsApp au client"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  <span>WhatsApp</span>
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>

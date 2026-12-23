@@ -13,10 +13,12 @@ import {
   DollarSign, 
   CreditCard,
   Building2,
-  FileText
+  FileText,
+  MessageCircle
 } from 'lucide-react';
 import { generateRepairDeliveryHtml } from '../../utils/repairPrinterHelper';
 import { printHtmlContent, getPrinterSettings } from '../../utils/printerHelper';
+import { sendSavWhatsappNotification } from '../../utils/savWhatsappHelper';
 
 export default function RepairExitModal({
   isOpen,
@@ -173,37 +175,50 @@ export default function RepairExitModal({
         )}
 
         {/* Fiche Appareil & Client */}
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-3.5 rounded-2xl text-white flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div className="bg-slate-100 border border-slate-200 p-3.5 rounded-2xl text-slate-900 flex flex-wrap items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-600/30 border border-blue-400/40 rounded-xl">
-              <Smartphone className="w-6 h-6 text-blue-400" />
+            <div className="p-2.5 bg-blue-100 border border-blue-200 rounded-xl">
+              <Smartphone className="w-6 h-6 text-blue-700" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black tracking-wide">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-black tracking-wide text-slate-900">
                   {reparation.appareilType} {reparation.marque} {reparation.modele}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-200">
                   {reparation.numeroReparation}
                 </span>
               </div>
-              <div className="text-xs text-slate-300 flex items-center gap-3 mt-0.5">
-                <span>Client : <strong className="text-white">{reparation.clientNom}</strong></span>
+              <div className="text-xs text-slate-600 flex items-center flex-wrap gap-3 mt-0.5">
+                <span>Client : <strong className="text-slate-900">{reparation.clientNom}</strong></span>
                 {reparation.clientTelephone && (
-                  <span>Tél : <strong className="text-white">{reparation.clientTelephone}</strong></span>
+                  <span>Tél : <strong className="text-slate-900">{reparation.clientTelephone}</strong></span>
                 )}
                 {reparation.numeroSerie && (
-                  <span>IMEI/Série : <strong className="text-white">{reparation.numeroSerie}</strong></span>
+                  <span>IMEI/Série : <strong className="text-slate-900">{reparation.numeroSerie}</strong></span>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="text-right">
-            <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Statut atelier</span>
-            <span className="inline-block px-2.5 py-1 rounded-full text-xs font-black bg-emerald-500 text-white shadow-xs">
-              Sortie vers Client
-            </span>
+          <div className="flex items-center gap-2">
+            {reparation.clientTelephone && (
+              <button
+                type="button"
+                onClick={() => sendSavWhatsappNotification({ ...reparation, totalTTC: netAPayer })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 transition cursor-pointer"
+                title="Envoyer le message WhatsApp au client"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Envoyer WhatsApp</span>
+              </button>
+            )}
+            <div className="text-right">
+              <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Statut atelier</span>
+              <span className="inline-block px-2.5 py-1 rounded-full text-xs font-black bg-emerald-600 text-white shadow-xs">
+                Sortie vers Client
+              </span>
+            </div>
           </div>
         </div>
 

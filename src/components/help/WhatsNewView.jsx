@@ -4,10 +4,27 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.37',
+    date: '23/12/2026',
+    title: 'Correction des couleurs du modal Sortie Atelier & Bouton WhatsApp visible',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Lisibilité du modal Sortie Téléphone',
+        desc: 'Correction du contraste texte/fond dans l’en-tête du modal Sortie Atelier (Client, Tél, IMEI/Série).'
+      },
+      {
+        type: 'improved',
+        title: 'Bouton WhatsApp accessible partout dans le SAV',
+        desc: 'Bouton « WhatsApp » / « Envoyer WhatsApp » disponible directement sur chaque ligne de la liste, dans la fiche réparation et dans le modal Sortie Téléphone.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.36',
     date: '23/12/2026',
     title: 'SAV : Schéma 3×3, Clients SAV dédiés, WhatsApp auto & Icône barre des tâches',
-    isLatest: true,
     highlights: [
       {
         type: 'new',
