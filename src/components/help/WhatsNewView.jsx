@@ -4,10 +4,32 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.38',
+    date: '24/12/2026',
+    title: 'Photos de l’appareil en SAV, Modal Clients SAV & Filtre Vente/Réparation',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Photos de l’appareil en panne (Ajout, Modif, Suppression)',
+        desc: 'Ajoutez plusieurs photos à la réception d’une réparation, modifiez-les, supprimez-les ou agrandissez-les depuis la fiche SAV.'
+      },
+      {
+        type: 'new',
+        title: 'Modal Clients SAV & Filtre Clients Vente / Réparation',
+        desc: 'Modal complet des clients SAV (soldes, dettes, téléphone, ajout/modif/suppression) et filtre dédié dans Clients & Dettes.'
+      },
+      {
+        type: 'improved',
+        title: 'WhatsApp SAV sur tous les changements de statut',
+        desc: 'Ouverture automatique WhatsApp vérifiée sur Liste, Kanban, Calendrier et Fiche dès que le statut passe à Réparé.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.37',
     date: '23/12/2026',
     title: 'Correction des couleurs du modal Sortie Atelier & Bouton WhatsApp visible',
-    isLatest: true,
     highlights: [
       {
         type: 'fix',
