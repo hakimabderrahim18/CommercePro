@@ -4,10 +4,32 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.39',
+    date: '26/12/2026',
+    title: 'SAV Complet (Standard & Dinateck), WhatsApp auto sur Livré & Connexion sécurisée',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Réception SAV enrichie (Standard & Dinateck)',
+        desc: 'Ajout des champs Priorité, Délai estimé, État réception, Sous garantie, Versement/Acompte, Mode de paiement, Caisse d’encaissement et Réparateur.'
+      },
+      {
+        type: 'improved',
+        title: 'WhatsApp automatique au statut « Réparé » ou « Livré »',
+        desc: 'Envoi WhatsApp disponible en Mode Standard et Dinateck, avec déclenchement automatique dès que le statut passe à Réparé ou Livré.'
+      },
+      {
+        type: 'improved',
+        title: 'Écran de connexion sécurisé',
+        desc: 'Suppression du bouton Accès Direct sans mot de passe sur la page de connexion.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.38',
     date: '24/12/2026',
     title: 'Photos de l’appareil en SAV, Modal Clients SAV & Filtre Vente/Réparation',
-    isLatest: true,
     highlights: [
       {
         type: 'new',

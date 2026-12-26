@@ -17,8 +17,8 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.38';
-const NAME = 'Commerce Pro v1.0.38';
+const TAG = 'v1.0.39';
+const NAME = 'Commerce Pro v1.0.39';
 const BODY = `## Commerce Pro v1.0.35 - Correctif (Bug Fix)
 
 ### Corrections apportées :
