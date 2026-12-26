@@ -1011,6 +1011,10 @@ function initTables(database) {
       montantReste REAL DEFAULT 0,
       modePaiement TEXT DEFAULT 'ESPECES',
       caisse TEXT DEFAULT 'Caisse 1 (Magasin)',
+      priorite TEXT DEFAULT 'Normale',
+      delaiEstime TEXT DEFAULT '',
+      etatReception TEXT DEFAULT 'Bon état',
+      sousGarantie INTEGER DEFAULT 0,
       dateReception DATETIME DEFAULT CURRENT_TIMESTAMP,
       dateDiagnostic DATETIME,
       dateReparation DATETIME,
@@ -1130,6 +1134,18 @@ function initTables(database) {
   } catch (e) {}
   try {
     database.exec("ALTER TABLE reparations ADD COLUMN photos TEXT DEFAULT '[]';");
+  } catch (e) {}
+  try {
+    database.exec("ALTER TABLE reparations ADD COLUMN priorite TEXT DEFAULT 'Normale';");
+  } catch (e) {}
+  try {
+    database.exec("ALTER TABLE reparations ADD COLUMN delaiEstime TEXT DEFAULT '';");
+  } catch (e) {}
+  try {
+    database.exec("ALTER TABLE reparations ADD COLUMN etatReception TEXT DEFAULT 'Bon état';");
+  } catch (e) {}
+  try {
+    database.exec("ALTER TABLE reparations ADD COLUMN sousGarantie INTEGER DEFAULT 0;");
   } catch (e) {}
   try {
     database.exec(`

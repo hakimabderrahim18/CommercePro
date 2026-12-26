@@ -351,6 +351,10 @@ function registerReparationHandlers(mainWindow) {
         reparateur_id = null,
         reparateurNom = '',
         caisse = currentUser?.caisse || 'Caisse 1 (Magasin)',
+        priorite = 'Normale',
+        delaiEstime = '',
+        etatReception = 'Bon état',
+        sousGarantie = false,
         notes = ''
       } = data || {};
 
@@ -396,20 +400,24 @@ function registerReparationHandlers(mainWindow) {
             marque, modele, numeroSerie, motDePasseAppareil, schemaVerrouillage, photos, accessoires,
             panneDeclaree, statut, estimationDevis, coutMainOeuvre, coutPieces,
             totalTTC, acomptePaye, montantPaye, montantReste, modePaiement,
-            reparateur_id, reparateurNom, caisse, notes, dateReception, created_at, updated_at
+            reparateur_id, reparateurNom, caisse, priorite, delaiEstime, etatReception, sousGarantie,
+            notes, dateReception, created_at, updated_at
           ) VALUES (
             ?, ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?, ?, ?,
             ?, 'RECEPTIONNE', ?, 0, 0,
             ?, ?, ?, ?, ?,
-            ?, ?, ?, ?, ?, ?, ?
+            ?, ?, ?, ?, ?, ?, ?,
+            ?, ?, ?, ?
           )
         `).run(
           numRep, client_id || null, resolvedSavClientId, clientNom.trim(), clientTelephone.trim(), appareilType.trim(),
           marque.trim(), modele.trim(), numeroSerie.trim(), motDePasseAppareil.trim(), String(schemaVerrouillage || '').trim(), JSON.stringify(parsePhotos(photos)), accessoires.trim(),
           panneDeclaree.trim(), devis,
           devis, acompte, acompte, initialReste, modePaiement,
-          reparateur_id || null, reparateurNom || '', caisse, notes.trim(), nowIso, nowIso, nowIso
+          reparateur_id || null, reparateurNom || '', caisse,
+          String(priorite || 'Normale'), String(delaiEstime || ''), String(etatReception || 'Bon état'), sousGarantie ? 1 : 0,
+          notes.trim(), nowIso, nowIso, nowIso
         );
 
         const repId = res.lastInsertRowid;
@@ -503,6 +511,10 @@ function registerReparationHandlers(mainWindow) {
       const reparateurNom = updates.reparateurNom !== undefined ? updates.reparateurNom : current.reparateurNom;
       const notes = updates.notes !== undefined ? updates.notes : current.notes;
       const caisse = updates.caisse !== undefined ? updates.caisse : current.caisse;
+      const priorite = updates.priorite !== undefined ? updates.priorite : (current.priorite || 'Normale');
+      const delaiEstime = updates.delaiEstime !== undefined ? updates.delaiEstime : (current.delaiEstime || '');
+      const etatReception = updates.etatReception !== undefined ? updates.etatReception : (current.etatReception || 'Bon état');
+      const sousGarantie = updates.sousGarantie !== undefined ? (updates.sousGarantie ? 1 : 0) : (current.sousGarantie ? 1 : 0);
 
       // Recalculer le total
       const totalTTC = Math.round((coutMainOeuvre + Number(current.coutPieces || 0)) * 100) / 100;
@@ -526,7 +538,8 @@ function registerReparationHandlers(mainWindow) {
             accessoires = ?, panneDeclaree = ?, estimationDevis = ?, acomptePaye = ?,
             constatTechnique = ?, coutMainOeuvre = ?, totalTTC = ?,
             montantPaye = ?, montantReste = ?, reparateur_id = ?, reparateurNom = ?,
-            notes = ?, caisse = ?, dateDiagnostic = COALESCE(?, dateDiagnostic),
+            notes = ?, caisse = ?, priorite = ?, delaiEstime = ?, etatReception = ?, sousGarantie = ?,
+            dateDiagnostic = COALESCE(?, dateDiagnostic),
             dateReparation = COALESCE(?, dateReparation), updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(
@@ -535,7 +548,8 @@ function registerReparationHandlers(mainWindow) {
         accessoires, panneDeclaree, estimationDevis, acomptePaye,
         constatTechnique, coutMainOeuvre, totalTTC,
         montantPaye, montantReste, reparateur_id, reparateurNom,
-        notes, caisse, dateDiag, dateRep, id
+        notes, caisse, priorite, delaiEstime, etatReception, sousGarantie,
+        dateDiag, dateRep, id
       );
 
       // Synchroniser le delta de reste à payer sur le client SAV si lié (hors livraison gérée par processReparationExit)

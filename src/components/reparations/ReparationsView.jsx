@@ -105,6 +105,10 @@ export default function ReparationsView() {
     reparateur_id: '',
     reparateurNom: '',
     caisse: currentUser?.caisse || 'Caisse Atelier',
+    priorite: 'Normale',
+    delaiEstime: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+    etatReception: 'Bon état',
+    sousGarantie: false,
     notes: ''
   });
 
@@ -237,6 +241,12 @@ export default function ReparationsView() {
       if (res.success) {
         showNotification(`Statut mis à jour : ${newStatut.replace('_', ' ')}`);
         loadData();
+        if (newStatut === 'REPARE' || newStatut === 'LIVRE') {
+          const waCfg = getSavWhatsappSettings();
+          if (waCfg.enabled && waCfg.autoOpenOnRepaired && res.data?.clientTelephone) {
+            sendSavWhatsappNotification(res.data, waCfg);
+          }
+        }
       } else {
         showNotification(res.error || 'Erreur mise à jour statut.', 'error');
       }
@@ -323,6 +333,12 @@ export default function ReparationsView() {
         showNotification(`Réparation passée au statut : ${statut}`);
         setSelectedRep(res.data);
         loadData();
+        if ((statut === 'REPARE' || statut === 'LIVRE') && selectedRep?.statut !== statut) {
+          const waCfg = getSavWhatsappSettings();
+          if (waCfg.enabled && waCfg.autoOpenOnRepaired && res.data?.clientTelephone) {
+            sendSavWhatsappNotification(res.data, waCfg);
+          }
+        }
       } else {
         showNotification(res.error || 'Erreur mise à jour.', 'error');
       }
@@ -745,8 +761,19 @@ export default function ReparationsView() {
                 </h4>
                 
                 <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-700">Description de la Panne *</label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(newRepForm.sousGarantie)}
+                        onChange={(e) => setNewRepForm({ ...newRepForm, sousGarantie: e.target.checked })}
+                        className="rounded text-blue-600"
+                      />
+                      <span>Sous garantie</span>
+                    </label>
+                  </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Description de la Panne *</label>
                     <textarea
                       required
                       rows={2}
@@ -755,6 +782,47 @@ export default function ReparationsView() {
                       placeholder="Ex: Écran cassé ne s'allume plus, connecteur de charge endommagé..."
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-rose-500"
                     />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Priorité</label>
+                      <select
+                        value={newRepForm.priorite || 'Normale'}
+                        onChange={(e) => setNewRepForm({ ...newRepForm, priorite: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-rose-500"
+                      >
+                        <option value="Basse">Basse</option>
+                        <option value="Normale">Normale</option>
+                        <option value="Haute">Haute</option>
+                        <option value="Urgente">⚡ Urgente</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Délai estimé</label>
+                      <input
+                        type="date"
+                        value={newRepForm.delaiEstime || ''}
+                        onChange={(e) => setNewRepForm({ ...newRepForm, delaiEstime: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-rose-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">État à la réception</label>
+                      <select
+                        value={newRepForm.etatReception || 'Bon état'}
+                        onChange={(e) => setNewRepForm({ ...newRepForm, etatReception: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-rose-500"
+                      >
+                        <option value="Bon état">Bon état</option>
+                        <option value="Rayures légères">Rayures légères</option>
+                        <option value="Chocs / Fissures">Chocs / Fissures</option>
+                        <option value="Écran cassé">Écran cassé</option>
+                        <option value="Traces d'eau">Traces d'eau</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -1010,6 +1078,21 @@ export default function ReparationsView() {
                             Atelier
                           </button>
 
+                          {rep.clientTelephone && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const res = sendSavWhatsappNotification(rep);
+                                if (!res.success) showNotification(res.error, 'error');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg font-bold border border-emerald-200 transition cursor-pointer"
+                              title="Envoyer message WhatsApp au client"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>WhatsApp</span>
+                            </button>
+                          )}
+
                           {/* Imprimer Étiquette */}
                           <button
                             type="button"
@@ -1193,6 +1276,20 @@ export default function ReparationsView() {
                   <span className="text-[11px] font-bold text-slate-500 uppercase">Appareil :</span>
                   <div className="font-black text-slate-900 text-sm">{selectedRep.appareilType} {selectedRep.marque} {selectedRep.modele}</div>
                 </div>
+                {selectedRep.clientTelephone && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = sendSavWhatsappNotification(selectedRep);
+                      if (!res.success) showNotification(res.error, 'error');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-black transition cursor-pointer"
+                    title="Envoyer message WhatsApp au client"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>WhatsApp</span>
+                  </button>
+                )}
                 {selectedRep.motDePasseAppareil && (
                   <div>
                     <span className="text-[11px] font-bold text-slate-500 uppercase">PIN / Déverrouillage :</span>

@@ -2210,7 +2210,7 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                       }}
                       className="rounded text-emerald-600"
                     />
-                    <span>Ouvrir WhatsApp automatiquement dès que le statut passe à « Réparé »</span>
+                    <span>Ouvrir WhatsApp automatiquement dès que le statut passe à « Réparé » ou « Livré »</span>
                   </label>
 
                   <div>

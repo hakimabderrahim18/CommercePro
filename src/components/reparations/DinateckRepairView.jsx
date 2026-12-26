@@ -264,11 +264,11 @@ export default function DinateckRepairView({
       if (res.success) {
         showNotification(`Statut mis à jour vers : ${newStatus}`);
         doRefresh();
-        if (newStatus === 'REPARE') {
+        if ((newStatus === 'REPARE' || newStatus === 'LIVRE')) {
           const waCfg = getSavWhatsappSettings();
           const targetRep = res.data || (reparations || []).find(r => r.id === repId);
           if (waCfg.enabled && waCfg.autoOpenOnRepaired && targetRep?.clientTelephone) {
-            sendSavWhatsappNotification({ ...targetRep, statut: 'REPARE' }, waCfg);
+            sendSavWhatsappNotification({ ...targetRep, statut: newStatus }, waCfg);
           }
         }
       } else {

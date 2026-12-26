@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { generateRepairDeliveryHtml } from '../../utils/repairPrinterHelper';
 import { printHtmlContent, getPrinterSettings } from '../../utils/printerHelper';
-import { sendSavWhatsappNotification } from '../../utils/savWhatsappHelper';
+import { sendSavWhatsappNotification, getSavWhatsappSettings } from '../../utils/savWhatsappHelper';
 
 export default function RepairExitModal({
   isOpen,
@@ -136,6 +136,14 @@ export default function RepairExitModal({
       }
 
       const updatedRep = res.data;
+
+      // Notification WhatsApp automatique lors de la livraison (statut LIVRE)
+      try {
+        const waCfg = getSavWhatsappSettings();
+        if (waCfg.enabled && waCfg.autoOpenOnRepaired && updatedRep?.clientTelephone) {
+          sendSavWhatsappNotification(updatedRep, waCfg);
+        }
+      } catch (waErr) {}
 
       // Impression du bon de restitution / livraison si cochée
       if (printReceipt) {
