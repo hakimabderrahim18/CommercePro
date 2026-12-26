@@ -465,7 +465,7 @@ export default function DinateckRepairView({
     }
 
     try {
-      const acompte = newOrderForm.acomptePayeMaintenant ? Number(newOrderForm.acomptePaye || 0) : 0;
+      const acompte = Number(newOrderForm.acomptePaye || 0);
       const res = await api.reparation.create({
         ...newOrderForm,
         acomptePaye: acompte
@@ -2214,7 +2214,7 @@ export default function DinateckRepairView({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Technicien</label>
+              <label className="block font-bold text-slate-700 mb-1">Technicien / Réparateur</label>
               <select
                 value={newOrderForm.reparateur_id}
                 onChange={(e) => {
@@ -2263,9 +2263,9 @@ export default function DinateckRepairView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Acompte demandé (indicatif)</label>
+                <label className="block font-bold text-slate-700 mb-1">Estimation Devis (DA)</label>
                 <div className="flex items-center gap-1.5">
                   <input
                     type="number"
@@ -2273,8 +2273,7 @@ export default function DinateckRepairView({
                     value={newOrderForm.estimationDevis}
                     onChange={(e) => setNewOrderForm({ 
                       ...newOrderForm, 
-                      estimationDevis: e.target.value,
-                      acomptePaye: newOrderForm.acomptePayeMaintenant ? e.target.value : newOrderForm.acomptePaye 
+                      estimationDevis: e.target.value
                     })}
                     placeholder="0"
                     className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-black text-slate-900"
@@ -2283,20 +2282,55 @@ export default function DinateckRepairView({
                 </div>
               </div>
 
-              <div className="flex flex-col justify-end">
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-800">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Versement / Acompte (DA)</label>
+                <div className="flex items-center gap-1.5">
                   <input
-                    type="checkbox"
-                    checked={newOrderForm.acomptePayeMaintenant}
+                    type="number"
+                    min="0"
+                    value={newOrderForm.acomptePaye}
                     onChange={(e) => setNewOrderForm({ 
                       ...newOrderForm, 
-                      acomptePayeMaintenant: e.target.checked,
-                      acomptePaye: e.target.checked ? (newOrderForm.estimationDevis || '0') : ''
+                      acomptePaye: e.target.value,
+                      acomptePayeMaintenant: Number(e.target.value || 0) > 0
                     })}
-                    className="w-4 h-4 rounded text-blue-600"
+                    placeholder="0"
+                    className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-black text-emerald-700"
                   />
-                  <span>Le client a payé un acompte maintenant</span>
-                </label>
+                  <span className="font-bold text-slate-500">DA</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Mode de paiement</label>
+                <select
+                  value={newOrderForm.modePaiement}
+                  onChange={(e) => setNewOrderForm({ ...newOrderForm, modePaiement: e.target.value })}
+                  className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-800"
+                >
+                  <option value="ESPECES">Espèces</option>
+                  <option value="CARTE">Carte / TPE</option>
+                  <option value="VIREMENT">Virement / CCP</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Caisse d'encaissement</label>
+                <select
+                  value={newOrderForm.caisse}
+                  onChange={(e) => setNewOrderForm({ ...newOrderForm, caisse: e.target.value })}
+                  className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-800"
+                >
+                  {caisses.length > 0 ? (
+                    caisses.map((c) => (
+                      <option key={c.id || c.nom} value={c.nom}>
+                        {c.nom}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="Caisse 1 (Magasin)">Caisse 1 (Magasin)</option>
+                  )}
+                </select>
               </div>
             </div>
           </div>
