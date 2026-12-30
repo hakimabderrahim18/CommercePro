@@ -4,10 +4,22 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.42',
+    date: '30/12/2026',
+    title: 'Correctif calcul Bénéfice Net sur retours (suppression de la double déduction x2)',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Calcul exact du Bénéfice Net après retour',
+        desc: 'Correction de la double déduction (x2) lorsque le bon et son retour sont dans la même période, et ajustement du coût d’achat sur les quantités nettes après retour.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.41',
     date: '30/12/2026',
     title: 'Retours avancés (Cassé -> Pertes vs Stock, Décaissement, Bénéfice Net) & POS -Quantité / Flèches',
-    isLatest: true,
     highlights: [
       {
         type: 'improved',

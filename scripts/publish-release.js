@@ -17,16 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.41';
-const NAME = 'Commerce Pro v1.0.41';
-const BODY = `## Commerce Pro v1.0.41 - Retours avancés (Cassé/Perte vs Stock), POS Flèches & -Quantité
+const TAG = 'v1.0.42';
+const NAME = 'Commerce Pro v1.0.42';
+const BODY = `## Commerce Pro v1.0.42 - Correctif double déduction du bénéfice sur les retours
 
-### Nouveautés & Améliorations :
-- **KPI Bénéfice Net & Retours :** lors d'un retour, seul le bénéfice de la part effectivement versée est déduit du Bénéfice Net (0 déduction si aucun versement).
-- **Cause du retour (Cassé -> Perte / Autre -> Stock) :** choix de la cause lors du retour ; si \`Cassé\`, l'article est ajouté aux **Pertes** KPI sans remise en stock ; sinon il est réintégré au stock.
-- **Montant de décaissement libre :** champ dédié dans les modales de retour pour fixer le montant exact à décaisser.
-- **POS \`-quantite\` = Retour :** saisir une quantité négative (ex: \`-2\` ou \`-2*code\`) enregistre automatiquement un retour client et réincrémente le stock.
-- **POS Navigation flèches & Client Comptoir :** navigation au clavier (Haut/Bas + Entrée) dans la liste de recherche produits et champ client libre initialisé à vide.
+### Correction apportée :
+- **Tableau de bord (`dashboardHandler.js`) :** suppression de la double déduction (x2) du bénéfice et du CA lors d'un retour lié à un bon de la même période, et ajustement du coût d'achat sur les quantités nettes (`quantite - quantiteRetournee`).
 `;
 
 function request(options, data) {
