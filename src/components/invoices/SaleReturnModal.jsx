@@ -8,6 +8,8 @@ export default function SaleReturnModal({ isOpen, onClose, invoice, onReturnProc
   const [returnItems, setReturnItems] = useState([]);
   const [motif, setMotif] = useState('Produit défectueux / Non conforme');
   const [modeRemboursement, setModeRemboursement] = useState('ESPECES');
+  const [causeRetour, setCauseRetour] = useState('AUTRE');
+  const [montantDecaissement, setMontantDecaissement] = useState('');
   const [clientLibre, setClientLibre] = useState('');
   const [customers, setCustomers] = useState([]);
   const [showClientSuggestions, setShowClientSuggestions] = useState(false);
@@ -199,7 +201,9 @@ export default function SaleReturnModal({ isOpen, onClose, invoice, onReturnProc
         caisse: activeInvoice.caisse || 'Caisse 1',
         items: itemsToReturn,
         motif: motif.trim(),
-        modeRemboursement
+        modeRemboursement,
+        causeRetour,
+        montantDecaissement: montantDecaissement === '' ? undefined : Number(montantDecaissement)
       });
 
       if (res.success) {
@@ -511,26 +515,53 @@ export default function SaleReturnModal({ isOpen, onClose, invoice, onReturnProc
           </table>
         </div>
 
-        {/* Total remboursement preview */}
-        <div className="p-3 bg-slate-900 text-white rounded-xl flex items-center justify-between text-xs font-bold shadow-inner">
-          <span className="text-slate-300">Montant total du remboursement :</span>
-          <span className="text-base font-black text-rose-400">
-            {totalRemboursement.toLocaleString('fr-DZ')} DA
-          </span>
+        {/* Total remboursement preview & Montant décaissement */}
+        <div className="p-3 bg-slate-900 text-white rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs font-bold shadow-inner">
+          <div>
+            <span className="text-slate-300 block">Montant total du retour :</span>
+            <span className="text-base font-black text-rose-400">
+              {totalRemboursement.toLocaleString('fr-DZ')} DA
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-slate-300 text-[11px]">Montant à décaisser (DA) :</label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={montantDecaissement}
+              onChange={(e) => setMontantDecaissement(e.target.value)}
+              placeholder={String(totalRemboursement)}
+              className="w-28 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-right text-sm font-black text-amber-400 focus:outline-blue-500"
+            />
+          </div>
         </div>
 
-        {/* Mode de remboursement */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Mode de Remboursement</label>
-          <select
-            value={modeRemboursement}
-            onChange={(e) => setModeRemboursement(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500 cursor-pointer"
-          >
-            <option value="ESPECES">Remboursement en Espèces (Caisse)</option>
-            <option value="DEDUCTION_DETTE">Déduction sur la dette / compte client</option>
-            <option value="AVOIR_CLIENT">Générer un avoir client</option>
-          </select>
+        {/* Mode de remboursement & Cause */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Mode de Remboursement</label>
+            <select
+              value={modeRemboursement}
+              onChange={(e) => setModeRemboursement(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500 cursor-pointer"
+            >
+              <option value="ESPECES">Remboursement en Espèces (Caisse)</option>
+              <option value="DEDUCTION_DETTE">Déduction sur la dette / compte client</option>
+              <option value="AVOIR_CLIENT">Générer un avoir client</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Cause du retour *</label>
+            <select
+              value={causeRetour}
+              onChange={(e) => setCauseRetour(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:bg-white focus:outline-blue-500 cursor-pointer"
+            >
+              <option value="AUTRE">Autre / Retour normal (Ajouter au stock)</option>
+              <option value="CASSE">Cassé / Endommagé (Ajouter aux Pertes KPI)</option>
+            </select>
+          </div>
         </div>
 
         {/* Motif */}

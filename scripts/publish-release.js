@@ -17,17 +17,16 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.40';
-const NAME = 'Commerce Pro v1.0.40';
-const BODY = `## Commerce Pro v1.0.40 - Améliorations POS, KPI Retours, Stock & Impressions 80mm
+const TAG = 'v1.0.41';
+const NAME = 'Commerce Pro v1.0.41';
+const BODY = `## Commerce Pro v1.0.41 - Retours avancés (Cassé/Perte vs Stock), POS Flèches & -Quantité
 
 ### Nouveautés & Améliorations :
-- **KPI Somme de Retours :** carte dédiée sur le tableau de bord (séparée des charges) ; lors d'un retour partiellement payé/non payé, seul le montant versé s'ajoute aux retours et le reste impayé est supprimé totalement.
-- **POS Navigation & Catalogue :** navigation par flèches (Haut/Bas) dans le panier, raccourci \`F4\` pour saisir la quantité du produit sélectionné, et ouverture du modal Catalogue Produits (filtre Stock Positif / Nul) sur \`Entrée\` dans la barre de recherche.
-- **Stock :** exclusion des packs de la valeur du stock (composants déjà comptés) et valeurs initiales à \`0\` (quantité & seuil de rupture).
-- **Impressions 80mm directes & rapides :** situation client et bons de commande imprimés directement sur l'imprimante thermique 80mm (sans dialogue ni confirmation, imprimantes d'étiquettes exclues).
-- **Dates modifiables :** champ date (initialisé à aujourd'hui) sur les versements clients/fournisseurs, encaissements et décaissements.
-- **Codes BC compacts :** numérotation \`BC2026120001\` sans tiret.
+- **KPI Bénéfice Net & Retours :** lors d'un retour, seul le bénéfice de la part effectivement versée est déduit du Bénéfice Net (0 déduction si aucun versement).
+- **Cause du retour (Cassé -> Perte / Autre -> Stock) :** choix de la cause lors du retour ; si \`Cassé\`, l'article est ajouté aux **Pertes** KPI sans remise en stock ; sinon il est réintégré au stock.
+- **Montant de décaissement libre :** champ dédié dans les modales de retour pour fixer le montant exact à décaisser.
+- **POS \`-quantite\` = Retour :** saisir une quantité négative (ex: \`-2\` ou \`-2*code\`) enregistre automatiquement un retour client et réincrémente le stock.
+- **POS Navigation flèches & Client Comptoir :** navigation au clavier (Haut/Bas + Entrée) dans la liste de recherche produits et champ client libre initialisé à vide.
 `;
 
 function request(options, data) {

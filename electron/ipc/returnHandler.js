@@ -238,6 +238,8 @@ function registerReturnHandlers(mainWindow) {
         items = [],
         motif = 'Retour marchandise',
         modeRemboursement = 'ESPECES',
+        causeRetour = 'AUTRE', // 'AUTRE' (stock) | 'CASSE' (perte)
+        montantDecaissement = null,
         dateRetour = new Date().toISOString()
       } = returnData;
 
@@ -323,7 +325,11 @@ function registerReturnHandlers(mainWindow) {
       const unpaidCleared = invoice
         ? Math.min(totalRembourse, Math.max(0, Number(invoice.montantReste || 0)))
         : 0;
-      const effectiveRefund = Math.max(0, Math.round((totalRembourse - unpaidCleared) * 100) / 100);
+      const computedRefund = Math.max(0, Math.round((totalRembourse - unpaidCleared) * 100) / 100);
+      const hasCustomDecaissement = montantDecaissement !== null && montantDecaissement !== undefined && montantDecaissement !== '' && !isNaN(Number(montantDecaissement));
+      const effectiveRefund = hasCustomDecaissement
+        ? Math.max(0, Math.round(Number(montantDecaissement) * 100) / 100)
+        : computedRefund;
 
       const saleReturnTx = db.transaction(() => {
         const retInfo = db.prepare(`
@@ -366,7 +372,38 @@ function registerReturnHandlers(mainWindow) {
             item.totalLigne
           );
 
-          if (item.isPack && Array.isArray(item.packItems) && item.packItems.length > 0) {
+          if (causeRetour === 'CASSE') {
+            // Cause = Cassé : ne pas remettre en stock, ajouter directement aux Pertes (product_losses)
+            const datePrefixLoss = new Date().toISOString().slice(0, 7).replace('-', '');
+            const countLossRow = db.prepare('SELECT COUNT(*) as c FROM product_losses WHERE numeroDeclaration LIKE ?').get(`PRT-${datePrefixLoss}%`);
+            const nextLossNum = (countLossRow ? countLossRow.c : 0) + 1;
+            const numLoss = `PRT-${datePrefixLoss}-${String(nextLossNum).padStart(4, '0')}`;
+            const prodLossRow = item.productId ? db.prepare('SELECT categorie, prixAchat, prixVente FROM products WHERE id = ?').get(item.productId) : null;
+            const paUnit = Number(prodLossRow?.prixAchat || 0);
+            const pvUnit = Number(prodLossRow?.prixVente || item.prixUnitaire || 0);
+            const valeurPerte = Math.round((item.quantite * paUnit) * 100) / 100;
+
+            db.prepare(`
+              INSERT INTO product_losses (
+                numeroDeclaration, product_id, reference, nom, categorie,
+                quantite, prixAchatUnitaire, prixVenteUnitaire, valeurPerte,
+                typePerte, motif, declarePar, dateDeclaration, created_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'CASSE', ?, 'Retour Client', ?, ?)
+            `).run(
+              numLoss,
+              item.productId || null,
+              item.reference || 'REF',
+              item.nom || 'Article',
+              prodLossRow?.categorie || '',
+              item.quantite,
+              paUnit,
+              pvUnit,
+              valeurPerte,
+              `Retour cassé (${numeroRetour}) : ${motif}`,
+              dateRetour,
+              dateRetour
+            );
+          } else if (item.isPack && Array.isArray(item.packItems) && item.packItems.length > 0) {
             for (const comp of item.packItems) {
               const compId = parseInt(comp.productId || comp.id, 10);
               if (!compId) continue;

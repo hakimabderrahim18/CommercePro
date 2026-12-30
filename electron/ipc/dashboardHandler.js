@@ -200,22 +200,36 @@ function registerDashboardHandlers(mainWindow) {
       `).get(...movFilter.params);
       const periodVersementsComptes = round2(accountVersementsRow?.total || 0);
 
-      // 1d. Retours clients (Avoirs / Remboursements) -> déduits du CA & de la marge (coût des articles retournés réintégré)
-      const saleReturnsRow = db.prepare(`
-        SELECT COALESCE(SUM(sr.montantTotalRembourse), 0) as total
+      // 1d. Retours clients (Avoirs / Remboursements) -> seul le bénéfice des retours effectivement versés est déduit de la marge
+      const saleReturnsRows = db.prepare(`
+        SELECT sr.id,
+               COALESCE(sr.montantTotalRembourse, 0) as refunded,
+               COALESCE(SUM(sri.totalLigne), 0) as itemsTotal,
+               COALESCE(SUM(sri.quantiteRetournee * COALESCE(p.prixAchat, 0)), 0) as itemsCost
         FROM sale_returns sr
-        WHERE ${retFilter.sql}
-      `).get(...retFilter.params);
-      const periodRetoursVente = round2(saleReturnsRow?.total || 0);
-
-      const returnedCostRow = db.prepare(`
-        SELECT COALESCE(SUM(sri.quantiteRetournee * COALESCE(p.prixAchat, 0)), 0) as returnedCost
-        FROM sale_return_items sri
-        JOIN sale_returns sr ON sri.return_id = sr.id
+        LEFT JOIN sale_return_items sri ON sri.return_id = sr.id
         LEFT JOIN products p ON sri.product_id = p.id
         WHERE ${retFilter.sql}
-      `).get(...retFilter.params);
-      const returnedCost = round2(returnedCostRow?.returnedCost || 0);
+        GROUP BY sr.id
+      `).all(...retFilter.params);
+
+      let periodRetoursVente = 0;
+      let returnedCost = 0;
+      let returnedMargin = 0;
+      for (const r of saleReturnsRows) {
+        const refunded = Number(r.refunded || 0);
+        const itemsTotal = Number(r.itemsTotal || 0);
+        const itemsCost = Number(r.itemsCost || 0);
+        periodRetoursVente += refunded;
+        returnedCost += itemsCost;
+        if (refunded > 0) {
+          const itemProfit = Math.max(0, itemsTotal - itemsCost);
+          returnedMargin += Math.min(itemProfit, refunded);
+        }
+      }
+      periodRetoursVente = round2(periodRetoursVente);
+      returnedCost = round2(returnedCost);
+      returnedMargin = round2(returnedMargin);
 
       const periodTotalFactureNet = round2(periodTotalFacture - periodRetoursVente);
       const periodCA = round2(periodEncaisseVentes - periodRetoursVente);
@@ -271,9 +285,8 @@ function registerDashboardHandlers(mainWindow) {
           resteJour: round2(d.resteJour)
         }));
 
-      // 3. Coût d'achat net & Marge Brute (Bénéfice complet dès que le versement couvre le bénéfice, 0 si versement = 0)
+      // 3. Coût d'achat net & Marge Brute (seul le bénéfice des retours versés est retiré)
       const totalCost = round2(Math.max(0, totalInvoicesCost + totalReparationsCost - returnedCost));
-      const returnedMargin = round2(periodRetoursVente - returnedCost);
       const margeBrute = round2(realizedInvoicesMargin + realizedReparationsMargin - returnedMargin);
 
       // 4. Charges d'exploitation de la période (hors règlements fournisseurs, achats, retours, règlements clients)

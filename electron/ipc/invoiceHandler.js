@@ -369,6 +369,52 @@ function registerInvoiceHandlers(mainWindow) {
           }
         }
 
+        // Enregistrer automatiquement un Bon de Retour si le panier POS contient des quantités négatives (-quantite)
+        const negativeItems = preparedItems.filter((it) => Number(it.quantite) < 0);
+        if (negativeItems.length > 0) {
+          const negTotal = Math.round(negativeItems.reduce((s, it) => s + Math.abs(Number(it.totalLigne || 0)), 0) * 100) / 100;
+          const refundedInCash = paye < 0 ? Math.min(negTotal, Math.abs(paye)) : 0;
+          const datePrefixRet = new Date().toISOString().slice(0, 7).replace('-', '');
+          const lastRetPos = db.prepare('SELECT numeroRetour FROM sale_returns WHERE numeroRetour LIKE ? ORDER BY id DESC LIMIT 1').get(`AVR-${datePrefixRet}-%`);
+          let retPosSeq = 1;
+          if (lastRetPos && lastRetPos.numeroRetour) {
+            const p = lastRetPos.numeroRetour.split('-');
+            if (p.length >= 3) retPosSeq = (parseInt(p[2], 10) || 0) + 1;
+          }
+          const numRetPos = `AVR-${datePrefixRet}-${String(retPosSeq).padStart(4, '0')}`;
+          const retPosInfo = db.prepare(`
+            INSERT INTO sale_returns (numeroRetour, typeDocument, invoice_id, client_id, clientLibre, montantTotalRembourse, modeRemboursement, motif, dateRetour)
+            VALUES (?, 'AVOIR_VENTE', ?, ?, ?, ?, ?, ?, ?)
+          `).run(
+            numRetPos,
+            invoiceId,
+            parsedClientId,
+            parsedClientId ? null : nomClientLibre,
+            refundedInCash,
+            paye < 0 ? 'ESPECES' : 'DEDUCTION_DETTE',
+            `Retour POS sur ${numeroFacture}`,
+            nowIso
+          );
+          const retPosId = retPosInfo.lastInsertRowid;
+          const retPosItemStmt = db.prepare(`
+            INSERT INTO sale_return_items (return_id, product_id, reference, nom, quantiteRetournee, prixUnitaire, unite, totalLigne)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          for (const neg of negativeItems) {
+            const absQty = Math.abs(Number(neg.quantite));
+            retPosItemStmt.run(
+              retPosId,
+              neg.productId,
+              neg.reference,
+              neg.nom,
+              absQty,
+              neg.prixUnitaire,
+              neg.unite || 'pcs',
+              Math.abs(Number(neg.totalLigne || 0))
+            );
+          }
+        }
+
         // Si le client a une dette restante ou si le bon est en négatif (avoir/retour réduisant sa dette)
         if (parsedClientId) {
           const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(parsedClientId);

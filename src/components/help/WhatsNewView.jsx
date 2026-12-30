@@ -4,10 +4,37 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.41',
+    date: '30/12/2026',
+    title: 'Retours avancés (Cassé -> Pertes vs Stock, Décaissement, Bénéfice Net) & POS -Quantité / Flèches',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'improved',
+        title: 'KPI Bénéfice Net & Retours versés',
+        desc: 'Lors d’un retour, seul le bénéfice correspondant au montant effectivement versé est retiré du Bénéfice Net (aucune déduction si non payé).'
+      },
+      {
+        type: 'new',
+        title: 'Cause du retour (Cassé -> Perte / Autre -> Stock) & Montant à décaisser',
+        desc: 'Choisissez si un article retourné est cassé (ajouté aux Pertes KPI sans remise en stock) ou normal (réintégré en stock), avec saisie libre du montant de décaissement.'
+      },
+      {
+        type: 'new',
+        title: 'POS : Quantité négative (-quantite) = Retour automatique',
+        desc: 'Saisir une quantité négative dans le panier POS (ou -2*code) enregistre automatiquement un bon de retour et réincrémente le stock.'
+      },
+      {
+        type: 'improved',
+        title: 'POS : Navigation flèches dans la recherche & champ client initialisé à vide',
+        desc: 'Parcourez la liste déroulante des produits recherchés avec les flèches Haut/Bas + Entrée, et profitez d’un champ client libre prêt à la saisie.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.40',
     date: '30/12/2026',
     title: 'KPI Somme de Retours, POS Flèches/F4/Catalogue, Impressions 80mm directes & Dates modifiables',
-    isLatest: true,
     highlights: [
       {
         type: 'new',

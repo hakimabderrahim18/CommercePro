@@ -14,6 +14,8 @@ export default function CreateSaleReturnModal({ isOpen, onClose, initialInvoice,
   const [clientId, setClientId] = useState(initialInvoice?.client_id || null);
   const [motif, setMotif] = useState('Produit défectueux / Non conforme');
   const [modeRemboursement, setModeRemboursement] = useState('ESPECES');
+  const [causeRetour, setCauseRetour] = useState('AUTRE');
+  const [montantDecaissement, setMontantDecaissement] = useState('');
   const [dateRetour, setDateRetour] = useState(new Date().toISOString().slice(0, 10));
 
   // Champ libre pour la recherche de factures / bons
@@ -207,6 +209,12 @@ export default function CreateSaleReturnModal({ isOpen, onClose, initialInvoice,
     0
   );
 
+  useEffect(() => {
+    const unpaid = selectedInvoice ? Math.min(totalRemboursement, Math.max(0, Number(selectedInvoice.montantReste || 0))) : 0;
+    const suggested = Math.max(0, Math.round((totalRemboursement - unpaid) * 100) / 100);
+    setMontantDecaissement(suggested > 0 ? String(suggested) : '0');
+  }, [totalRemboursement, selectedInvoice]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const itemsToReturn = returnItems.filter((i) => i.quantite > 0);
@@ -233,6 +241,8 @@ export default function CreateSaleReturnModal({ isOpen, onClose, initialInvoice,
         items: itemsToReturn,
         motif,
         modeRemboursement,
+        causeRetour,
+        montantDecaissement: montantDecaissement === '' ? 0 : Number(montantDecaissement),
         dateRetour: new Date(dateRetour).toISOString()
       });
 
@@ -625,25 +635,52 @@ export default function CreateSaleReturnModal({ isOpen, onClose, initialInvoice,
           </table>
         </div>
 
-        {/* Total remboursement preview */}
-        <div className="p-3 bg-slate-900 text-white rounded-2xl flex items-center justify-between text-xs font-bold">
-          <span className="text-slate-300">Montant Total de l'Avoir / Remboursement :</span>
-          <span className="text-lg font-black text-emerald-400">
-            {totalRemboursement.toLocaleString('fr-DZ')} DA
-          </span>
+        {/* Total remboursement preview & Montant décaissement */}
+        <div className="p-3 bg-slate-900 text-white rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+          <div>
+            <span className="text-slate-300 block">Montant Total de l&apos;Avoir :</span>
+            <span className="text-lg font-black text-emerald-400">
+              {totalRemboursement.toLocaleString('fr-DZ')} DA
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-slate-300 text-[11px]">Montant à décaisser (DA) :</label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={montantDecaissement}
+              onChange={(e) => setMontantDecaissement(e.target.value)}
+              onFocus={(e) => e.target.select()}
+              className="w-28 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-xl text-right text-sm font-black text-amber-400 focus:outline-blue-500"
+            />
+          </div>
         </div>
 
-        {/* Motif */}
-        <div>
-          <label className="block text-[11px] font-bold text-slate-700 mb-1">Motif du retour / Avoir *</label>
-          <input
-            type="text"
-            required
-            value={motif}
-            onChange={(e) => setMotif(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500"
-            placeholder="Ex: Défaut marchandise, non-conformité au Bon de Livraison, erreur commande..."
-          />
+        {/* Cause du retour & Motif */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Cause du retour (Impact Stock / KPI) *</label>
+            <select
+              value={causeRetour}
+              onChange={(e) => setCauseRetour(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:bg-white focus:outline-blue-500 cursor-pointer"
+            >
+              <option value="AUTRE">Autre / Retour normal (Ajouter au stock)</option>
+              <option value="CASSE">Cassé / Endommagé (Ajouter aux Pertes KPI)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Motif du retour / Avoir *</label>
+            <input
+              type="text"
+              required
+              value={motif}
+              onChange={(e) => setMotif(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:outline-blue-500"
+              placeholder="Ex: Défaut marchandise, cassé, échange..."
+            />
+          </div>
         </div>
 
         {/* Actions */}

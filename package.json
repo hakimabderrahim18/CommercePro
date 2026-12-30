@@ -1,6 +1,6 @@
 {
   "name": "commercepro",
-  "version": "1.0.40",
+  "version": "1.0.41",
   "description": "Commerce Pro - Application Desktop de Gestion Commerciale, Stock, Facturation et SAV",
   "main": "electron/main.js",
   "private": true,

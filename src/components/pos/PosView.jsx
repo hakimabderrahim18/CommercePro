@@ -211,7 +211,7 @@ export default function PosView({
   // Cart & Sale State
   const [typeDocument, setTypeDocument] = useState('BON_COMMANDE');
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
-  const [nomClientLibre, setNomClientLibre] = useState(t('pos_counterClient'));
+  const [nomClientLibre, setNomClientLibre] = useState('');
   const [cart, setCart] = useState([]);
   const [tauxTva, setTauxTva] = useState(0);
   const [modePaiement, setModePaiement] = useState('ESPECES');
@@ -244,6 +244,10 @@ export default function PosView({
   const [selectedCartIdx, setSelectedCartIdx] = useState(0);
   const selectedCartIdxRef = useRef(selectedCartIdx);
   selectedCartIdxRef.current = selectedCartIdx;
+  const [selectedSearchIdx, setSelectedSearchIdx] = useState(0);
+  const selectedSearchIdxRef = useRef(selectedSearchIdx);
+  selectedSearchIdxRef.current = selectedSearchIdx;
+  const searchDropdownItemRefs = useRef({});
   const cartQtyInputRefs = useRef({});
   const handleFocusSelectedQtyRef = useRef(null);
   const [showProductCatalogModal, setShowProductCatalogModal] = useState(false);
@@ -484,7 +488,7 @@ export default function PosView({
     setCart([]);
     cartRef.current = [];
     setSelectedCustomerId('');
-    setNomClientLibre(t('pos_counterClient') || 'Client Comptoir');
+    setNomClientLibre('');
     setTypeDocument('BON_COMMANDE');
     setTauxTva(0);
     setModePaiement('ESPECES');
@@ -804,10 +808,11 @@ export default function PosView({
       ? scanQuantityRef.current 
       : (scanQuantity > 1 ? scanQuantity : 1);
 
-    // A. Détecter un séparateur de quantité explicite : ex "5*681400", "12x681400", "3 681400", "5-681400", "10#681400"
-    const sepMatch = raw.match(/^(\d{1,5})\s*[\*xX\s\-_#]\s*(.+)$/);
+    // A. Détecter un séparateur de quantité explicite : ex "5*681400", "-2*681400", "12x681400", "3 681400", "5-681400", "10#681400"
+    const sepMatch = raw.match(/^(-?\d{1,5})\s*[\*xX\s_#]\s*(.+)$/) || raw.match(/^(\d{1,5})\s*\-\s*(.+)$/);
     if (sepMatch) {
-      qtyForThis = parseInt(sepMatch[1], 10) || 1;
+      const parsedQ = parseInt(sepMatch[1], 10);
+      qtyForThis = parsedQ !== 0 && !isNaN(parsedQ) ? parsedQ : 1;
       raw = sepMatch[2].trim();
     }
 
@@ -845,7 +850,8 @@ export default function PosView({
     if (!matchedProduct) {
       const currentProds = productsRef.current || products;
       if (searchResultsRef.current && searchResultsRef.current.length > 0) {
-        matchedProduct = searchResultsRef.current[0];
+        const sIdx = Math.min(Math.max(0, selectedSearchIdxRef.current || 0), searchResultsRef.current.length - 1);
+        matchedProduct = searchResultsRef.current[sIdx];
       } else {
         matchedProduct = currentProds.find((p) => isProductMatch(p, raw));
       }
@@ -1009,22 +1015,23 @@ export default function PosView({
     }
     const val = e.target.value;
 
-    // Si l'utilisateur tape un multiplicateur : "5*", "12*", "3x", "4X"
-    const starMatch = val.match(/^(\d{1,5})\s*[\*xX]$/);
+    // Si l'utilisateur tape un multiplicateur : "5*", "-2*", "12*", "3x", "4X"
+    const starMatch = val.match(/^(-?\d{1,5})\s*[\*xX]$/);
     if (starMatch) {
       const q = parseInt(starMatch[1], 10);
-      if (q > 0) {
+      if (q !== 0 && !isNaN(q)) {
         setScanQuantity(q);
         scanQuantityRef.current = q;
         setScanInput('');
         if (scanInputRef.current) scanInputRef.current.value = '';
         if (soundEnabled) playBeep('success');
-        showNotification(`Quantité fixée à ${q} pcs. Scannez le code-barres...`, 'info');
+        showNotification(q < 0 ? `Mode Retour fixé à ${q} pcs. Scannez le code-barres...` : `Quantité fixée à ${q} pcs. Scannez le code-barres...`, 'info');
         scanStartTimeRef.current = null;
         return;
       }
     }
 
+    setSelectedSearchIdx(0);
     setScanInput(val);
   };
 
@@ -1116,16 +1123,42 @@ export default function PosView({
         return;
       }
       if (e.key === 'ArrowDown' && !isOtherEditable) {
+        const sResults = searchResultsRef.current || [];
+        if (sResults.length > 0) {
+          e.preventDefault();
+          setSelectedSearchIdx((prev) => {
+            const next = (prev + 1) % sResults.length;
+            const el = searchDropdownItemRefs.current[next];
+            if (el && typeof el.scrollIntoView === 'function') {
+              el.scrollIntoView({ block: 'nearest' });
+            }
+            return next;
+          });
+          return;
+        }
         const currentCart = cartRef.current || [];
-        if (currentCart.length > 0 && (searchResultsRef.current || []).length === 0) {
+        if (currentCart.length > 0) {
           e.preventDefault();
           setSelectedCartIdx((prev) => (prev + 1) % currentCart.length);
           return;
         }
       }
       if (e.key === 'ArrowUp' && !isOtherEditable) {
+        const sResults = searchResultsRef.current || [];
+        if (sResults.length > 0) {
+          e.preventDefault();
+          setSelectedSearchIdx((prev) => {
+            const next = (prev - 1 + sResults.length) % sResults.length;
+            const el = searchDropdownItemRefs.current[next];
+            if (el && typeof el.scrollIntoView === 'function') {
+              el.scrollIntoView({ block: 'nearest' });
+            }
+            return next;
+          });
+          return;
+        }
         const currentCart = cartRef.current || [];
-        if (currentCart.length > 0 && (searchResultsRef.current || []).length === 0) {
+        if (currentCart.length > 0) {
           e.preventDefault();
           setSelectedCartIdx((prev) => (prev - 1 + currentCart.length) % currentCart.length);
           return;
@@ -1425,7 +1458,7 @@ export default function PosView({
         setCart([]);
         cartRef.current = [];
         setSelectedCustomerId('');
-        setNomClientLibre(t('pos_counterClient') || 'Client Comptoir');
+        setNomClientLibre('');
         setMontantPaye(0);
         setNotes('');
         await loadData();
@@ -1879,19 +1912,28 @@ export default function PosView({
               {/* Live Autocomplete Dropdown */}
               {searchResults.length > 0 && (
                 <div className="absolute top-full left-0 right-0 mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-30 divide-y divide-slate-800 max-h-64 overflow-y-auto">
-                  {searchResults.map((p) => (
+                  {searchResults.map((p, idx) => {
+                    const isActiveSearchItem = idx === Math.min(selectedSearchIdx, searchResults.length - 1);
+                    return (
                     <div
                       key={p._id || p.id || p.reference}
+                      ref={(el) => {
+                        if (el) searchDropdownItemRefs.current[idx] = el;
+                      }}
                       onMouseDown={(e) => {
                         e.preventDefault();
                       }}
+                      onMouseEnter={() => setSelectedSearchIdx(idx)}
                       onClick={() => {
                         addProductToCart(p, scanQuantity);
                         setScanQuantity(1);
                         setScanInput('');
+                        setSelectedSearchIdx(0);
                         if (scanInputRef.current) scanInputRef.current.focus();
                       }}
-                      className="p-2 flex items-center justify-between hover:bg-slate-800/90 transition cursor-pointer"
+                      className={`p-2 flex items-center justify-between transition cursor-pointer ${
+                        isActiveSearchItem ? 'bg-blue-600/35 ring-1 ring-inset ring-blue-400' : 'hover:bg-slate-800/90'
+                      }`}
                     >
                       <div className="flex items-center gap-2">
                         {p.image ? (
@@ -1923,7 +1965,8 @@ export default function PosView({
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
