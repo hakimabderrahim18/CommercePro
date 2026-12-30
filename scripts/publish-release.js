@@ -22,7 +22,7 @@ const NAME = 'Commerce Pro v1.0.42';
 const BODY = `## Commerce Pro v1.0.42 - Correctif double déduction du bénéfice sur les retours
 
 ### Correction apportée :
-- **Tableau de bord (`dashboardHandler.js`) :** suppression de la double déduction (x2) du bénéfice et du CA lors d'un retour lié à un bon de la même période, et ajustement du coût d'achat sur les quantités nettes (`quantite - quantiteRetournee`).
+- **Tableau de bord (dashboardHandler.js) :** suppression de la double déduction (x2) du bénéfice et du CA lors d'un retour lié à un bon de la même période, et ajustement du coût d'achat sur les quantités nettes (quantite - quantiteRetournee).
 `;
 
 function request(options, data) {
