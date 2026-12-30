@@ -32,14 +32,20 @@ function getWindowsPrintersFallback() {
   });
 }
 
-async function getAllInstalledPrinters(win) {
+let cachedPrintersList = null;
+let cachedPrintersAt = 0;
+
+async function getAllInstalledPrinters(win, forceRefresh = false) {
+  if (!forceRefresh && cachedPrintersList && (Date.now() - cachedPrintersAt < 60000)) {
+    return cachedPrintersList;
+  }
   let electronPrinters = [];
   try {
     if (win && !win.isDestroyed()) {
       electronPrinters = await win.webContents.getPrintersAsync();
     }
   } catch (e) {}
-  const psPrinters = await getWindowsPrintersFallback();
+  const psPrinters = electronPrinters.length > 0 ? [] : await getWindowsPrintersFallback();
   const seen = new Set();
   const merged = [];
   for (const p of [...(electronPrinters || []), ...psPrinters]) {
@@ -53,6 +59,8 @@ async function getAllInstalledPrinters(win) {
       isDefault: Boolean(p.isDefault)
     });
   }
+  cachedPrintersList = merged;
+  cachedPrintersAt = Date.now();
   return merged;
 }
 
@@ -71,8 +79,27 @@ function isVirtualPrinter(name) {
   );
 }
 
+function isLabelPrinter(name) {
+  const n = (name || '').toLowerCase();
+  return (
+    n.includes('xp-350') ||
+    n.includes('xp350') ||
+    n.includes('xp-365') ||
+    n.includes('xp-420') ||
+    n.includes('label') ||
+    n.includes('etiquette') ||
+    n.includes('étiquette') ||
+    n.includes('barcode') ||
+    n.includes('tsc') ||
+    n.includes('zebra') ||
+    n.includes('godex') ||
+    n.includes('argox') ||
+    n.includes('brother ql')
+  );
+}
+
 // Helper to resolve the best printer from installed Windows printers
-async function resolvePrinter(win, requestedName) {
+async function resolvePrinter(win, requestedName, { isReceipt = false } = {}) {
   try {
     const printers = await getAllInstalledPrinters(win);
     if (!printers || printers.length === 0) return '';
@@ -91,34 +118,43 @@ async function resolvePrinter(win, requestedName) {
       if (partial) return partial.name;
     }
 
-    // 2. Look for any thermal / receipt / ticket printer
-    const thermal = printers.find((p) => {
+    // 2. Look for any 80mm / thermal / receipt / ticket printer (never pick label printer for receipts)
+    const receipt80 = printers.find((p) => {
       const n = p.name.toLowerCase();
+      if (isReceipt && isLabelPrinter(n)) return false;
       return (
         n.includes('sprt') ||
         n.includes('pos-80') ||
         n.includes('pos 80') ||
         n.includes('pos80') ||
-        n.includes('pos-58') ||
-        n.includes('pos 58') ||
-        n.includes('pos58') ||
-        n.includes('thermal') ||
-        n.includes('receipt') ||
-        n.includes('ticket') ||
         n.includes('80mm') ||
-        n.includes('58mm') ||
         n.includes('xp-80') ||
         n.includes('xp80') ||
         n.includes('xp-80c') ||
         n.includes('rp80') ||
         n.includes('rp-80') ||
+        n.includes('tm-t') ||
+        n.includes('receipt') ||
+        n.includes('ticket')
+      );
+    });
+    if (receipt80) return receipt80.name;
+
+    const thermal = printers.find((p) => {
+      const n = p.name.toLowerCase();
+      if (isReceipt && isLabelPrinter(n)) return false;
+      return (
+        n.includes('pos-58') ||
+        n.includes('pos 58') ||
+        n.includes('pos58') ||
+        n.includes('thermal') ||
+        n.includes('58mm') ||
         n.includes('zj-') ||
         n.includes('zjiang') ||
         n.includes('bj-') ||
         n.includes('comptoir') ||
         n.includes('caisse') ||
         n.includes('xprinter') ||
-        n.includes('tm-t') ||
         n.includes('epson') ||
         n.includes('bixolon') ||
         n.includes('citizen') ||
@@ -130,8 +166,8 @@ async function resolvePrinter(win, requestedName) {
     });
     if (thermal) return thermal.name;
 
-    // 3. Prefer any real physical printer (avoid PDF / XPS / Fax)
-    const physical = printers.find((p) => !isVirtualPrinter(p.name));
+    // 3. Prefer any real physical printer (avoid PDF / XPS / Fax and avoid label printer for receipts)
+    const physical = printers.find((p) => !isVirtualPrinter(p.name) && (!isReceipt || !isLabelPrinter(p.name)));
     if (physical) return physical.name;
 
     // 4. Windows system default printer
@@ -185,8 +221,12 @@ function registerPrintHandlers(mainWindow) {
       const { html, printerName, pageSize, landscape = false } = options;
       if (!html) return { success: false, error: 'Contenu HTML manquant' };
 
+      const isReceiptRequest =
+        (typeof pageSize === 'string' && (pageSize.includes('80') || pageSize.includes('58'))) ||
+        (typeof pageSize === 'object' && pageSize && Number(pageSize.height || 0) >= 200000 && Number(pageSize.width || 0) >= 55000);
+
       const senderWin = BrowserWindow.fromWebContents(event.sender) || mainWindow;
-      const targetPrinter = await resolvePrinter(senderWin, printerName);
+      const targetPrinter = await resolvePrinter(senderWin, printerName, { isReceipt: Boolean(isReceiptRequest) });
 
       // Fenêtre de rendu d'impression : strictement invisible (aucun popup ni invite)
       printWin = new BrowserWindow({
@@ -210,7 +250,7 @@ function registerPrintHandlers(mainWindow) {
       try {
         await printWin.webContents.executeJavaScript(`
           new Promise((resolve) => {
-            const finish = () => setTimeout(resolve, 150);
+            const finish = () => setTimeout(resolve, 25);
             if (document.fonts && document.fonts.ready) {
               document.fonts.ready.then(finish).catch(finish);
             } else if (document.readyState === 'complete') {

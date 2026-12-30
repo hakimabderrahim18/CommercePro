@@ -25,7 +25,7 @@ import ExportColumnsModal from '../common/ExportColumnsModal';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatDateTime } from '../../utils/formatters';
 import PaginationBar, { usePagination } from '../common/PaginationBar';
-import { exportInvoiceToPdf } from '../../utils/printerHelper';
+import { exportInvoiceToPdf, getPrinterSettings, generateReceiptHtml, printHtmlContent } from '../../utils/printerHelper';
 
 const INVOICE_EXPORT_COLUMNS = [
   { key: 'numeroFacture', label: 'N° Facture / Pièce', group: '1. Document' },
@@ -145,6 +145,33 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
     });
     if (res.success) {
       showToast(`Export réussi ! ${res.count} factures exportées avec ${columns.length} colonnes sélectionnées.`);
+    }
+  };
+
+  const handleDirectPrintInvoice = async (invoice) => {
+    try {
+      const settings = getPrinterSettings();
+      const html = generateReceiptHtml({
+        invoice,
+        docType: invoice.typeDocument || 'BON_COMMANDE',
+        settings,
+        rotation: settings.receiptRotation || 0,
+        contentWidth: settings.receiptContentWidth || 80
+      });
+      const res = await printHtmlContent(html, {
+        printerName: settings.receiptPrinter,
+        pageSize: { width: (settings.receiptPaperWidth === '58mm' ? 58 : 80) * 1000, height: 297000 },
+        landscape: settings.receiptOrientation === 'landscape',
+        silent: true,
+        margins: { marginType: 'none' }
+      });
+      if (res && res.success === false) {
+        showToast(`Erreur d'impression: ${res.error || 'Échec'}`, 'error');
+      } else {
+        showToast(`Bon ${invoice.numeroFacture || ''} envoyé à l'imprimante 80mm !`);
+      }
+    } catch (e) {
+      showToast(`Erreur d'impression: ${e.message}`, 'error');
     }
   };
 
@@ -426,6 +453,15 @@ export default function InvoicesView({ isActive = true, onNewSale, initialInvoic
                             <CreditCard className="w-4 h-4" />
                           </button>
                         )}
+
+                        {/* Imprimer Directement 80mm sans dialogue */}
+                        <button
+                          onClick={() => handleDirectPrintInvoice(inv)}
+                          className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50 transition cursor-pointer"
+                          title="Imprimer directement (80mm sans confirmation)"
+                        >
+                          <Printer className="w-4 h-4" />
+                        </button>
 
                         {/* Exporter PDF */}
                         <button

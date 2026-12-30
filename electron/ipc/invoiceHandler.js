@@ -10,8 +10,25 @@ const { logAudit } = require('./authHandler');
 function generateSequentialNumber(prefix = 'FAC') {
   const db = getDB();
   const dateStr = new Date().toISOString().slice(0, 7).replace('-', ''); // YYYYMM
+  if (prefix === 'BC') {
+    const compactPrefix = `${prefix}${dateStr}`;
+    const last = db
+      .prepare('SELECT numeroFacture FROM invoices WHERE numeroFacture LIKE ? OR numeroFacture LIKE ? ORDER BY id DESC LIMIT 1')
+      .get(`${compactPrefix}%`, `${prefix}-${dateStr}-%`);
+    let nextSeq = 1;
+    if (last && last.numeroFacture) {
+      const val = String(last.numeroFacture);
+      if (val.includes('-')) {
+        const parts = val.split('-');
+        if (parts.length === 3) nextSeq = (parseInt(parts[2], 10) || 0) + 1;
+      } else if (val.startsWith(compactPrefix)) {
+        nextSeq = (parseInt(val.slice(compactPrefix.length), 10) || 0) + 1;
+      }
+    }
+    return `${compactPrefix}${String(nextSeq).padStart(4, '0')}`;
+  }
+
   const pattern = `${prefix}-${dateStr}-%`;
-  
   const last = db.prepare('SELECT numeroFacture FROM invoices WHERE numeroFacture LIKE ? ORDER BY id DESC LIMIT 1').get(pattern);
   let nextSeq = 1;
   if (last && last.numeroFacture) {
@@ -1102,9 +1119,12 @@ function registerInvoiceHandlers(mainWindow) {
           }
         }
 
-        db.prepare('UPDATE sale_returns SET montantTotalRembourse = ? WHERE id = ?').run(totalRembourse, returnId);
+        const unpaidCleared = Math.min(totalRembourse, Math.max(0, Number(invoice.montantReste || 0)));
+        const effectiveRefund = Math.max(0, Math.round((totalRembourse - unpaidCleared) * 100) / 100);
 
-        // Mettre à jour les totaux du bon
+        db.prepare('UPDATE sale_returns SET montantTotalRembourse = ? WHERE id = ?').run(effectiveRefund, returnId);
+
+        // Mettre à jour les totaux du bon (le reste impayé est supprimé totalement)
         try {
           const invRecord = db.prepare('SELECT * FROM invoices WHERE id = ?').get(invId);
           if (invRecord) {
@@ -1124,11 +1144,11 @@ function registerInvoiceHandlers(mainWindow) {
           console.warn('Erreur mise à jour facture:', errInv);
         }
 
-        if (invoice.client_id && modeRemboursement === 'DEDUCTION_DETTE') {
+        if (invoice.client_id && unpaidCleared > 0) {
           const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(invoice.client_id);
           if (cust) {
             const oldDebt = Number(cust.soldeDette || 0);
-            const newDebt = Math.max(0, oldDebt - totalRembourse);
+            const newDebt = Math.max(0, Math.round((oldDebt - unpaidCleared) * 100) / 100);
             db.prepare('UPDATE customers SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newDebt, invoice.client_id);
 
             db.prepare(`
@@ -1136,7 +1156,27 @@ function registerInvoiceHandlers(mainWindow) {
               VALUES (?, 'DECAISSEMENT_AVOIR', ?, ?, ?, ?)
             `).run(
               invoice.client_id,
-              totalRembourse,
+              unpaidCleared,
+              oldDebt,
+              newDebt,
+              `Annulation reste impayé suite à retour ${numeroRetour}`
+            );
+          }
+        }
+
+        if (invoice.client_id && modeRemboursement === 'DEDUCTION_DETTE' && effectiveRefund > 0) {
+          const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(invoice.client_id);
+          if (cust) {
+            const oldDebt = Number(cust.soldeDette || 0);
+            const newDebt = Math.max(0, Math.round((oldDebt - effectiveRefund) * 100) / 100);
+            db.prepare('UPDATE customers SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newDebt, invoice.client_id);
+
+            db.prepare(`
+              INSERT INTO account_movements (client_id, type, montant, soldeAvant, soldeApres, motif)
+              VALUES (?, 'DECAISSEMENT_AVOIR', ?, ?, ?, ?)
+            `).run(
+              invoice.client_id,
+              effectiveRefund,
               oldDebt,
               newDebt,
               `Déduction suite à retour ${numeroRetour}`

@@ -17,15 +17,17 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.39';
-const NAME = 'Commerce Pro v1.0.39';
-const BODY = `## Commerce Pro v1.0.35 - Correctif (Bug Fix)
+const TAG = 'v1.0.40';
+const NAME = 'Commerce Pro v1.0.40';
+const BODY = `## Commerce Pro v1.0.40 - Améliorations POS, KPI Retours, Stock & Impressions 80mm
 
-### Corrections apportées :
-- **Correction du décalage horaire (1 heure) sur les bons de réparation :**
-  - Enregistrement des dates de réception et de livraison au format ISO UTC (\`new Date().toISOString()\`) dans \`reparationHandler.js\`.
-  - Normalisation automatique des anciens enregistrements SQLite (\`YYYY-MM-DD HH:MM:SS\` → UTC \`Z\`) via \`normalizeReparation\` et \`parseAppDate\`.
-  - Alignement exact de l'heure locale sur les bons de réception, bons de livraison, devis, fiches atelier et étiquettes SAV.
+### Nouveautés & Améliorations :
+- **KPI Somme de Retours :** carte dédiée sur le tableau de bord (séparée des charges) ; lors d'un retour partiellement payé/non payé, seul le montant versé s'ajoute aux retours et le reste impayé est supprimé totalement.
+- **POS Navigation & Catalogue :** navigation par flèches (Haut/Bas) dans le panier, raccourci \`F4\` pour saisir la quantité du produit sélectionné, et ouverture du modal Catalogue Produits (filtre Stock Positif / Nul) sur \`Entrée\` dans la barre de recherche.
+- **Stock :** exclusion des packs de la valeur du stock (composants déjà comptés) et valeurs initiales à \`0\` (quantité & seuil de rupture).
+- **Impressions 80mm directes & rapides :** situation client et bons de commande imprimés directement sur l'imprimante thermique 80mm (sans dialogue ni confirmation, imprimantes d'étiquettes exclues).
+- **Dates modifiables :** champ date (initialisé à aujourd'hui) sur les versements clients/fournisseurs, encaissements et décaissements.
+- **Codes BC compacts :** numérotation \`BC2026120001\` sans tiret.
 `;
 
 function request(options, data) {

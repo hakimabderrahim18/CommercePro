@@ -241,6 +241,14 @@ export default function PosView({
   const [editingPackProductId, setEditingPackProductId] = useState(null);
   const [packModalSearch, setPackModalSearch] = useState('');
   const [posReceiptRotation, setPosReceiptRotation] = useState(() => getPrinterSettings().receiptRotation || 0);
+  const [selectedCartIdx, setSelectedCartIdx] = useState(0);
+  const selectedCartIdxRef = useRef(selectedCartIdx);
+  selectedCartIdxRef.current = selectedCartIdx;
+  const cartQtyInputRefs = useRef({});
+  const handleFocusSelectedQtyRef = useRef(null);
+  const [showProductCatalogModal, setShowProductCatalogModal] = useState(false);
+  const [catalogStockFilter, setCatalogStockFilter] = useState('all'); // 'all' | 'positive' | 'zero'
+  const [catalogSearch, setCatalogSearch] = useState('');
 
   // References pour éliminer tout effet de fermeture périmée (stale closure) dans les raccourcis F1..F6
   const cartRef = useRef(cart);
@@ -980,7 +988,12 @@ export default function PosView({
   const handleScanSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     const raw = scanInputRef.current ? scanInputRef.current.value.trim() : scanInput.trim();
-    if (!raw) return;
+    if (!raw) {
+      setCatalogSearch('');
+      setCatalogStockFilter('all');
+      setShowProductCatalogModal(true);
+      return;
+    }
     const t1 = performance.now();
     const t0 = scanStartTimeRef.current || (t1 - 10);
     scanStartTimeRef.current = null;
@@ -1097,10 +1110,26 @@ export default function PosView({
       if (e.key === 'F4') {
         e.preventDefault();
         e.stopPropagation();
-        if (handleToggleHistoryRef.current) {
-          handleToggleHistoryRef.current();
+        if (handleFocusSelectedQtyRef.current) {
+          handleFocusSelectedQtyRef.current();
         }
         return;
+      }
+      if (e.key === 'ArrowDown' && !isOtherEditable) {
+        const currentCart = cartRef.current || [];
+        if (currentCart.length > 0 && (searchResultsRef.current || []).length === 0) {
+          e.preventDefault();
+          setSelectedCartIdx((prev) => (prev + 1) % currentCart.length);
+          return;
+        }
+      }
+      if (e.key === 'ArrowUp' && !isOtherEditable) {
+        const currentCart = cartRef.current || [];
+        if (currentCart.length > 0 && (searchResultsRef.current || []).length === 0) {
+          e.preventDefault();
+          setSelectedCartIdx((prev) => (prev - 1 + currentCart.length) % currentCart.length);
+          return;
+        }
       }
       if (e.key === 'F5') {
         e.preventDefault();
@@ -1657,6 +1686,22 @@ export default function PosView({
   handleOpenEditModalRef.current = handleOpenEditModal;
   handleOpenReturnModalRef.current = handleOpenReturnModal;
   handleToggleHistoryRef.current = toggleHistoryPanel;
+  handleFocusSelectedQtyRef.current = () => {
+    const currentCart = cartRef.current || [];
+    if (currentCart.length === 0) {
+      showNotification('Le panier est vide.', 'error');
+      return;
+    }
+    const idx = Math.min(Math.max(0, selectedCartIdxRef.current), currentCart.length - 1);
+    const targetItem = currentCart[idx];
+    if (targetItem) {
+      const inputEl = cartQtyInputRefs.current[targetItem.productId];
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.select();
+      }
+    }
+  };
   handleOpenCustomerModalRef.current = handleOpenCustomerModal;
   handleSyncProductsRef.current = handleSyncProducts;
 
@@ -1924,11 +1969,21 @@ export default function PosView({
 
             <button
               type="button"
-              onClick={toggleHistoryPanel}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-md shadow-2xs transition cursor-pointer text-[11px] whitespace-nowrap"
-              title="Ouvrir l'historique des ventes, consulter les bons et réimprimer (Raccourci: Touche F4)"
+              onClick={() => handleFocusSelectedQtyRef.current && handleFocusSelectedQtyRef.current()}
+              disabled={cart.length === 0}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-md shadow-2xs transition cursor-pointer disabled:opacity-50 text-[11px] whitespace-nowrap"
+              title="Modifier la quantité du produit sélectionné (Raccourci: Touche F4)"
             >
               <span className="px-1 py-0.2 bg-violet-800 text-violet-100 rounded text-[9px] font-mono">F4</span>
+              <span>Quantité</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleHistoryPanel}
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-md shadow-2xs transition cursor-pointer text-[11px] whitespace-nowrap"
+              title="Ouvrir l'historique des ventes, consulter les bons et réimprimer"
+            >
               <Clock className="w-3 h-3" />
               <span>Historique</span>
             </button>
@@ -2314,11 +2369,16 @@ export default function PosView({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {cart.length > 0 ? (
-                  cart.map((item) => {
+                  cart.map((item, idx) => {
                     const isWeighed = item.unite === 'kg' || item.unite === 'g' || item.unite === 'litre';
                     const step = isWeighed ? 0.1 : 1;
+                    const isRowSelected = idx === Math.min(selectedCartIdx, cart.length - 1);
                     return (
-                      <tr key={item.productId} className="hover:bg-blue-50/40 transition">
+                      <tr
+                        key={item.productId}
+                        onClick={() => setSelectedCartIdx(idx)}
+                        className={`transition cursor-pointer ${isRowSelected ? 'bg-blue-50/90 ring-1 ring-inset ring-blue-400' : 'hover:bg-blue-50/40'}`}
+                      >
                         <td className="px-3 py-1.5">
                           <div className="flex items-center gap-2.5">
                             {item.image ? (
@@ -2411,11 +2471,42 @@ export default function PosView({
                               -
                             </button>
                             <input
+                              ref={(el) => {
+                                if (el) cartQtyInputRefs.current[item.productId] = el;
+                              }}
                               type="number"
                               step="any"
                               value={item.quantite ?? ''}
                               onChange={(e) => updateCartQuantity(item.productId, e.target.value === '' ? '' : (parseFloat(e.target.value) || 0))}
-                              onFocus={(e) => e.target.select()}
+                              onFocus={(e) => {
+                                setSelectedCartIdx(idx);
+                                e.target.select();
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  if (scanInputRef.current) scanInputRef.current.focus();
+                                } else if (e.key === 'ArrowDown') {
+                                  e.preventDefault();
+                                  const nextIdx = (idx + 1) % cart.length;
+                                  setSelectedCartIdx(nextIdx);
+                                  const nextItem = cart[nextIdx];
+                                  if (nextItem && cartQtyInputRefs.current[nextItem.productId]) {
+                                    cartQtyInputRefs.current[nextItem.productId].focus();
+                                    cartQtyInputRefs.current[nextItem.productId].select();
+                                  }
+                                } else if (e.key === 'ArrowUp') {
+                                  e.preventDefault();
+                                  const prevIdx = (idx - 1 + cart.length) % cart.length;
+                                  setSelectedCartIdx(prevIdx);
+                                  const prevItem = cart[prevIdx];
+                                  if (prevItem && cartQtyInputRefs.current[prevItem.productId]) {
+                                    cartQtyInputRefs.current[prevItem.productId].focus();
+                                    cartQtyInputRefs.current[prevItem.productId].select();
+                                  }
+                                }
+                              }}
                               placeholder="0"
                               className="w-14 text-center font-bold text-xs bg-transparent focus:outline-hidden py-0.5"
                             />
@@ -2512,7 +2603,7 @@ export default function PosView({
                   const pId = p._id || p.id;
                   const inCartQty = cartItemQuantities[pId] || 0;
                   const unitPrice = getProductPrice(p, selectedTarif);
-                  const isLow = Number(p.quantite || 0) <= Number(p.seuilAlerte || 5);
+                  const isLow = Number(p.quantite || 0) <= Number(p.seuilAlerte ?? 0);
 
                   return (
                     <div
@@ -3527,6 +3618,157 @@ export default function PosView({
               >
                 Confirmer la vente
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Catalogue Produits (Ouvert sur Entrée dans la barre de recherche avec filtre Stock Nul / Positif) */}
+      {showProductCatalogModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" role="dialog">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs">
+                  <Package className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base text-slate-900">Catalogue des Produits</h3>
+                  <p className="text-[11px] text-slate-500">Sélectionnez un article pour l&apos;ajouter au panier</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowProductCatalogModal(false);
+                  if (scanInputRef.current) scanInputRef.current.focus();
+                }}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setShowProductCatalogModal(false);
+                      if (scanInputRef.current) scanInputRef.current.focus();
+                    }
+                  }}
+                  placeholder="Rechercher par nom, référence, code-barres..."
+                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCatalogStockFilter('all')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${
+                    catalogStockFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Tous ({products.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCatalogStockFilter('positive')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${
+                    catalogStockFilter === 'positive' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Stock Positif (&gt; 0)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCatalogStockFilter('zero')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition cursor-pointer ${
+                    catalogStockFilter === 'zero' ? 'bg-rose-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Stock Nul (≤ 0)
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 divide-y divide-slate-100">
+              {(() => {
+                const filtered = products
+                  .filter((p) => {
+                    const q = Number(p.quantite || 0);
+                    if (catalogStockFilter === 'positive' && q <= 0) return false;
+                    if (catalogStockFilter === 'zero' && q > 0) return false;
+                    if (catalogSearch.trim()) return isProductMatch(p, catalogSearch);
+                    return true;
+                  })
+                  .slice(0, 150);
+
+                if (filtered.length === 0) {
+                  return (
+                    <div className="py-14 text-center text-slate-400 text-xs font-bold">
+                      Aucun produit trouvé pour ce filtre.
+                    </div>
+                  );
+                }
+
+                return filtered.map((p) => {
+                  const qty = Number(p.quantite || 0);
+                  return (
+                    <div
+                      key={p._id || p.id || p.reference}
+                      onClick={() => {
+                        addProductToCart(p, scanQuantity);
+                        setScanQuantity(1);
+                        setShowProductCatalogModal(false);
+                        if (scanInputRef.current) scanInputRef.current.focus();
+                      }}
+                      className="p-2.5 flex items-center justify-between gap-3 hover:bg-blue-50/70 rounded-xl transition cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {p.image ? (
+                          <img src={p.image} alt={p.nom} className="w-10 h-10 object-cover rounded-lg border border-slate-200 shrink-0" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0">
+                            <Package className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black text-slate-900 truncate">{p.nom}</span>
+                            {p.isPack && (
+                              <span className="px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 text-[9px] font-black">PACK</span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-slate-500 font-mono">
+                            {p.reference} {p.categorie ? `• ${p.categorie}` : ''}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className={`px-2 py-0.5 rounded-lg text-[11px] font-black ${qty > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
+                          {qty} {p.unite || 'pcs'}
+                        </span>
+                        <span className="text-xs font-black text-slate-900 w-24 text-right">
+                          {Number(getProductPrice(p)).toLocaleString('fr-DZ')} {t('currency')}
+                        </span>
+                        <button
+                          type="button"
+                          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+                        >
+                          + Ajouter
+                        </button>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
         </div>

@@ -319,6 +319,12 @@ function registerReturnHandlers(mainWindow) {
         return { success: false, error: 'Aucun article valide avec une quantité > 0.' };
       }
 
+      // Si lié à un bon : seul le montant déjà versé s'ajoute aux retours, le reste impayé est supprimé totalement
+      const unpaidCleared = invoice
+        ? Math.min(totalRembourse, Math.max(0, Number(invoice.montantReste || 0)))
+        : 0;
+      const effectiveRefund = Math.max(0, Math.round((totalRembourse - unpaidCleared) * 100) / 100);
+
       const saleReturnTx = db.transaction(() => {
         const retInfo = db.prepare(`
           INSERT INTO sale_returns (numeroRetour, typeDocument, invoice_id, client_id, clientLibre, montantTotalRembourse, modeRemboursement, motif, dateRetour)
@@ -329,7 +335,7 @@ function registerReturnHandlers(mainWindow) {
           parsedInvId,
           parsedClientId,
           clientLibreName,
-          totalRembourse,
+          effectiveRefund,
           modeRemboursement,
           motif.trim(),
           dateRetour
@@ -446,12 +452,12 @@ function registerReturnHandlers(mainWindow) {
           }
         }
 
-        // Si déduction sur dette client
-        if (parsedClientId && modeRemboursement === 'DEDUCTION_DETTE') {
+        // Supprimer totalement le reste impayé de la dette client
+        if (parsedClientId && unpaidCleared > 0) {
           const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(parsedClientId);
           if (cust) {
             const oldDebt = Number(cust.soldeDette || 0);
-            const newDebt = Math.max(0, Math.round((oldDebt - totalRembourse) * 100) / 100);
+            const newDebt = Math.max(0, Math.round((oldDebt - unpaidCleared) * 100) / 100);
             db.prepare('UPDATE customers SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newDebt, parsedClientId);
 
             db.prepare(`
@@ -459,7 +465,30 @@ function registerReturnHandlers(mainWindow) {
               VALUES (?, 'DECAISSEMENT_AVOIR', ?, ?, ?, ?, ?, ?)
             `).run(
               parsedClientId,
-              totalRembourse,
+              unpaidCleared,
+              oldDebt,
+              newDebt,
+              numeroRetour,
+              `Annulation reste impayé suite au retour ${numeroRetour}`,
+              dateRetour
+            );
+          }
+        }
+
+        // Si déduction sur dette client pour la part restante déjà versée
+        if (parsedClientId && modeRemboursement === 'DEDUCTION_DETTE' && effectiveRefund > 0) {
+          const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(parsedClientId);
+          if (cust) {
+            const oldDebt = Number(cust.soldeDette || 0);
+            const newDebt = Math.max(0, Math.round((oldDebt - effectiveRefund) * 100) / 100);
+            db.prepare('UPDATE customers SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newDebt, parsedClientId);
+
+            db.prepare(`
+              INSERT INTO account_movements (client_id, type, montant, soldeAvant, soldeApres, referenceFacture, motif, dateMouvement)
+              VALUES (?, 'DECAISSEMENT_AVOIR', ?, ?, ?, ?, ?, ?)
+            `).run(
+              parsedClientId,
+              effectiveRefund,
               oldDebt,
               newDebt,
               numeroRetour,
@@ -469,8 +498,8 @@ function registerReturnHandlers(mainWindow) {
           }
         }
 
-        // Si remboursement en espèces, enregistrer une sortie de caisse (décaissement)
-        if (modeRemboursement === 'ESPECES' && totalRembourse > 0) {
+        // Si remboursement en espèces, enregistrer une sortie de caisse (uniquement sur le montant versé remboursé)
+        if (modeRemboursement === 'ESPECES' && effectiveRefund > 0) {
           const now = new Date();
           const yyyymm = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
           const last = db.prepare(`SELECT numeroTransaction FROM cash_transactions WHERE numeroTransaction LIKE ? ORDER BY id DESC LIMIT 1`).get(`DEC-${yyyymm}-%`);
@@ -491,7 +520,7 @@ function registerReturnHandlers(mainWindow) {
             ) VALUES (?, 'DECAISSEMENT', 'RETOUR_VENTE', ?, 'ESPECES', ?, ?, ?, ?, ?, ?)
           `).run(
             txNum,
-            totalRembourse,
+            effectiveRefund,
             activeCaisse,
             parsedClientId,
             clientLibreName,

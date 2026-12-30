@@ -317,11 +317,12 @@ function registerDashboardHandlers(mainWindow) {
       const tauxMarge = periodTotalFactureNet > 0 ? Math.round((margeBrute / periodTotalFactureNet) * 1000) / 10 : 0;
       const tauxRentabilite = periodTotalFactureNet > 0 ? Math.round((beneficeNet / periodTotalFactureNet) * 1000) / 10 : 0;
 
-      // 7. Alertes Stock & Valeur totale du stock
+      // 7. Alertes Stock & Valeur totale du stock (hors packs dont les composants sont déjà comptés en stock)
       const allProducts = db.prepare('SELECT * FROM products').all();
-      const lowStockProducts = allProducts.filter(p => Number(p.quantite || 0) <= Number(p.seuilAlerte ?? 0));
+      const nonPackProducts = allProducts.filter(p => !p.isPack);
+      const lowStockProducts = nonPackProducts.filter(p => Number(p.quantite || 0) <= Number(p.seuilAlerte ?? 0));
       const totalStockValue = round2(
-        allProducts.reduce((sum, p) => sum + (Math.max(0, Number(p.quantite || 0)) * Number(p.prixVente || 0)), 0)
+        nonPackProducts.reduce((sum, p) => sum + (Math.max(0, Number(p.quantite || 0)) * Number(p.prixVente || 0)), 0)
       );
 
       // 8. Total des dettes clients & dettes fournisseurs

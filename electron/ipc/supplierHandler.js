@@ -242,7 +242,7 @@ function registerSupplierHandlers(mainWindow) {
   // 6. Effectuer un versement / règlement au fournisseur
   ipcMain.handle('supplier:recordPayment', async (event, paymentData) => {
     try {
-      const { supplierId, montant, modePaiement = 'ESPECES', caisse = 'Caisse 1', notes = '', referenceDocument = '' } = paymentData;
+      const { supplierId, montant, modePaiement = 'ESPECES', caisse = 'Caisse 1', notes = '', referenceDocument = '', dateMouvement = '' } = paymentData;
       const sId = parseInt(supplierId, 10);
       const supplier = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(sId);
       if (!supplier) return { success: false, error: 'Fournisseur introuvable' };
@@ -252,7 +252,7 @@ function registerSupplierHandlers(mainWindow) {
         return { success: false, error: 'Le montant du versement doit être supérieur à 0 DA.' };
       }
 
-      const nowIso = new Date().toISOString();
+      const nowIso = dateMouvement || new Date().toISOString();
       const oldDebt = Number(supplier.soldeDette || 0);
       const newDebt = Math.max(0, Math.round((oldDebt - montantPaye) * 100) / 100);
 

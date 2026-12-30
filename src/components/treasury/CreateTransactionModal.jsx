@@ -22,6 +22,7 @@ export default function CreateTransactionModal({ isOpen, onClose, initialType = 
   const [fournisseur, setFournisseur] = useState('');
   const [referenceDocument, setReferenceDocument] = useState('');
   const [motif, setMotif] = useState('');
+  const [dateTransaction, setDateTransaction] = useState(() => new Date().toISOString().slice(0, 10));
   const [deduireDetteClient, setDeduireDetteClient] = useState(true);
   const [customers, setCustomers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -102,7 +103,8 @@ export default function CreateTransactionModal({ isOpen, onClose, initialType = 
         fournisseur: fournisseur.trim() || (type === 'DECAISSEMENT' && tiers ? tiers : ''),
         referenceDocument: referenceDocument.trim(),
         motif: motif.trim(),
-        deduireDetteClient
+        deduireDetteClient,
+        dateTransaction: dateTransaction ? new Date(`${dateTransaction}T${new Date().toTimeString().slice(0, 8)}`).toISOString() : new Date().toISOString()
       });
 
       if (res.success) {
@@ -189,8 +191,8 @@ export default function CreateTransactionModal({ isOpen, onClose, initialType = 
             </button>
           </div>
 
-          {/* Montant, Mode de Paiement & Caisse */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Montant, Date, Mode de Paiement & Caisse */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {t('tre_amount')} ({t('currency')}) *
@@ -204,6 +206,19 @@ export default function CreateTransactionModal({ isOpen, onClose, initialType = 
                 onChange={(e) => setMontant(e.target.value)}
                 placeholder="0.00"
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-black text-slate-800 focus:bg-white focus:outline-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Date *
+              </label>
+              <input
+                type="date"
+                required
+                value={dateTransaction}
+                onChange={(e) => setDateTransaction(e.target.value)}
+                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-blue-500"
               />
             </div>
 

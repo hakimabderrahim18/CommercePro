@@ -64,7 +64,7 @@ export default function CustomerLedgerModal({ isOpen, onClose, customer, onPayme
       await printHtmlContent(html, {
         printerName: cfg.receiptPrinter,
         pageSize: { width: 80 * 1000, height: 297000 },
-        silent: cfg.silentPrint !== false
+        silent: true
       });
     } else {
       const printEl = document.getElementById('printable-customer-ledger');
@@ -111,6 +111,7 @@ export default function CustomerLedgerModal({ isOpen, onClose, customer, onPayme
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMode, setPaymentMode] = useState('ESPECES');
   const [paymentMotif, setPaymentMotif] = useState('Règlement dette');
+  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -267,7 +268,8 @@ export default function CustomerLedgerModal({ isOpen, onClose, customer, onPayme
         clientId: cId,
         montant: amount,
         modeReglement: paymentMode,
-        motif: paymentMotif
+        motif: paymentMotif,
+        dateMouvement: paymentDate ? new Date(`${paymentDate}T${new Date().toTimeString().slice(0, 8)}`).toISOString() : new Date().toISOString()
       });
 
       if (res.success) {
@@ -442,7 +444,7 @@ export default function CustomerLedgerModal({ isOpen, onClose, customer, onPayme
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Montant Reçu (DA) *</label>
                 <input
@@ -455,6 +457,16 @@ export default function CustomerLedgerModal({ isOpen, onClose, customer, onPayme
                   onChange={(e) => setPaymentAmount(e.target.value)}
                   placeholder={`Max: ${solde} DA`}
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-black text-emerald-700 focus:outline-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Date du Versement</label>
+                <input
+                  type="date"
+                  value={paymentDate}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-emerald-500"
                 />
               </div>
 

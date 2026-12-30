@@ -163,7 +163,7 @@ function registerCustomerHandlers(mainWindow) {
   // 5. Encaisser un règlement
   ipcMain.handle('customer:addPayment', async (event, paymentData) => {
     try {
-      const { clientId, montant, modeReglement = 'ESPECES', motif = '' } = paymentData;
+      const { clientId, montant, modeReglement = 'ESPECES', motif = '', dateMouvement = '' } = paymentData;
       const customerId = parseInt(clientId, 10);
       const amount = Number(montant);
 
@@ -176,18 +176,20 @@ function registerCustomerHandlers(mainWindow) {
 
       const oldDebt = Number(customer.soldeDette || 0);
       const newDebt = Math.max(0, Math.round((oldDebt - amount) * 100) / 100);
+      const finalDate = dateMouvement || new Date().toISOString();
 
       db.prepare('UPDATE customers SET soldeDette = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newDebt, customerId);
 
       const movInfo = db.prepare(`
-        INSERT INTO account_movements (client_id, type, montant, soldeAvant, soldeApres, motif)
-        VALUES (?, 'ENCAISSEMENT_REGLEMENT', ?, ?, ?, ?)
+        INSERT INTO account_movements (client_id, type, montant, soldeAvant, soldeApres, motif, dateMouvement)
+        VALUES (?, 'ENCAISSEMENT_REGLEMENT', ?, ?, ?, ?, ?)
       `).run(
         customerId,
         amount,
         oldDebt,
         newDebt,
-        motif || `Règlement dette client (${modeReglement})`
+        motif || `Règlement dette client (${modeReglement})`,
+        finalDate
       );
 
       const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);

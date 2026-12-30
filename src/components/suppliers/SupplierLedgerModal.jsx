@@ -115,6 +115,7 @@ export default function SupplierLedgerModal({ isOpen, onClose, supplier, onPayme
   const [caisse, setCaisse] = useState('Caisse 1');
   const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
+  const [dateVersement, setDateVersement] = useState(() => new Date().toISOString().slice(0, 10));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -247,7 +248,8 @@ export default function SupplierLedgerModal({ isOpen, onClose, supplier, onPayme
         modePaiement,
         caisse,
         reference,
-        notes
+        notes,
+        dateMouvement: dateVersement ? new Date(`${dateVersement}T${new Date().toTimeString().slice(0, 8)}`).toISOString() : new Date().toISOString()
       });
 
       if (res.success) {
@@ -425,7 +427,7 @@ export default function SupplierLedgerModal({ isOpen, onClose, supplier, onPayme
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Montant Versement *</label>
                 <input
@@ -438,6 +440,16 @@ export default function SupplierLedgerModal({ isOpen, onClose, supplier, onPayme
                   onChange={(e) => setMontant(e.target.value)}
                   placeholder="0.00"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-black text-slate-800 focus:outline-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Date du Versement</label>
+                <input
+                  type="date"
+                  value={dateVersement}
+                  onChange={(e) => setDateVersement(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-blue-500"
                 />
               </div>
 

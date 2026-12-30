@@ -4,10 +4,47 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.40',
+    date: '30/12/2026',
+    title: 'KPI Somme de Retours, POS Flèches/F4/Catalogue, Impressions 80mm directes & Dates modifiables',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'KPI « Somme de Retours » & retours partiels/impayés',
+        desc: 'Nouvelle carte KPI dédiée aux retours sur le Tableau de Bord (séparée des charges). Sur un retour lié à un bon impayé ou partiel, seul le montant versé s’ajoute aux retours et le reste impayé est supprimé.'
+      },
+      {
+        type: 'new',
+        title: 'POS : Flèches Haut/Bas, F4 Quantité & Modal Produits sur Entrée',
+        desc: 'Naviguez dans le panier avec les flèches, appuyez sur F4 pour modifier directement la quantité de l’article choisi, et appuyez sur Entrée dans la barre de recherche vide pour ouvrir le catalogue avec filtre Stock Positif / Stock Nul.'
+      },
+      {
+        type: 'improved',
+        title: 'Stock : Packs exclus du CA Stock & défauts à 0',
+        desc: 'Les packs ne sont plus ajoutés à la valorisation du stock (leurs composants étant déjà comptés), et les champs quantité / seuil d’alerte démarrent à 0.'
+      },
+      {
+        type: 'improved',
+        title: 'Impression directe 80mm rapide (Situation Client & Bons de Commande)',
+        desc: 'Impression instantanée et silencieuse (sans confirmation ni boîte de dialogue) directement sur l’imprimante 80mm, en excluant automatiquement les imprimantes d’étiquettes.'
+      },
+      {
+        type: 'new',
+        title: 'Date modifiable sur Versements, Encaissements & Décaissements',
+        desc: 'Un champ Date initialisé à la date du jour permet d’enregistrer ou de antidater librement les versements clients/fournisseurs et les opérations de caisse.'
+      },
+      {
+        type: 'fix',
+        title: 'Code Bon de Commande (BC) sans tiret',
+        desc: 'Les codes BC sont désormais enregistrés au format compact sans tiret (ex : BC2026120001).'
+      }
+    ]
+  },
+  {
     version: 'v1.0.39',
     date: '26/12/2026',
     title: 'SAV Complet (Standard & Dinateck), WhatsApp auto sur Livré & Connexion sécurisée',
-    isLatest: true,
     highlights: [
       {
         type: 'new',

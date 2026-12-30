@@ -13,7 +13,8 @@ import {
   Building,
   Filter,
   CheckCircle,
-  FileText
+  FileText,
+  RotateCcw
 } from 'lucide-react';
 import StatCard from '../common/StatCard';
 import DateFilter from '../common/DateFilter';
@@ -253,8 +254,8 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
         </div>
       )}
 
-      {/* KPI Cards Grid - Row 2: Marge Commerciale (Bénéfice Ventes), Charges, Bénéfice Net, Versements Comptes, Alertes */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* KPI Cards Grid - Row 2: Marge Commerciale, Charges, Somme de Retours, Bénéfice Net, Versements Comptes, Alertes */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <StatCard
           title="Bénéfice Ventes (Marge Brute)"
           value={`${kpis.margeBrute.toLocaleString('fr-DZ')} ${t('currency')}`}
@@ -267,6 +268,13 @@ export default function DashboardView({ isActive = true, onNavigateToStock, onNa
           value={`${kpis.totalCharges.toLocaleString('fr-DZ')} ${t('currency')}`}
           icon={DollarSign}
           color="rose"
+        />
+
+        <StatCard
+          title="Somme de Retours"
+          value={`${kpis.periodRetoursVente.toLocaleString('fr-DZ')} ${t('currency')}`}
+          icon={RotateCcw}
+          color={kpis.periodRetoursVente > 0 ? 'amber' : 'slate'}
         />
 
         <StatCard
