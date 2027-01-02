@@ -4,10 +4,32 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.43',
+    date: '02/01/2027',
+    title: 'Mode Spécial d’Impression (Sans Logo & Modèles d’étiquettes Pro Produit / SAV)',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Mode Spécial d’Impression dans Paramètres',
+        desc: 'Activez en 1 clic les paramètres automatiques : sans logo sur tickets/SAV, sans en-tête magasin sur étiquettes, et impression directe silencieuse.'
+      },
+      {
+        type: 'new',
+        title: 'Modèles d’étiquettes Produits (40x20 / 45x35 — Avec ou Sans Prix)',
+        desc: 'Étiquettes épurées et centrées affichant uniquement la désignation, le code-barres haute netteté et le prix optionnel.'
+      },
+      {
+        type: 'new',
+        title: 'Modèle d’étiquette SAV Réception en Tableau encadré',
+        desc: 'Présentation compacte en tableau (Appareil en haut, Panne + Code-barres au centre, Client / Tél / Réception N° & Date en bas) sans logo.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.42',
     date: '30/12/2026',
     title: 'Correctif calcul Bénéfice Net sur retours (suppression de la double déduction x2)',
-    isLatest: true,
     highlights: [
       {
         type: 'fix',

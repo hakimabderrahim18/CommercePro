@@ -935,6 +935,150 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
           </div>
         )}
 
+        {/* MODE SPÉCIAL D'IMPRESSION (SANS LOGO & MODÈLES PRO) */}
+        <div className={`p-5 rounded-2xl border-2 transition shadow-xs space-y-4 ${
+          settings.specialPrintMode
+            ? 'bg-gradient-to-br from-indigo-50 via-white to-blue-50 border-indigo-400'
+            : 'bg-white border-slate-200'
+        }`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+            <div className="flex items-center gap-3">
+              <div className={`p-2.5 rounded-xl ${settings.specialPrintMode ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600'}`}>
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">
+                  <span>Mode Spécial d&apos;Impression</span>
+                  {settings.specialPrintMode && (
+                    <span className="px-2 py-0.5 bg-indigo-600 text-white text-[10px] font-black rounded-full">
+                      ACTIVÉ AUTO
+                    </span>
+                  )}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Configure automatiquement : Sans logo, sans en-tête magasin sur étiquettes, impression directe et modèles compacts Pro (Produits &amp; SAV Tableau).
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !settings.specialPrintMode;
+                const tpl = settings.specialLabelTemplate || '40x20_AVEC_PRIX';
+                const fmt = tpl.startsWith('45x35') ? '45x35' : '40x20';
+                const dim = fmt === '45x35' ? { labelWidth: 45, labelHeight: 35 } : { labelWidth: 40, labelHeight: 20 };
+                const updated = next
+                  ? {
+                      ...settings,
+                      specialPrintMode: true,
+                      specialLabelTemplate: tpl,
+                      showReceiptLogo: false,
+                      repairShowLogo: false,
+                      labelShowStore: false,
+                      silentPrint: true,
+                      labelFormat: fmt,
+                      ...dim
+                    }
+                  : {
+                      ...settings,
+                      specialPrintMode: false
+                    };
+                setSettings(updated);
+                savePrinterSettings(updated);
+                setSaveStatus(next ? 'Mode Spécial d’Impression activé (paramètres appliqués automatiquement) !' : 'Mode Spécial d’Impression désactivé.');
+                setTimeout(() => setSaveStatus(null), 3000);
+              }}
+              className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer shrink-0 ${
+                settings.specialPrintMode
+                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20'
+                  : 'bg-slate-900 hover:bg-slate-800 text-white'
+              }`}
+            >
+              {settings.specialPrintMode ? '✓ Mode Spécial Actif' : 'Activer Mode Spécial'}
+            </button>
+          </div>
+
+          {settings.specialPrintMode && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">✓ Sans Logo (Tickets &amp; SAV)</span>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">✓ Sans En-tête Magasin (Étiquettes)</span>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">✓ Impression Directe Silencieuse</span>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">✓ Modèle SAV Tableau Encadré</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Format / Modèle d&apos;étiquette produit :
+                  </label>
+                  <select
+                    value={settings.specialLabelTemplate || '40x20_AVEC_PRIX'}
+                    onChange={(e) => {
+                      const tpl = e.target.value;
+                      const fmt = tpl.startsWith('45x35') ? '45x35' : '40x20';
+                      const dim = fmt === '45x35' ? { labelWidth: 45, labelHeight: 35 } : { labelWidth: 40, labelHeight: 20 };
+                      const updated = {
+                        ...settings,
+                        specialLabelTemplate: tpl,
+                        labelFormat: fmt,
+                        ...dim
+                      };
+                      setSettings(updated);
+                      savePrinterSettings(updated);
+                    }}
+                    className="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-indigo-500 cursor-pointer"
+                  >
+                    <option value="40x20_SANS_PRIX">ET 40x20 — Sans Prix (Nom + Code-barres)</option>
+                    <option value="40x20_AVEC_PRIX">ET 40x20 — Avec Prix (Nom + Code-barres + Prix)</option>
+                    <option value="45x35_SANS_PRIX">ET 45x35 — Sans Prix (Nom + Code-barres)</option>
+                    <option value="45x35_AVEC_PRIX">ET 45x35 — Avec Prix (Nom + Code-barres + Prix)</option>
+                  </select>
+                </div>
+
+                {/* Aperçu en direct des deux modèles spéciaux (Produit + SAV) */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="bg-white border border-slate-300 rounded-lg p-2 text-center shadow-2xs">
+                    <div className="text-[9px] font-black text-slate-400 uppercase mb-1">Aperçu Produit</div>
+                    <div className="border border-slate-800 p-1.5 bg-white text-black">
+                      <div className="text-[9px] font-black uppercase truncate">AFFICHEUR REDMI 9</div>
+                      <div className="my-1 h-4 bg-slate-900/85 mx-2 rounded-2xs" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #000 0px, #000 2px, #fff 2px, #fff 4px)' }} />
+                      <div className="text-[8px] font-mono">1000000000016</div>
+                      {!(settings.specialLabelTemplate || '40x20_AVEC_PRIX').includes('SANS_PRIX') && (
+                        <div className="text-[10px] font-black mt-0.5">Prix : 4 000 DA</div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="bg-white border border-slate-300 rounded-lg p-2 text-center shadow-2xs">
+                    <div className="text-[9px] font-black text-slate-400 uppercase mb-1">Aperçu SAV Réception</div>
+                    <table className="w-full border-collapse border border-slate-900 text-black text-[7.5px]">
+                      <tbody>
+                        <tr>
+                          <td colSpan={2} className="border border-slate-900 font-black py-0.5">TELEPHONE SAMSUNG A15</td>
+                        </tr>
+                        <tr>
+                          <td className="border border-slate-900 font-bold px-1 py-1 w-2/5">AFFICHEUR</td>
+                          <td className="border border-slate-900 px-1 py-1">
+                            <div className="h-3 mx-1" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #000 0px, #000 1.5px, #fff 1.5px, #fff 3px)' }} />
+                            <div className="text-[6.5px] font-bold">REP-0001</div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colSpan={2} className="border border-slate-900 py-0.5 leading-tight">
+                            <div className="font-black">MOUADH</div>
+                            <div>0550245000 Réception N° 0001</div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* SECTION 1: XPRINTER XP-350B (ÉTIQUETTES CODE-BARRES) */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">

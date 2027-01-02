@@ -24,6 +24,7 @@ export function generateRepairLabelHtml(rep, options = {}) {
   } = opts;
 
   const cfg = settings || getPrinterSettings();
+  const isSpecialMode = Boolean(cfg.specialPrintMode);
   const fmt = (LABEL_FORMATS && LABEL_FORMATS[format]) || { width: 45, height: 35 };
   const widthMm = Number(customWidth || fmt.width || 45);
   const heightMm = Number(customHeight || fmt.height || 35);
@@ -53,54 +54,83 @@ export function generateRepairLabelHtml(rep, options = {}) {
   const pagesHtml = [];
 
   for (let i = 0; i < totalCopies; i++) {
-    pagesHtml.push(`
-      <div class="label-page">
-        <!-- En-tête : Nom du Magasin / Atelier -->
-        <div class="label-header">
-          <span class="store-title">${storeHeader}</span>
-          <span class="date-badge">${dateStr}</span>
+    if (isSpecialMode) {
+      pagesHtml.push(`
+        <div class="label-page" style="padding: 1mm;">
+          <table style="width: 100%; height: 100%; border-collapse: collapse; border: 1.5px solid #000; table-layout: fixed;">
+            <tr>
+              <td colspan="2" style="border: 1px solid #000; text-align: center; font-weight: 900; font-size: 9.5px; padding: 1.2mm 1mm; text-transform: uppercase; line-height: 1.15;">
+                ${appareil.toUpperCase()}
+              </td>
+            </tr>
+            <tr>
+              <td style="width: 38%; border: 1px solid #000; text-align: center; vertical-align: middle; font-weight: 800; font-size: 7.5px; padding: 0.8mm; text-transform: uppercase; word-break: break-word;">
+                ${panne.toUpperCase()}
+              </td>
+              <td style="width: 62%; border: 1px solid #000; text-align: center; vertical-align: middle; padding: 0.8mm;">
+                ${barcodeUrl ? `<img src="${barcodeUrl}" style="max-width: 96%; max-height: 11mm; object-fit: contain; display: block; margin: 0 auto;" alt="${repNum}" />` : ''}
+                <div style="font-size: 7.5px; font-weight: 800; letter-spacing: 0.4px; margin-top: 0.3mm;">${repNum}</div>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="border: 1px solid #000; text-align: center; padding: 0.8mm 1mm; font-size: 7.5px; line-height: 1.2;">
+                <div style="font-weight: 900; text-transform: uppercase; font-size: 8.5px;">${clientNom.toUpperCase()}</div>
+                <div style="font-weight: 700;">${clientTel ? `${clientTel} ` : ''}Réception N° ${repNum} - ${dateStr}</div>
+              </td>
+            </tr>
+          </table>
         </div>
-
-        <!-- Numéro de réparation -->
-        <div class="rep-num">${repNum}</div>
-
-        <!-- Code-barres scannable compact -->
-        ${barcodeUrl ? `
-          <div class="barcode-container">
-            <img src="${barcodeUrl}" class="barcode-img" alt="${repNum}" />
+      `);
+    } else {
+      pagesHtml.push(`
+        <div class="label-page">
+          <!-- En-tête : Nom du Magasin / Atelier -->
+          <div class="label-header">
+            <span class="store-title">${storeHeader}</span>
+            <span class="date-badge">${dateStr}</span>
           </div>
-        ` : ''}
 
-        <!-- Détails appareil et client (100% complets sans coupure ni "...") -->
-        <div class="details-box">
-          <div class="detail-row">
-            <span class="label-key">Client :</span>
-            <span class="label-val font-bold">${clientNom}</span>
-          </div>
-          ${clientTel ? `
-            <div class="detail-row">
-              <span class="label-key">Tél :</span>
-              <span class="label-val font-bold font-mono">${clientTel}</span>
+          <!-- Numéro de réparation -->
+          <div class="rep-num">${repNum}</div>
+
+          <!-- Code-barres scannable compact -->
+          ${barcodeUrl ? `
+            <div class="barcode-container">
+              <img src="${barcodeUrl}" class="barcode-img" alt="${repNum}" />
             </div>
           ` : ''}
-          <div class="detail-row">
-            <span class="label-key">Appareil :</span>
-            <span class="label-val font-bold">${appareil}</span>
-          </div>
-          ${(pin || sn) ? `
+
+          <!-- Détails appareil et client (100% complets sans coupure ni "...") -->
+          <div class="details-box">
             <div class="detail-row">
-              ${pin ? `<span class="label-key">PIN: <strong style="color:#000;">${pin}</strong></span>` : ''}
-              ${(pin && sn) ? `<span style="margin: 0 4px; color:#555;">|</span>` : ''}
-              ${sn ? `<span class="label-key">S/N: <strong>${sn}</strong></span>` : ''}
+              <span class="label-key">Client :</span>
+              <span class="label-val font-bold">${clientNom}</span>
             </div>
-          ` : ''}
-          <div class="detail-row panne-row">
-            <span class="label-key">Panne :</span>
-            <span class="label-val font-medium">${panne}</span>
+            ${clientTel ? `
+              <div class="detail-row">
+                <span class="label-key">Tél :</span>
+                <span class="label-val font-bold font-mono">${clientTel}</span>
+              </div>
+            ` : ''}
+            <div class="detail-row">
+              <span class="label-key">Appareil :</span>
+              <span class="label-val font-bold">${appareil}</span>
+            </div>
+            ${(pin || sn) ? `
+              <div class="detail-row">
+                ${pin ? `<span class="label-key">PIN: <strong style="color:#000;">${pin}</strong></span>` : ''}
+                ${(pin && sn) ? `<span style="margin: 0 4px; color:#555;">|</span>` : ''}
+                ${sn ? `<span class="label-key">S/N: <strong>${sn}</strong></span>` : ''}
+              </div>
+            ` : ''}
+            <div class="detail-row panne-row">
+              <span class="label-key">Panne :</span>
+              <span class="label-val font-medium">${panne}</span>
+            </div>
           </div>
         </div>
-      </div>
-    `);
+      `);
+    }
   }
 
   return `
@@ -263,6 +293,7 @@ export async function printRepairLabel(rep, options = {}) {
   } = options;
 
   const cfg = settings || getPrinterSettings();
+  const isSpecialMode = Boolean(cfg.specialPrintMode);
   const fmt = (LABEL_FORMATS && LABEL_FORMATS[format]) || { width: 45, height: 35 };
   const widthMm = Number(customWidth || fmt.width || 45);
   const heightMm = Number(customHeight || fmt.height || 35);

@@ -17,12 +17,14 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.42';
-const NAME = 'Commerce Pro v1.0.42';
-const BODY = `## Commerce Pro v1.0.42 - Correctif double déduction du bénéfice sur les retours
+const TAG = 'v1.0.43';
+const NAME = 'Commerce Pro v1.0.43';
+const BODY = `## Commerce Pro v1.0.43 - Mode Spécial d'Impression (Sans Logo & Modèles Pro)
 
-### Correction apportée :
-- **Tableau de bord (dashboardHandler.js) :** suppression de la double déduction (x2) du bénéfice et du CA lors d'un retour lié à un bon de la même période, et ajustement du coût d'achat sur les quantités nettes (quantite - quantiteRetournee).
+### Nouveautés :
+- **Mode Spécial d'Impression dans Paramètres :** activation en 1 clic appliquant automatiquement les réglages optimaux (sans logo, sans en-tête magasin sur étiquettes, impression directe silencieuse).
+- **Modèles d'étiquettes Produits :** formats 40x20 et 45x35 (Sans Prix ou Avec Prix) avec nom, code-barres net et prix centré.
+- **Modèle d'étiquette SAV Réception :** tableau encadré compact (Appareil / Panne + Code-barres / Client + Tél + N° Réception & Date) sans logo.
 `;
 
 function request(options, data) {

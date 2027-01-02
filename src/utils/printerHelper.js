@@ -211,6 +211,8 @@ const DEFAULT_SETTINGS = {
   labelShowCategory: false,
   labelShowAttributes: false,
   labelBarcodeType: 'CODE128',
+  specialPrintMode: false,
+  specialLabelTemplate: '40x20_AVEC_PRIX',
   receiptPrinter: '', // Vide = sélection automatique SPRT 80 / POS-80 ou imprimante par défaut Windows
   receiptPaperWidth: '80mm',
   receiptOrientation: 'portrait',
@@ -366,7 +368,12 @@ export function generateLabelHtml({
   allCodes = null
 }) {
   const cfg = settings || getPrinterSettings();
-  const fmt = LABEL_FORMATS[format] || LABEL_FORMATS['45x35'];
+  const isSpecialMode = Boolean(cfg.specialPrintMode);
+  const specialTpl = cfg.specialLabelTemplate || '40x20_AVEC_PRIX';
+  const specialWithPrice = !specialTpl.includes('SANS_PRIX');
+  const specialFmtKey = isSpecialMode ? (specialTpl.startsWith('45x35') ? '45x35' : '40x20') : format;
+
+  const fmt = LABEL_FORMATS[specialFmtKey] || LABEL_FORMATS[format] || LABEL_FORMATS['45x35'];
   const rot = rotation !== null ? rotation : (fmt.rotation || cfg.labelRotation || 0);
 
   const widthMm = Number(customWidth || fmt.width || 45);
@@ -430,33 +437,52 @@ export function generateLabelHtml({
     const nameMaxHeight = heightMm <= 25 ? '6mm' : (heightMm <= 30 ? '8mm' : '9.5mm');
 
     for (let i = 0; i < quantity; i++) {
-      pagesHtml.push(`
-        <div class="label-page">
-          <div class="label-item ${rot !== 0 ? `rotate-${rot}` : ''}">
-            <!-- 1. Nom Magasin / Logo en Grand -->
-            <div class="store-name">${storeHeader}</div>
-
-            <!-- 2. Désignation Complète du Produit (Retour à la ligne automatique sans coupure) -->
-            <div class="product-name" style="font-size: ${nameFontSize}; max-height: ${nameMaxHeight};">${prodName}</div>
-
-            <!-- 3. Zone Code-Barres Haute Visibilité -->
-            <div class="barcode-box">
-              ${barcodeImg ? `<img src="${barcodeImg}" alt="barcode" class="barcode-img" />` : `<div class="font-mono bold">${targetBarcode}</div>`}
-            </div>
-
-            <!-- 4. Numéro / Référence du code-barres -->
-            <div class="barcode-number">${targetBarcode}</div>
-
-            <!-- 4b. Codes secondaires si produit multi-codes -->
-            ${otherCodesText ? `<div class="secondary-codes">${otherCodesText}</div>` : ''}
-
-            <!-- 5. Grand Prix en DA (Style exact photo) -->
-            <div class="price-section">
-              Prix: <span class="price-val">${priceFormatted}</span> <span class="price-currency">DA</span>
+      if (isSpecialMode) {
+        pagesHtml.push(`
+          <div class="label-page">
+            <div class="label-item ${rot !== 0 ? `rotate-${rot}` : ''}" style="justify-content: space-evenly; padding: 1mm 1.5mm;">
+              <div class="product-name" style="font-size: ${nameFontSize}; max-height: ${nameMaxHeight}; margin-bottom: 0.4mm;">${prodName}</div>
+              <div class="barcode-box">
+                ${barcodeImg ? `<img src="${barcodeImg}" alt="barcode" class="barcode-img" />` : `<div class="font-mono bold">${targetBarcode}</div>`}
+              </div>
+              <div class="barcode-number" style="font-size: 9px; letter-spacing: 0.8px;">${targetBarcode}</div>
+              ${specialWithPrice ? `
+                <div class="price-section" style="margin-top: 0.5mm; border-top: none; font-size: ${heightMm <= 25 ? '11px' : '13px'}; font-weight: 800;">
+                  Prix : <span class="price-val">${priceFormatted}</span> <span class="price-currency">DA</span>
+                </div>
+              ` : ''}
             </div>
           </div>
-        </div>
-      `);
+        `);
+      } else {
+        pagesHtml.push(`
+          <div class="label-page">
+            <div class="label-item ${rot !== 0 ? `rotate-${rot}` : ''}">
+              <!-- 1. Nom Magasin / Logo en Grand -->
+              ${cfg.labelShowStore !== false ? `<div class="store-name">${storeHeader}</div>` : ''}
+
+              <!-- 2. Désignation Complète du Produit (Retour à la ligne automatique sans coupure) -->
+              <div class="product-name" style="font-size: ${nameFontSize}; max-height: ${nameMaxHeight};">${prodName}</div>
+
+              <!-- 3. Zone Code-Barres Haute Visibilité -->
+              <div class="barcode-box">
+                ${barcodeImg ? `<img src="${barcodeImg}" alt="barcode" class="barcode-img" />` : `<div class="font-mono bold">${targetBarcode}</div>`}
+              </div>
+
+              <!-- 4. Numéro / Référence du code-barres -->
+              <div class="barcode-number">${targetBarcode}</div>
+
+              <!-- 4b. Codes secondaires si produit multi-codes -->
+              ${otherCodesText ? `<div class="secondary-codes">${otherCodesText}</div>` : ''}
+
+              <!-- 5. Grand Prix en DA (Style exact photo) -->
+              <div class="price-section">
+                Prix: <span class="price-val">${priceFormatted}</span> <span class="price-currency">DA</span>
+              </div>
+            </div>
+          </div>
+        `);
+      }
     }
   }
 
