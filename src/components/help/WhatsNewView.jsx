@@ -4,10 +4,27 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.44',
+    date: '02/01/2027',
+    title: 'Correctif étiquettes Mode Spécial (Produit 40x20 sans coupure & SAV sans « Smartphone » + Date/Heure)',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Étiquette Produit Mode Spécial (40x20 / 45x35)',
+        desc: 'Mise en page calibrée au millimètre pour afficher le nom complet, le code-barres, le numéro et le prix sans aucune coupure.'
+      },
+      {
+        type: 'fix',
+        title: 'Étiquette SAV Mode Spécial : données saisies uniquement + Date & Heure',
+        desc: 'Suppression automatique du type générique (ex: Smartphone) au profit des données saisies (Marque / Modèle), et affichage complet du client, téléphone, date et heure.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.43',
     date: '02/01/2027',
     title: 'Mode Spécial d’Impression (Sans Logo & Modèles d’étiquettes Pro Produit / SAV)',
-    isLatest: true,
     highlights: [
       {
         type: 'new',

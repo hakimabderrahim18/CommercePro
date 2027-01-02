@@ -34,13 +34,19 @@ export function generateRepairLabelHtml(rep, options = {}) {
   const repNum = (rep?.numeroReparation || 'REP-0001').trim();
   const clientNom = (rep?.clientNom || 'Client Comptoir').trim();
   const clientTel = (rep?.clientTelephone || '').trim();
-  const appareil = [rep?.appareilType, rep?.marque, rep?.modele].filter(Boolean).join(' ').trim() || 'Appareil';
+  const typedAppareil = [rep?.marque, rep?.modele].filter(Boolean).join(' ').trim();
+  const appareil = isSpecialMode
+    ? (typedAppareil || rep?.appareilType || 'Appareil')
+    : ([rep?.appareilType, rep?.marque, rep?.modele].filter(Boolean).join(' ').trim() || 'Appareil');
   const pin = (rep?.motDePasseAppareil || '').trim();
   const sn = (rep?.numeroSerie || '').trim();
   const panne = (rep?.panneDeclaree || 'Diagnostic requis').trim();
-  const dateStr = parseAppDate(rep?.dateReception || Date.now()).toLocaleDateString('fr-DZ', {
+  const rawDate = rep?.dateReception || Date.now();
+  const dateStr = parseAppDate(rawDate).toLocaleDateString('fr-DZ', {
     day: '2-digit', month: '2-digit', year: 'numeric'
   });
+  const timeStr = formatTime(rawDate);
+  const dateTimeStr = timeStr ? `${dateStr} ${timeStr}` : dateStr;
 
   // Hauteur du code-barres compacte pour laisser un maximum d'espace aux coordonnées complètes
   const barHeight = heightMm <= 30 ? 18 : (heightMm <= 35 ? 20 : 25);
@@ -55,27 +61,28 @@ export function generateRepairLabelHtml(rep, options = {}) {
 
   for (let i = 0; i < totalCopies; i++) {
     if (isSpecialMode) {
+      const savBarMaxH = heightMm <= 25 ? '6.2mm' : '8.8mm';
       pagesHtml.push(`
-        <div class="label-page" style="padding: 1mm;">
+        <div class="label-page" style="padding: 0.7mm;">
           <table style="width: 100%; height: 100%; border-collapse: collapse; border: 1.5px solid #000; table-layout: fixed;">
             <tr>
-              <td colspan="2" style="border: 1px solid #000; text-align: center; font-weight: 900; font-size: 9.5px; padding: 1.2mm 1mm; text-transform: uppercase; line-height: 1.15;">
+              <td colspan="2" style="border: 1px solid #000; text-align: center; font-weight: 900; font-size: ${heightMm <= 25 ? '8px' : '9px'}; padding: 0.6mm 1mm; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                 ${appareil.toUpperCase()}
               </td>
             </tr>
             <tr>
-              <td style="width: 38%; border: 1px solid #000; text-align: center; vertical-align: middle; font-weight: 800; font-size: 7.5px; padding: 0.8mm; text-transform: uppercase; word-break: break-word;">
+              <td style="width: 38%; border: 1px solid #000; text-align: center; vertical-align: middle; font-weight: 800; font-size: ${heightMm <= 25 ? '6.5px' : '7.5px'}; padding: 0.5mm; text-transform: uppercase; word-break: break-word; line-height: 1.1;">
                 ${panne.toUpperCase()}
               </td>
-              <td style="width: 62%; border: 1px solid #000; text-align: center; vertical-align: middle; padding: 0.8mm;">
-                ${barcodeUrl ? `<img src="${barcodeUrl}" style="max-width: 96%; max-height: 11mm; object-fit: contain; display: block; margin: 0 auto;" alt="${repNum}" />` : ''}
-                <div style="font-size: 7.5px; font-weight: 800; letter-spacing: 0.4px; margin-top: 0.3mm;">${repNum}</div>
+              <td style="width: 62%; border: 1px solid #000; text-align: center; vertical-align: middle; padding: 0.4mm;">
+                ${barcodeUrl ? `<img src="${barcodeUrl}" style="max-width: 96%; max-height: ${savBarMaxH}; object-fit: contain; display: block; margin: 0 auto;" alt="${repNum}" />` : ''}
+                <div style="font-size: 7px; font-weight: 800; letter-spacing: 0.4px; margin-top: 0.2mm; line-height: 1;">${repNum}</div>
               </td>
             </tr>
             <tr>
-              <td colspan="2" style="border: 1px solid #000; text-align: center; padding: 0.8mm 1mm; font-size: 7.5px; line-height: 1.2;">
-                <div style="font-weight: 900; text-transform: uppercase; font-size: 8.5px;">${clientNom.toUpperCase()}</div>
-                <div style="font-weight: 700;">${clientTel ? `${clientTel} ` : ''}Réception N° ${repNum} - ${dateStr}</div>
+              <td colspan="2" style="border: 1px solid #000; text-align: center; padding: 0.5mm 1mm; font-size: ${heightMm <= 25 ? '6.5px' : '7.2px'}; line-height: 1.15;">
+                <div style="font-weight: 900; text-transform: uppercase; font-size: ${heightMm <= 25 ? '7.5px' : '8px'};">${clientNom.toUpperCase()}${clientTel ? ` • ${clientTel}` : ''}</div>
+                <div style="font-weight: 700;">${dateTimeStr}</div>
               </td>
             </tr>
           </table>

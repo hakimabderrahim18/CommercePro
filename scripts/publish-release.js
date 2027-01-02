@@ -17,14 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.43';
-const NAME = 'Commerce Pro v1.0.43';
-const BODY = `## Commerce Pro v1.0.43 - Mode Spécial d'Impression (Sans Logo & Modèles Pro)
+const TAG = 'v1.0.44';
+const NAME = 'Commerce Pro v1.0.44';
+const BODY = `## Commerce Pro v1.0.44 - Correctif étiquettes Mode Spécial (Produit 40x20 & SAV)
 
-### Nouveautés :
-- **Mode Spécial d'Impression dans Paramètres :** activation en 1 clic appliquant automatiquement les réglages optimaux (sans logo, sans en-tête magasin sur étiquettes, impression directe silencieuse).
-- **Modèles d'étiquettes Produits :** formats 40x20 et 45x35 (Sans Prix ou Avec Prix) avec nom, code-barres net et prix centré.
-- **Modèle d'étiquette SAV Réception :** tableau encadré compact (Appareil / Panne + Code-barres / Client + Tél + N° Réception & Date) sans logo.
+### Corrections apportées :
+- **Étiquette Produit (Mode Spécial) :** ajustement précis des hauteurs et polices pour que le nom, le code-barres, le numéro et le prix s'impriment sans coupure sur 40x20 et 45x35 (identique à l'aperçu).
+- **Étiquette SAV Réception (Mode Spécial) :** suppression du mot générique (ex: « Smartphone ») pour n'afficher que les données saisies, et ajout de la date et l'heure complètes avec le téléphone du client sans coupure.
 `;
 
 function request(options, data) {
