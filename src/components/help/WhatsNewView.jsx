@@ -4,10 +4,32 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.46',
+    date: '02/01/2027',
+    title: 'Thème d’affichage Grandes Icônes, Sous-Catégories du menu & Taille de Police configurable',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'new',
+        title: 'Menu Latéral : Affichage Standard ou Grandes Icônes',
+        desc: 'Dans Paramètres → Apparence, basculez entre la liste standard et une grille moderne à grandes icônes.'
+      },
+      {
+        type: 'new',
+        title: 'Regroupement par Sous-Catégories',
+        desc: 'Activez les sous-catégories pour classer chaque module (Ventes & Caisse, Atelier & SAV, Stock & Achats, Finances & Clients, Administration).'
+      },
+      {
+        type: 'new',
+        title: 'Taille de Police (Font Size) configurable',
+        desc: 'Ajustez la taille globale du texte de 11px à 20px (ou via les raccourcis Petit / Standard / Grand / Très Grand).'
+      }
+    ]
+  },
+  {
     version: 'v1.0.45',
     date: '02/01/2027',
     title: 'Style exact étiquette Produit Mode Spécial (marge haute nette & Prix uniforme)',
-    isLatest: true,
     highlights: [
       {
         type: 'fix',

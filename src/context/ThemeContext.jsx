@@ -130,6 +130,19 @@ export function ThemeProvider({ children }) {
     return localStorage.getItem('commercepost_theme_color') || 'blue';
   });
 
+  const [sidebarDisplayMode, setSidebarDisplayMode] = useState(() => {
+    return localStorage.getItem('commercepost_sidebar_display_mode') || 'standard';
+  });
+
+  const [sidebarCategorized, setSidebarCategorized] = useState(() => {
+    return localStorage.getItem('commercepost_sidebar_categorized') === 'true';
+  });
+
+  const [appFontSize, setAppFontSize] = useState(() => {
+    const saved = parseInt(localStorage.getItem('commercepost_app_font_size'), 10);
+    return (!isNaN(saved) && saved >= 11 && saved <= 20) ? saved : 14;
+  });
+
   const activeTheme = THEME_COLORS.find(c => c.id === currentColorId) || THEME_COLORS[0];
 
   useEffect(() => {
@@ -151,6 +164,20 @@ export function ThemeProvider({ children }) {
     root.style.setProperty('--sidebar-hover', activeTheme.sidebarHover);
   }, [activeTheme]);
 
+  useEffect(() => {
+    localStorage.setItem('commercepost_sidebar_display_mode', sidebarDisplayMode);
+  }, [sidebarDisplayMode]);
+
+  useEffect(() => {
+    localStorage.setItem('commercepost_sidebar_categorized', String(sidebarCategorized));
+  }, [sidebarCategorized]);
+
+  useEffect(() => {
+    const clamped = Math.min(20, Math.max(11, Number(appFontSize) || 14));
+    localStorage.setItem('commercepost_app_font_size', String(clamped));
+    document.documentElement.style.fontSize = `${clamped}px`;
+  }, [appFontSize]);
+
   const changeThemeColor = (colorId) => {
     const found = THEME_COLORS.find(c => c.id === colorId);
     if (found) {
@@ -159,7 +186,20 @@ export function ThemeProvider({ children }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ currentColorId, activeTheme, changeThemeColor, colorsList: THEME_COLORS }}>
+    <ThemeContext.Provider
+      value={{
+        currentColorId,
+        activeTheme,
+        changeThemeColor,
+        colorsList: THEME_COLORS,
+        sidebarDisplayMode,
+        setSidebarDisplayMode,
+        sidebarCategorized,
+        setSidebarCategorized,
+        appFontSize,
+        setAppFontSize
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

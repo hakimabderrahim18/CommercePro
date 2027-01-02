@@ -61,7 +61,17 @@ import {
 } from '../../utils/printerHelper';
 
 export default function PrinterSettingsModal({ isOpen, onClose }) {
-  const { currentColorId, changeThemeColor, colorsList } = useTheme();
+  const {
+    currentColorId,
+    changeThemeColor,
+    colorsList,
+    sidebarDisplayMode,
+    setSidebarDisplayMode,
+    sidebarCategorized,
+    setSidebarCategorized,
+    appFontSize,
+    setAppFontSize
+  } = useTheme();
   const {
     isAuthLockEnabled,
     setAuthLock,
@@ -909,6 +919,143 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                   >
                     Bouton Action
                   </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Mode d'affichage du menu latéral, Sous-catégories & Taille de police */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-5">
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+                <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-slate-900">
+                    Affichage du Menu, Sous-Catégories &amp; Taille de Police
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Choisissez entre le menu standard ou grandes icônes, regroupez par catégories et ajustez la taille du texte.
+                  </p>
+                </div>
+              </div>
+
+              {/* 1. Style d'affichage : Standard vs Grandes Icônes */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  Style d&apos;affichage du menu latéral :
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSidebarDisplayMode('standard')}
+                    className={`p-3.5 rounded-2xl border-2 text-left transition cursor-pointer flex items-center gap-3 ${
+                      sidebarDisplayMode === 'standard'
+                        ? 'border-blue-600 bg-blue-50/70 shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sidebarDisplayMode === 'standard' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                      <Sliders className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-black text-slate-900">Affichage Standard</div>
+                      <div className="text-[11px] text-slate-500">Liste verticale classique avec icône compacte</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSidebarDisplayMode('large_icons')}
+                    className={`p-3.5 rounded-2xl border-2 text-left transition cursor-pointer flex items-center gap-3 ${
+                      sidebarDisplayMode === 'large_icons'
+                        ? 'border-blue-600 bg-blue-50/70 shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sidebarDisplayMode === 'large_icons' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                      <Maximize2 className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-black text-slate-900">Grandes Icônes (Tuiles)</div>
+                      <div className="text-[11px] text-slate-500">Grille 2 colonnes avec grandes icônes centrées</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* 2. Option Sous-Catégories */}
+              <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl border border-slate-200 bg-slate-50">
+                <div>
+                  <div className="text-xs font-black text-slate-900">
+                    Regrouper le menu par Sous-Catégories
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    Classe chaque module dans sa catégorie (Ventes &amp; Caisse, Atelier &amp; SAV, Stock &amp; Achats, Finances &amp; Clients, Administration).
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSidebarCategorized(!sidebarCategorized)}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer shrink-0 ${
+                    sidebarCategorized
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                      : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                  }`}
+                >
+                  {sidebarCategorized ? '✓ Activé' : 'Désactivé'}
+                </button>
+              </div>
+
+              {/* 3. Taille de la police (Font Size) */}
+              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-black text-slate-900">
+                      Taille de la police (Font Size)
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Ajuste la taille globale du texte dans toute l&apos;application
+                    </div>
+                  </div>
+                  <span className="px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-black">
+                    {appFontSize} px
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-bold text-slate-500">11px</span>
+                  <input
+                    type="range"
+                    min="11"
+                    max="20"
+                    step="1"
+                    value={appFontSize}
+                    onChange={(e) => setAppFontSize(Number(e.target.value))}
+                    className="flex-1 accent-blue-600 cursor-pointer"
+                  />
+                  <span className="text-[11px] font-bold text-slate-500">20px</span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: 'Petit (12px)', size: 12 },
+                    { label: 'Standard (14px)', size: 14 },
+                    { label: 'Grand (16px)', size: 16 },
+                    { label: 'Très Grand (18px)', size: 18 }
+                  ].map((preset) => (
+                    <button
+                      key={preset.size}
+                      type="button"
+                      onClick={() => setAppFontSize(preset.size)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        appFontSize === preset.size
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>

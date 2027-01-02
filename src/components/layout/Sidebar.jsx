@@ -26,10 +26,13 @@ import {
   CloudDownload,
   History,
   Sparkles,
-  BookOpen
+  BookOpen,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function Sidebar({ 
   activeTab, 
@@ -44,6 +47,12 @@ export default function Sidebar({
 }) {
   const { t } = useLanguage();
   const { currentUser, logout, isAuthLockEnabled, setAuthLock, isAdmin, isReparateur, isVendeur } = useAuth();
+  const { sidebarDisplayMode, sidebarCategorized } = useTheme();
+  const [collapsedCategories, setCollapsedCategories] = useState({});
+
+  const toggleCategory = (cat) => {
+    setCollapsedCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
 
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const saved = localStorage.getItem('commercepost_sidebar_collapsed');
@@ -60,22 +69,22 @@ export default function Sidebar({
   };
 
   const allMenuItems = [
-    { id: 'dashboard', label: t('nav_dashboard'), icon: LayoutDashboard, roles: ['ADMIN'] },
-    { id: 'pos', label: t('nav_pos'), icon: ShoppingBag, highlight: true, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
-    { id: 'reparations', label: t('nav_reparations'), icon: Wrench, highlight: true, roles: ['ADMIN', 'REPARATEUR', 'VENDEUR'] },
-    { id: 'invoices', label: t('nav_invoices') || 'Bons de Commande', icon: ReceiptText, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
-    { id: 'customers', label: t('nav_customers'), icon: Users, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
-    { id: 'stock', label: t('nav_stock'), icon: Package, badge: lowStockCount > 0 ? lowStockCount : null, badgeColor: 'bg-amber-500 text-white', roles: ['ADMIN', 'REPARATEUR', 'VENDEUR'] },
-    { id: 'returns', label: t('nav_returns'), icon: RotateCcw, roles: ['ADMIN', 'VENDEUR'] },
-    { id: 'suppliers', label: t('nav_suppliers') || 'Fournisseurs & Achats', icon: Building, roles: ['ADMIN'] },
-    { id: 'charges', label: t('nav_charges') || 'Charges & Dépenses', icon: TrendingDown, roles: ['ADMIN'] },
-    { id: 'treasury', label: t('nav_treasury'), icon: Wallet, roles: ['ADMIN'] },
-    { id: 'losses', label: t('nav_losses'), icon: AlertOctagon, roles: ['ADMIN'] },
-    { id: 'movements', label: t('nav_movements'), icon: ArrowLeftRight, roles: ['ADMIN'] },
-    { id: 'history', label: 'Historique Opérations', icon: History, roles: ['ADMIN'] },
-    { id: 'users', label: t('nav_users'), icon: ShieldCheck, roles: ['ADMIN'] },
-    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.45', badgeColor: 'bg-blue-600 text-white', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
-    { id: 'docs', label: 'Documentation', icon: BookOpen, roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] }
+    { id: 'dashboard', label: t('nav_dashboard'), icon: LayoutDashboard, category: 'Ventes & Caisse', roles: ['ADMIN'] },
+    { id: 'pos', label: t('nav_pos'), icon: ShoppingBag, highlight: true, category: 'Ventes & Caisse', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'reparations', label: t('nav_reparations'), icon: Wrench, highlight: true, category: 'Atelier & SAV', roles: ['ADMIN', 'REPARATEUR', 'VENDEUR'] },
+    { id: 'invoices', label: t('nav_invoices') || 'Bons de Commande', icon: ReceiptText, category: 'Ventes & Caisse', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'customers', label: t('nav_customers'), icon: Users, category: 'Finances & Clients', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'stock', label: t('nav_stock'), icon: Package, badge: lowStockCount > 0 ? lowStockCount : null, badgeColor: 'bg-amber-500 text-white', category: 'Stock & Achats', roles: ['ADMIN', 'REPARATEUR', 'VENDEUR'] },
+    { id: 'returns', label: t('nav_returns'), icon: RotateCcw, category: 'Ventes & Caisse', roles: ['ADMIN', 'VENDEUR'] },
+    { id: 'suppliers', label: t('nav_suppliers') || 'Fournisseurs & Achats', icon: Building, category: 'Stock & Achats', roles: ['ADMIN'] },
+    { id: 'charges', label: t('nav_charges') || 'Charges & Dépenses', icon: TrendingDown, category: 'Finances & Clients', roles: ['ADMIN'] },
+    { id: 'treasury', label: t('nav_treasury'), icon: Wallet, category: 'Finances & Clients', roles: ['ADMIN'] },
+    { id: 'losses', label: t('nav_losses'), icon: AlertOctagon, category: 'Stock & Achats', roles: ['ADMIN'] },
+    { id: 'movements', label: t('nav_movements'), icon: ArrowLeftRight, category: 'Stock & Achats', roles: ['ADMIN'] },
+    { id: 'history', label: 'Historique Opérations', icon: History, category: 'Administration & Aide', roles: ['ADMIN'] },
+    { id: 'users', label: t('nav_users'), icon: ShieldCheck, category: 'Administration & Aide', roles: ['ADMIN'] },
+    { id: 'changelog', label: 'Nouveautés', icon: Sparkles, badge: 'v1.0.46', badgeColor: 'bg-blue-600 text-white', category: 'Administration & Aide', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] },
+    { id: 'docs', label: 'Documentation', icon: BookOpen, category: 'Administration & Aide', roles: ['ADMIN', 'VENDEUR', 'REPARATEUR'] }
   ];
 
   const [savEnabled, setSavEnabled] = useState(() => {
@@ -170,64 +179,124 @@ export default function Sidebar({
       )}
 
       {/* Navigation */}
-      <nav className={`flex-1 ${isCollapsed ? 'px-2 py-2 space-y-1' : 'px-2.5 py-2.5 space-y-1'} overflow-y-auto`}>
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id || (item.id === 'pos' && activeTab.startsWith('pos'));
+      <nav className={`flex-1 ${isCollapsed ? 'px-2 py-2 space-y-1' : 'px-2.5 py-2.5 space-y-1.5'} overflow-y-auto`}>
+        {(() => {
+          const isLargeIcons = sidebarDisplayMode === 'large_icons';
+          const renderItem = (item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id || (item.id === 'pos' && activeTab.startsWith('pos'));
 
-          if (isCollapsed) {
+            if (isLargeIcons) {
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  title={item.label}
+                  className={`relative w-full flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl text-center font-bold transition-all duration-150 cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
+                      : item.highlight
+                      ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20'
+                      : 'bg-slate-800/40 text-slate-300 hover:bg-slate-800/90 hover:text-white border border-slate-800/70'
+                  }`}
+                >
+                  {item.badge && (
+                    <span className={`absolute top-1.5 right-1.5 px-1.5 py-0.2 text-[9px] font-bold rounded-full ${item.badgeColor}`}>
+                      {item.badge}
+                    </span>
+                  )}
+                  <Icon className={`w-7 h-7 shrink-0 ${isActive ? 'text-white' : item.highlight ? 'text-amber-400' : 'text-slate-300'}`} />
+                  <span className="text-[10.5px] leading-tight line-clamp-2 w-full">{item.label}</span>
+                </button>
+              );
+            }
+
+            if (isCollapsed) {
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  title={item.label}
+                  className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[10.5px] font-bold transition-all duration-150 cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : item.highlight
+                      ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20'
+                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : item.highlight ? 'text-amber-400' : 'text-slate-400'}`} />
+                    <span className="truncate leading-tight">{item.label}</span>
+                  </div>
+
+                  {item.badge && (
+                    <span className={`px-1.5 py-0.2 text-[8.5px] font-bold rounded-full shrink-0 ${item.badgeColor}`}>
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            }
+
             return (
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                title={item.label}
-                className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[10.5px] font-bold transition-all duration-150 cursor-pointer ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
                     : item.highlight
                     ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20'
                     : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
                 }`}
               >
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : item.highlight ? 'text-amber-400' : 'text-slate-400'}`} />
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : item.highlight ? 'text-amber-400' : 'text-slate-400'}`} />
                   <span className="truncate leading-tight">{item.label}</span>
                 </div>
 
                 {item.badge && (
-                  <span className={`px-1.5 py-0.2 text-[8.5px] font-bold rounded-full shrink-0 ${item.badgeColor}`}>
+                  <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0 ${item.badgeColor}`}>
                     {item.badge}
                   </span>
                 )}
               </button>
             );
+          };
+
+          if (sidebarCategorized) {
+            const categoryOrder = ['Ventes & Caisse', 'Atelier & SAV', 'Stock & Achats', 'Finances & Clients', 'Administration & Aide'];
+            return categoryOrder.map((cat) => {
+              const catItems = menuItems.filter((it) => it.category === cat);
+              if (catItems.length === 0) return null;
+              const isCatCollapsed = Boolean(collapsedCategories[cat]);
+              return (
+                <div key={cat} className="space-y-1 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(cat)}
+                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-white transition cursor-pointer"
+                  >
+                    <span className="truncate">{cat}</span>
+                    {isCatCollapsed ? <ChevronRight className="w-3 h-3 shrink-0" /> : <ChevronDown className="w-3 h-3 shrink-0" />}
+                  </button>
+                  {!isCatCollapsed && (
+                    <div className={isLargeIcons ? (isCollapsed ? 'space-y-1.5' : 'grid grid-cols-2 gap-1.5') : 'space-y-1'}>
+                      {catItems.map(renderItem)}
+                    </div>
+                  )}
+                </div>
+              );
+            });
           }
 
           return (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
-                isActive
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
-                  : item.highlight
-                  ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : item.highlight ? 'text-amber-400' : 'text-slate-400'}`} />
-                <span className="truncate leading-tight">{item.label}</span>
-              </div>
-
-              {item.badge && (
-                <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0 ${item.badgeColor}`}>
-                  {item.badge}
-                </span>
-              )}
-            </button>
+            <div className={isLargeIcons ? (isCollapsed ? 'space-y-1.5' : 'grid grid-cols-2 gap-1.5') : 'space-y-1'}>
+              {menuItems.map(renderItem)}
+            </div>
           );
-        })}
+        })()}
       </nav>
 
       {/* User Session Profile & Logout */}

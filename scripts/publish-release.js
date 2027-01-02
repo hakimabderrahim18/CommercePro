@@ -17,12 +17,14 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.45';
-const NAME = 'Commerce Pro v1.0.45';
-const BODY = `## Commerce Pro v1.0.45 - Style exact étiquette Mode Spécial
+const TAG = 'v1.0.46';
+const NAME = 'Commerce Pro v1.0.46';
+const BODY = `## Commerce Pro v1.0.46 - Affichage Grandes Icônes, Sous-Catégories & Taille de Police
 
-### Amélioration :
-- **Étiquette Produit (Mode Spécial) :** alignement exact sur le modèle épuré demandé (marge haute nette sans coupure, police droite uniforme sur \`Prix : X.XX DA\`, code-barres centré).
+### Nouveautés (Paramètres → Apparence) :
+- **Style d'affichage du menu :** choix entre **Affichage Standard** et **Grandes Icônes** (tuiles 2 colonnes avec grandes icônes centrées).
+- **Sous-catégories du menu :** option permettant de regrouper chaque module dans sa catégorie (Ventes & Caisse, Atelier & SAV, Stock & Achats, Finances & Clients, Administration).
+- **Taille de police configurable :** curseur et préréglages (11px à 20px) pour ajuster la taille globale du texte dans toute l'application.
 `;
 
 function request(options, data) {
