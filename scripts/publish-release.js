@@ -17,13 +17,12 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.44';
-const NAME = 'Commerce Pro v1.0.44';
-const BODY = `## Commerce Pro v1.0.44 - Correctif étiquettes Mode Spécial (Produit 40x20 & SAV)
+const TAG = 'v1.0.45';
+const NAME = 'Commerce Pro v1.0.45';
+const BODY = `## Commerce Pro v1.0.45 - Style exact étiquette Mode Spécial
 
-### Corrections apportées :
-- **Étiquette Produit (Mode Spécial) :** ajustement précis des hauteurs et polices pour que le nom, le code-barres, le numéro et le prix s'impriment sans coupure sur 40x20 et 45x35 (identique à l'aperçu).
-- **Étiquette SAV Réception (Mode Spécial) :** suppression du mot générique (ex: « Smartphone ») pour n'afficher que les données saisies, et ajout de la date et l'heure complètes avec le téléphone du client sans coupure.
+### Amélioration :
+- **Étiquette Produit (Mode Spécial) :** alignement exact sur le modèle épuré demandé (marge haute nette sans coupure, police droite uniforme sur \`Prix : X.XX DA\`, code-barres centré).
 `;
 
 function request(options, data) {

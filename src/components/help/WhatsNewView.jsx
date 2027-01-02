@@ -4,10 +4,22 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.45',
+    date: '02/01/2027',
+    title: 'Style exact étiquette Produit Mode Spécial (marge haute nette & Prix uniforme)',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'fix',
+        title: 'Mise en page exacte étiquette Produit (Mode Spécial)',
+        desc: 'Ajout d’une marge haute propre évitant toute coupure du titre, suppression du style italique géant sur le prix et affichage uniforme « Prix : 4 000.00 DA ».'
+      }
+    ]
+  },
+  {
     version: 'v1.0.44',
     date: '02/01/2027',
     title: 'Correctif étiquettes Mode Spécial (Produit 40x20 sans coupure & SAV sans « Smartphone » + Date/Heure)',
-    isLatest: true,
     highlights: [
       {
         type: 'fix',

@@ -439,21 +439,25 @@ export function generateLabelHtml({
     for (let i = 0; i < quantity; i++) {
       if (isSpecialMode) {
         const isSmallSpecial = heightMm <= 25;
-        const spNameFont = isSmallSpecial ? '8.5px' : '11px';
-        const spBarcodeH = isSmallSpecial ? '6.8mm' : '12mm';
-        const spNumFont = isSmallSpecial ? '7.5px' : '9.5px';
-        const spPriceFont = isSmallSpecial ? '10px' : '13.5px';
+        const spNameFont = isSmallSpecial ? '8.5px' : '10.5px';
+        const spBarcodeH = isSmallSpecial ? '5.5mm' : '10mm';
+        const spNumFont = isSmallSpecial ? '8px' : '9.5px';
+        const spPriceFont = isSmallSpecial ? '11px' : '13.5px';
+        const spPriceText = Number(unitPrice || 0).toLocaleString('fr-DZ', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
         pagesHtml.push(`
-          <div class="label-page" style="padding: ${isSmallSpecial ? '0.6mm 1.5mm' : '1.2mm 2mm'}; justify-content: center;">
-            <div class="label-item ${rot !== 0 ? `rotate-${rot}` : ''}" style="justify-content: space-evenly; padding: 0;">
-              <div class="product-name" style="font-size: ${spNameFont}; line-height: 1.05; max-height: ${isSmallSpecial ? '3.4mm' : '7mm'}; -webkit-line-clamp: ${isSmallSpecial ? '1' : '2'}; margin: 0;">${prodName}</div>
-              <div class="barcode-box" style="height: ${spBarcodeH}; flex-shrink: 0; margin: 0;">
+          <div class="label-page" style="padding: ${isSmallSpecial ? '1.5mm 2mm 1.2mm 2mm' : '2mm 2.5mm 1.5mm 2.5mm'}; justify-content: center;">
+            <div class="label-item ${rot !== 0 ? `rotate-${rot}` : ''}" style="justify-content: space-between; padding: 0;">
+              <div style="width: 100%; text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: ${spNameFont}; font-weight: 700; font-style: normal; text-transform: uppercase; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #000;">${prodName}</div>
+              <div class="barcode-box" style="height: ${spBarcodeH}; max-width: 82%; flex-shrink: 0; margin: 0.4mm auto 0 auto;">
                 ${barcodeImg ? `<img src="${barcodeImg}" alt="barcode" class="barcode-img" />` : `<div class="font-mono bold">${targetBarcode}</div>`}
               </div>
-              <div class="barcode-number" style="font-size: ${spNumFont}; letter-spacing: 0.8px; margin-top: 0.2mm; line-height: 1;">${targetBarcode}</div>
+              <div style="width: 100%; text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: ${spNumFont}; font-weight: 600; font-style: normal; letter-spacing: 0.8px; line-height: 1; margin-top: 0.2mm; color: #000;">${targetBarcode}</div>
               ${specialWithPrice ? `
-                <div class="price-section" style="margin-top: 0.2mm; border-top: none; font-size: ${spPriceFont}; font-weight: 900; line-height: 1;">
-                  Prix : <span class="price-val">${priceFormatted}</span> <span class="price-currency">DA</span>
+                <div style="width: 100%; text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: ${spPriceFont}; font-weight: 700; font-style: normal; line-height: 1.1; margin-top: 0.4mm; color: #000;">
+                  Prix :&nbsp; ${spPriceText} DA
                 </div>
               ` : ''}
             </div>
