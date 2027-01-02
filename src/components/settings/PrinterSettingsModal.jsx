@@ -1193,7 +1193,7 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                       <div className="my-1 h-4 bg-slate-900/85 mx-2 rounded-2xs" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #000 0px, #000 2px, #fff 2px, #fff 4px)' }} />
                       <div className="text-[8px] font-mono">1000000000016</div>
                       {!(settings.specialLabelTemplate || '40x20_AVEC_PRIX').includes('SANS_PRIX') && (
-                        <div className="text-[10px] font-black mt-0.5">Prix : 4 000 DA</div>
+                        <div className="text-[10px] font-black mt-0.5">Prix : {formatCurrencyDz(4000, settings.receiptDecimals)} DA</div>
                       )}
                     </div>
                   </div>
@@ -1449,6 +1449,54 @@ export default function PrinterSettingsModal({ isOpen, onClose }) {
                 <option value={180}>180° (Inversé tête-bêche)</option>
                 <option value={270}>270° (Rotation anti-horaire)</option>
               </select>
+            </div>
+          </div>
+
+          {/* Taille de police configurable pour les étiquettes */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-bold text-slate-800 block">Taille de la police sur les étiquettes (Font Size) :</span>
+                <span className="text-[11px] text-slate-500">Ajuste la taille du texte sur les étiquettes Produit &amp; SAV (Mode Normal et Spécial)</span>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-black">{settings.labelFontScale || 100}%</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-bold text-slate-500">70%</span>
+              <input
+                type="range"
+                min="70"
+                max="150"
+                step="5"
+                value={settings.labelFontScale || 100}
+                onChange={(e) => {
+                  const updated = { ...settings, labelFontScale: Number(e.target.value) };
+                  setSettings(updated);
+                  savePrinterSettings(updated);
+                }}
+                className="flex-1 accent-blue-600 cursor-pointer"
+              />
+              <span className="text-[10px] font-bold text-slate-500">150%</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[80, 90, 100, 115, 130].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => {
+                    const updated = { ...settings, labelFontScale: pct };
+                    setSettings(updated);
+                    savePrinterSettings(updated);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    (settings.labelFontScale || 100) === pct
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {pct === 100 ? '100% (Standard)' : `${pct}%`}
+                </button>
+              ))}
             </div>
           </div>
 

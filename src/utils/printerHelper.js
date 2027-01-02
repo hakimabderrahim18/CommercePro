@@ -211,6 +211,7 @@ const DEFAULT_SETTINGS = {
   labelShowCategory: false,
   labelShowAttributes: false,
   labelBarcodeType: 'CODE128',
+  labelFontScale: 100, // Échelle de taille de police des étiquettes (70% à 150%)
   specialPrintMode: false,
   specialLabelTemplate: '40x20_AVEC_PRIX',
   receiptPrinter: '', // Vide = sélection automatique SPRT 80 / POS-80 ou imprimante par défaut Windows
@@ -369,6 +370,8 @@ export function generateLabelHtml({
 }) {
   const cfg = settings || getPrinterSettings();
   const isSpecialMode = Boolean(cfg.specialPrintMode);
+  const labelFontScale = Math.min(1.5, Math.max(0.7, (Number(cfg.labelFontScale) || 100) / 100));
+  const sc = (px) => `${(px * labelFontScale).toFixed(1)}px`;
   const specialTpl = cfg.specialLabelTemplate || '40x20_AVEC_PRIX';
   const specialWithPrice = !specialTpl.includes('SANS_PRIX');
   const specialFmtKey = isSpecialMode ? (specialTpl.startsWith('45x35') ? '45x35' : '40x20') : format;
@@ -439,18 +442,15 @@ export function generateLabelHtml({
     for (let i = 0; i < quantity; i++) {
       if (isSpecialMode) {
         const isSmallSpecial = heightMm <= 25;
-        const spNameFont = isSmallSpecial
-          ? (nameLen > 45 ? '6.5px' : (nameLen > 26 ? '7.5px' : '8.5px'))
-          : (nameLen > 50 ? '8.5px' : (nameLen > 30 ? '9.5px' : '10.5px'));
+        const spNameFont = sc(isSmallSpecial
+          ? (nameLen > 45 ? 6.5 : (nameLen > 26 ? 7.5 : 8.5))
+          : (nameLen > 50 ? 8.5 : (nameLen > 30 ? 9.5 : 10.5)));
         const spBarcodeH = isSmallSpecial
           ? (nameLen > 26 ? '4.6mm' : '5.5mm')
           : (nameLen > 30 ? '9mm' : '10mm');
-        const spNumFont = isSmallSpecial ? '7.5px' : '9.5px';
-        const spPriceFont = isSmallSpecial ? (nameLen > 26 ? '10px' : '11px') : '13.5px';
-        const spPriceText = Number(unitPrice || 0).toLocaleString('fr-DZ', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        });
+        const spNumFont = sc(isSmallSpecial ? 7.5 : 9.5);
+        const spPriceFont = sc(isSmallSpecial ? (nameLen > 26 ? 10 : 11) : 13.5);
+        const spPriceText = formatCurrencyDz(unitPrice || 0, cfg.receiptDecimals);
         pagesHtml.push(`
           <div class="label-page" style="padding: ${isSmallSpecial ? '1.1mm 1.8mm 1mm 1.8mm' : '1.8mm 2.5mm 1.4mm 2.5mm'}; justify-content: center;">
             <div class="label-item ${rot !== 0 ? `rotate-${rot}` : ''}" style="justify-content: space-between; padding: 0;">
@@ -567,7 +567,7 @@ export function generateLabelHtml({
           .rotate-180 { transform: rotate(180deg); }
           .rotate-270 { transform: rotate(270deg); }
           .store-name {
-            font-size: ${widthMm <= 35 ? '13px' : '15px'};
+            font-size: ${sc(widthMm <= 35 ? 13 : 15)};
             font-weight: 900 !important;
             text-transform: uppercase;
             letter-spacing: 0.8px;
@@ -644,7 +644,7 @@ export function generateLabelHtml({
             width: 100%;
             text-align: center;
             line-height: 1;
-            font-size: ${widthMm <= 35 ? '13.5px' : '15.5px'};
+            font-size: ${sc(widthMm <= 35 ? 13.5 : 15.5)};
             font-weight: 900 !important;
             font-style: italic !important;
             color: #000 !important;

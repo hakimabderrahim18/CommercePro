@@ -4,10 +4,27 @@ import { api } from '../../services/api';
 
 const RELEASES = [
   {
+    version: 'v1.0.47',
+    date: '02/01/2027',
+    title: 'Format des Prix en Mode Spécial & Taille de Police configurable pour les étiquettes',
+    isLatest: true,
+    highlights: [
+      {
+        type: 'improved',
+        title: 'Format des Prix (0 / 2 décimales / Auto) appliqué au Mode Spécial',
+        desc: 'Le prix imprimé sur les étiquettes en Mode Spécial suit désormais exactement votre choix dans Format des Prix (ex: 4 000 DA sans centimes ou 4 000.00 DA).'
+      },
+      {
+        type: 'new',
+        title: 'Taille de police configurable sur les étiquettes (70% à 150%)',
+        desc: 'Ajustez la taille du texte des étiquettes Produit & SAV directement dans Paramètres → Imprimantes.'
+      }
+    ]
+  },
+  {
     version: 'v1.0.46',
     date: '02/01/2027',
     title: 'Thème d’affichage Grandes Icônes, Sous-Catégories du menu & Taille de Police configurable',
-    isLatest: true,
     highlights: [
       {
         type: 'new',

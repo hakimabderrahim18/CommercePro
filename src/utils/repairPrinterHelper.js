@@ -25,6 +25,8 @@ export function generateRepairLabelHtml(rep, options = {}) {
 
   const cfg = settings || getPrinterSettings();
   const isSpecialMode = Boolean(cfg.specialPrintMode);
+  const labelFontScale = Math.min(1.5, Math.max(0.7, (Number(cfg.labelFontScale) || 100) / 100));
+  const sc = (px) => `${(px * labelFontScale).toFixed(1)}px`;
   const fmt = (LABEL_FORMATS && LABEL_FORMATS[format]) || { width: 45, height: 35 };
   const widthMm = Number(customWidth || fmt.width || 45);
   const heightMm = Number(customHeight || fmt.height || 35);
@@ -66,22 +68,22 @@ export function generateRepairLabelHtml(rep, options = {}) {
         <div class="label-page" style="padding: 0.7mm;">
           <table style="width: 100%; height: 100%; border-collapse: collapse; border: 1.5px solid #000; table-layout: fixed;">
             <tr>
-              <td colspan="2" style="border: 1px solid #000; text-align: center; font-weight: 900; font-size: ${heightMm <= 25 ? '8px' : '9px'}; padding: 0.6mm 1mm; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              <td colspan="2" style="border: 1px solid #000; text-align: center; font-weight: 900; font-size: ${sc(heightMm <= 25 ? 8 : 9)}; padding: 0.6mm 1mm; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                 ${appareil.toUpperCase()}
               </td>
             </tr>
             <tr>
-              <td style="width: 38%; border: 1px solid #000; text-align: center; vertical-align: middle; font-weight: 800; font-size: ${heightMm <= 25 ? '6.5px' : '7.5px'}; padding: 0.5mm; text-transform: uppercase; word-break: break-word; line-height: 1.1;">
+              <td style="width: 38%; border: 1px solid #000; text-align: center; vertical-align: middle; font-weight: 800; font-size: ${sc(heightMm <= 25 ? 6.5 : 7.5)}; padding: 0.5mm; text-transform: uppercase; word-break: break-word; line-height: 1.1;">
                 ${panne.toUpperCase()}
               </td>
               <td style="width: 62%; border: 1px solid #000; text-align: center; vertical-align: middle; padding: 0.4mm;">
                 ${barcodeUrl ? `<img src="${barcodeUrl}" style="max-width: 96%; max-height: ${savBarMaxH}; object-fit: contain; display: block; margin: 0 auto;" alt="${repNum}" />` : ''}
-                <div style="font-size: 7px; font-weight: 800; letter-spacing: 0.4px; margin-top: 0.2mm; line-height: 1;">${repNum}</div>
+                <div style="font-size: ${sc(7)}; font-weight: 800; letter-spacing: 0.4px; margin-top: 0.2mm; line-height: 1;">${repNum}</div>
               </td>
             </tr>
             <tr>
-              <td colspan="2" style="border: 1px solid #000; text-align: center; padding: 0.5mm 1mm; font-size: ${heightMm <= 25 ? '6.5px' : '7.2px'}; line-height: 1.15;">
-                <div style="font-weight: 900; text-transform: uppercase; font-size: ${heightMm <= 25 ? '7.5px' : '8px'};">${clientNom.toUpperCase()}${clientTel ? ` • ${clientTel}` : ''}</div>
+              <td colspan="2" style="border: 1px solid #000; text-align: center; padding: 0.5mm 1mm; font-size: ${sc(heightMm <= 25 ? 6.5 : 7.2)}; line-height: 1.15;">
+                <div style="font-weight: 900; text-transform: uppercase; font-size: ${sc(heightMm <= 25 ? 7.5 : 8)};">${clientNom.toUpperCase()}${clientTel ? ` • ${clientTel}` : ''}</div>
                 <div style="font-weight: 700;">${dateTimeStr}</div>
               </td>
             </tr>
@@ -301,6 +303,8 @@ export async function printRepairLabel(rep, options = {}) {
 
   const cfg = settings || getPrinterSettings();
   const isSpecialMode = Boolean(cfg.specialPrintMode);
+  const labelFontScale = Math.min(1.5, Math.max(0.7, (Number(cfg.labelFontScale) || 100) / 100));
+  const sc = (px) => `${(px * labelFontScale).toFixed(1)}px`;
   const fmt = (LABEL_FORMATS && LABEL_FORMATS[format]) || { width: 45, height: 35 };
   const widthMm = Number(customWidth || fmt.width || 45);
   const heightMm = Number(customHeight || fmt.height || 35);

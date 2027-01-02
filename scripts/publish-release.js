@@ -17,14 +17,13 @@ function getGithubToken() {
 const GITHUB_TOKEN = getGithubToken();
 const OWNER = 'hakimabderrahim18';
 const REPO = 'CommercePro';
-const TAG = 'v1.0.46';
-const NAME = 'Commerce Pro v1.0.46';
-const BODY = `## Commerce Pro v1.0.46 - Affichage Grandes Icônes, Sous-Catégories & Taille de Police
+const TAG = 'v1.0.47';
+const NAME = 'Commerce Pro v1.0.47';
+const BODY = `## Commerce Pro v1.0.47 - Format des Prix en Mode Spécial & Taille de Police des Étiquettes
 
-### Nouveautés (Paramètres → Apparence) :
-- **Style d'affichage du menu :** choix entre **Affichage Standard** et **Grandes Icônes** (tuiles 2 colonnes avec grandes icônes centrées).
-- **Sous-catégories du menu :** option permettant de regrouper chaque module dans sa catégorie (Ventes & Caisse, Atelier & SAV, Stock & Achats, Finances & Clients, Administration).
-- **Taille de police configurable :** curseur et préréglages (11px à 20px) pour ajuster la taille globale du texte dans toute l'application.
+### Nouveautés & Améliorations :
+- **Format des Prix en Mode Spécial :** le Mode Spécial d'impression respecte désormais le réglage « Format des Prix » (0 décimale, 2 décimales ou Automatique).
+- **Taille de police des étiquettes configurable :** nouveau curseur et préréglages (70% à 150%) dans Paramètres → Imprimantes pour ajuster la taille du texte sur les étiquettes Produit & SAV.
 `;
 
 function request(options, data) {
